@@ -131,13 +131,22 @@ function drawCopy(
     })
   }
   y += stampGap
-  doc.setFont('helvetica', 'bold').setFontSize(22).setTextColor(paid)
-  doc.text(note.paidMark, margin, y)
-  doc.setDrawColor(paid).setLineWidth(1.5)
-  doc.rect(margin - 8, y - 24, doc.getTextWidth(note.paidMark) + 16, 34)
+  if (note.paidMark) {
+    doc.setFont('helvetica', 'bold').setFontSize(22).setTextColor(paid)
+    doc.text(note.paidMark, margin, y)
+    doc.setDrawColor(paid).setLineWidth(1.5)
+    doc.rect(margin - 8, y - 24, doc.getTextWidth(note.paidMark) + 16, 34)
+  }
 
-  y += signatureBeside ? 0 : 90
+  y += signatureBeside && note.paidMark ? 0 : 90
   doc.setDrawColor(ink).setLineWidth(0.5)
+  if (note.counterSignature) {
+    doc.line(margin, y, margin + 190, y)
+    doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(muted)
+    doc.text(pdfText(note.counterSignature), margin + 95, y + 12, {
+      align: 'center',
+    })
+  }
   doc.line(width - margin - 190, y, width - margin, y)
   doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(muted)
   doc.text(pdfText(note.signature), width - margin - 95, y + 12, {

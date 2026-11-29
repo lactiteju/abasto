@@ -19,6 +19,7 @@ describe('rowActionsFor', () => {
   test('actions by state', () => {
     expect(rowActionsFor('En ruta')).toEqual([
       'view',
+      'printLoad',
       'recharge',
       'edit',
       'settle',

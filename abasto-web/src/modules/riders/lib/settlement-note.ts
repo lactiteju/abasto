@@ -21,15 +21,17 @@ const sum = (values: ReadonlyArray<number>) =>
 const unitCents = (cents: number, units: number) => Math.round(cents / units)
 
 /**
- * Rows of one sold line: whole boxes (at the frozen box price) and loose
+ * Rows of `sold` units of a line: whole boxes (at the frozen box price) and loose
  * pieces (at the piece price), the way the settlement priced them. Importes
  * add up to what the settlement charged for the line.
  */
-function lineRows(line: AssignmentDetail['lines'][number]): {
+export function quantityRows(
+  line: AssignmentDetail['lines'][number],
+  sold: number,
+): {
   rows: Array<Array<string>>
   cents: number
 } {
-  const sold = line.soldQuantity ?? 0
   if (sold < 1) return { rows: [], cents: 0 }
   const total = sum(priceSold(line.allocations, sold).map((p) => p.cents))
   const boxes = line.boxFactor > 1 ? Math.floor(sold / line.boxFactor) : 0
@@ -77,7 +79,9 @@ export function buildSettlementNote(
   meta: RemissionNoteMeta,
 ): RemissionNote {
   const code = assignmentCode(assignment.id)
-  const priced = assignment.lines.map(lineRows)
+  const priced = assignment.lines.map((line) =>
+    quantityRows(line, line.soldQuantity ?? 0),
+  )
   const expected = assignment.expectedCents ?? sum(priced.map((l) => l.cents))
   const delivered = assignment.deliveredCents ?? expected
   const difference = delivered - expected

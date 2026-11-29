@@ -12,12 +12,13 @@ export type RowAction =
   | 'settle'
   | 'cancel'
   | 'printNote'
+  | 'printLoad'
   | 'prepareNext'
 
 /** Actions the «⋯» menu of an assignment row offers; «Ver productos» always. */
 export function rowActionsFor(status: AssignmentStatus): Array<RowAction> {
   if (status === 'En ruta') {
-    return ['view', 'recharge', 'edit', 'settle', 'cancel']
+    return ['view', 'printLoad', 'recharge', 'edit', 'settle', 'cancel']
   }
   if (status === 'Liquidada') return ['view', 'printNote', 'prepareNext']
   return ['view']
@@ -30,6 +31,7 @@ export const rowActionLabels: Record<RowAction, string> = {
   settle: 'Liquidar',
   cancel: 'Cancelar',
   printNote: 'Imprimir nota',
+  printLoad: 'Imprimir carga',
   prepareNext: 'Preparar siguiente reparto',
 }
 

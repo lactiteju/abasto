@@ -32,6 +32,7 @@ const icons: Record<RowAction, ReactNode> = {
   settle: <CheckCheckIcon className={iconClass} />,
   cancel: <XIcon className="size-4" />,
   printNote: <PrinterIcon className={iconClass} />,
+  printLoad: <PrinterIcon className={iconClass} />,
   prepareNext: <RotateCcwIcon className={iconClass} />,
 }
 

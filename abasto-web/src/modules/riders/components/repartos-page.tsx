@@ -7,6 +7,7 @@ import { WarningInline } from '#/modules/inventory/components/info-blocks'
 import { hasWarehouseChoice } from '#/modules/warehouses/lib/warehouse-choice'
 import { AssignmentProductsDialog } from '#/modules/riders/components/assignment-products-dialog'
 import { AssignmentsSection } from '#/modules/riders/components/assignments-section'
+import { printLoadNote } from '#/modules/riders/hooks/use-load-note'
 import { printSettlementNote } from '#/modules/riders/hooks/use-settlement-note'
 import { RidersCatalog } from '#/modules/riders/components/riders-catalog'
 import { AssignDialog } from '#/modules/riders/forms/assign-dialog'
@@ -157,6 +158,9 @@ export function RepartosPage({
               selected.name,
               business.name,
             )
+          }
+          if (action === 'printLoad') {
+            return void printLoadNote(assignment, selected.name, business.name)
           }
           if (action === 'prepareNext') {
             const block = prepareNextBlock(

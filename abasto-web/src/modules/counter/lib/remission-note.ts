@@ -24,8 +24,11 @@ export type RemissionNote = {
   total: string
   /** Summary lines under the total, as [label, amount]. */
   extraTotals?: Array<[string, string]>
+  /** Stamp under the total; none is drawn when empty. */
   paidMark: string
   signature: string
+  /** Optional second signature line, on the left (e.g. «Entregó»). */
+  counterSignature?: string
   filename: string
 }
 
@@ -36,6 +39,15 @@ const dateFormat = new Intl.DateTimeFormat('es-MX', {
 
 /** «18 de noviembre de 2026», in the business time zone. */
 export const formatNoteDate = (date: Date) => dateFormat.format(date)
+
+const dateTimeFormat = new Intl.DateTimeFormat('es-MX', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+  timeZone: 'America/Mexico_City',
+})
+
+/** «18 de noviembre de 2026, 12:30 p.m.», in the business time zone. */
+export const formatNoteDateTime = (date: Date) => dateTimeFormat.format(date)
 
 const numericDate = new Intl.DateTimeFormat('es-MX', {
   day: '2-digit',
