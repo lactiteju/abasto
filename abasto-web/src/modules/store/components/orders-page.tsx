@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import { useStoreLogin } from '#/modules/store/hooks/use-store-login'
 import type { SessionUser } from '#/modules/access/lib/session-user'
 import { OrderSummary } from '#/modules/store/components/order-summary'
 import { useCancelOrder } from '#/modules/store/hooks/use-cancel-order'
@@ -36,6 +37,7 @@ function Notice({ title, children }: { title: string; children: string }) {
 
 export function OrdersPage({ user, orders }: OrdersPageProps) {
   const location = useLocation()
+  const login = useStoreLogin()
   const { cancel, pendingId } = useCancelOrder()
   const [target, setTarget] = useState<StoreOrder | null>(null)
 
@@ -49,6 +51,7 @@ export function OrdersPage({ user, orders }: OrdersPageProps) {
         <Link
           to="/tienda/entrar"
           search={{ redirect: location.href }}
+          onClick={login()}
           className="st-btn justify-self-center"
         >
           Entrar
