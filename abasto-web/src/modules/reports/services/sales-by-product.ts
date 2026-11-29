@@ -9,8 +9,8 @@ import {
   presentationsOf,
 } from '#/modules/reports/services/product-boxes'
 import {
+  managedWarehouses,
   reportWarehouses,
-  requireOwner,
 } from '#/modules/reports/services/report-scope'
 import { pickedUpLines } from '#/modules/reports/services/sales-report'
 import type {
@@ -55,17 +55,17 @@ async function nameOf(
 }
 
 /**
- * Sales per product in a range of business days (owner only): boxes sold,
+ * Sales per product in a range of business days (owner or manager): boxes sold,
  * revenue and profit of every product that sold, highest revenue first, with
- * the totals. Lines are the sales report's (counter, store and settled rider
- * deliveries); a customer filter keeps that customer's orders only, since
+ * the totals. A manager's scope is their own warehouses: a requested warehouse
+ * must be one of them and, without one, only theirs are summed. Lines are the
+ * sales report's (counter, store and settled rider deliveries); a customer filter keeps that customer's orders only, since
  * deliveries have no customer.
  */
 export async function getSalesByProduct(
   actor: Actor,
   input: SalesByProductInput,
 ): Promise<SalesByProduct> {
-  requireOwner(actor)
   const range = dayRange(input.from, input.to, businessDate())
   const warehouses = await reportWarehouses(
     actor,
@@ -124,11 +124,12 @@ export async function getSalesByProduct(
   }
 }
 
-/** Active customers for the report's customer select (owner only). */
+/** Active customers for the report's customer select (owner or manager). */
 export async function listReportCustomers(
   actor: Actor,
 ): Promise<Array<ReportCustomer>> {
-  requireOwner(actor)
+  // Customers are global; the check is only that the actor runs a warehouse.
+  await managedWarehouses(actor)
   const result = await db.execute<{ id: string; name: string }>(
     sql`select id::text as id, name from customers where active order by name`,
   )

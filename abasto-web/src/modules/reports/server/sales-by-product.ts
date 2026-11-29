@@ -15,7 +15,7 @@ const salesByProductInput = z.object({
   customerId: z.string().min(1).optional(),
 })
 
-/** "Reporte de ventas" by product for the owner; the service checks role and range. */
+/** "Reporte de ventas" by product for the owner or a manager (own warehouses); the service checks scope and range. */
 export const salesByProductFn = createServerFn({ method: 'GET' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
@@ -24,7 +24,7 @@ export const salesByProductFn = createServerFn({ method: 'GET' })
     ),
   )
 
-/** Active customers for the report's customer select (owner only). */
+/** Active customers for the report's customer select (owner or manager). */
 export const reportCustomersFn = createServerFn({ method: 'GET' }).handler(() =>
   runWithActor((actor) => listReportCustomers(actor)),
 )

@@ -164,14 +164,56 @@ describe('getSalesByProduct', () => {
     )
   })
 
-  test('only the owner', async () => {
+  test('a manager sees only the totals of their warehouse', async () => {
+    const fx = await sales()
+    const inA = await getSalesByProduct(fx.managerA, wide)
+    // Counter sale in A (18000) plus the delivery (20000); B's 6000 stays out.
+    expect(inA.filters.warehouse).toBeNull()
+    expect(inA.totals).toEqual({
+      boxes: 3.17,
+      revenueCents: 38_000,
+      profitCents: 38_000 - 1900,
+    })
+    const own = await getSalesByProduct(fx.managerB, {
+      ...wide,
+      warehouseId: fx.b.id,
+    })
+    expect(own.filters.warehouse).toBe('Almacén B')
+    expect(own.totals.revenueCents).toBe(6000)
+    const owner = await getSalesByProduct(fx.owner, wide)
+    expect(owner.totals.revenueCents).toBe(44_000)
+  })
+
+  test('a manager is refused another warehouse', async () => {
     const fx = await sales()
     expect(
-      (await errorOf(() => getSalesByProduct(fx.managerA, wide))).message,
+      (
+        await errorOf(() =>
+          getSalesByProduct(fx.managerA, { ...wide, warehouseId: fx.b.id }),
+        )
+      ).message,
     ).toBe(forbidden)
+  })
+
+  test('someone who manages no warehouse is refused', async () => {
+    const fx = await sales()
+    const nobody = { ...fx.managerA, assignments: new Map() }
+    const customer = { ...fx.managerA, role: 'customer' as const }
+    for (const actor of [nobody, customer]) {
+      expect(
+        (await errorOf(() => getSalesByProduct(actor, wide))).message,
+      ).toBe(forbidden)
+      expect((await errorOf(() => listReportCustomers(actor))).message).toBe(
+        forbidden,
+      )
+    }
+  })
+
+  test('a manager lists the customers too', async () => {
+    const fx = await setupReports()
     expect(
-      (await errorOf(() => listReportCustomers(fx.managerA))).message,
-    ).toBe(forbidden)
+      (await listReportCustomers(fx.managerA)).map((item) => item.name),
+    ).toEqual(['Distribuidora Norte'])
   })
 
   test('lists active customers by name for the owner', async () => {

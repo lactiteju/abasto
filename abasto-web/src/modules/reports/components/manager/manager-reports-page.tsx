@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { useBusiness } from '#/modules/business/hooks/use-business'
 import { unwrap } from '#/lib/boundary'
 import { metricsOf } from '#/modules/executive/lib/profitability'
@@ -16,6 +18,8 @@ import {
 } from '#/modules/reports/components/owner/owner-panel'
 import { OwnerToolbar } from '#/modules/reports/components/owner/owner-toolbar'
 import { PeriodResult } from '#/modules/reports/components/owner/period-result'
+import { SalesReportDialog } from '#/modules/reports/components/sales-report/sales-report-dialog'
+import { SalesReportSection } from '#/modules/reports/components/sales-report/sales-report-section'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
 import { ReportViewSwitch } from '#/modules/reports/components/report-view-switch'
 import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
@@ -30,6 +34,13 @@ import {
   comparisonNoun,
   periodHeading,
 } from '#/modules/reports/lib/owner-view'
+import {
+  closedSalesSearch,
+  prefillSalesForm,
+  salesReportInputOf,
+  searchOfSalesForm,
+} from '#/modules/reports/lib/sales-report-search'
+import type { SalesReportSearch } from '#/modules/reports/lib/sales-report-search'
 import { pdfChoices } from '#/modules/reports/lib/pdf-choices'
 import type { PdfChoice } from '#/modules/reports/lib/pdf-choices'
 import { buildManagerPdfReport } from '#/modules/reports/lib/pdf-report'
@@ -41,9 +52,11 @@ import type { PeriodPreset } from '#/modules/reports/types/reports'
 
 type ManagerReportsPageProps = {
   load: ManagerReportsLoad
-  search: ManagerReportsSearch
+  search: ManagerReportsSearch & SalesReportSearch
   /** Merges a change into the URL. */
-  onSearch: (patch: Partial<ManagerReportsSearch & MonthlySearch>) => void
+  onSearch: (
+    patch: Partial<ManagerReportsSearch & MonthlySearch & SalesReportSearch>,
+  ) => void
   /** Who is signed in; printed on the PDF reports. */
   userName?: string
 }
@@ -59,6 +72,7 @@ export function ManagerReportsPage({
   userName,
 }: ManagerReportsPageProps) {
   const business = useBusiness()
+  const [salesDialog, setSalesDialog] = useState(false)
   if (!load.allowed) {
     return (
       <ReportEmpty>
@@ -67,6 +81,14 @@ export function ManagerReportsPage({
     )
   }
   const { dashboard } = load
+  // A manager of one warehouse reports on it only: the filter is fixed.
+  const fixedWarehouseId =
+    load.warehouses.length === 1 ? load.warehouses[0].id : undefined
+  const requested = salesReportInputOf(search)
+  const salesInput = requested && {
+    ...requested,
+    warehouseId: requested.warehouseId ?? fixedWarehouseId,
+  }
   const { preset } = executivePeriodOf(search)
   const supplier = load.suppliers.find((item) => item.id === search.proveedor)
   // The reports follow the warehouse and supplier on screen, not its period.
@@ -140,6 +162,7 @@ export function ManagerReportsPage({
             <DownloadMenu
               choices={pdfChoices(businessDate())}
               onPdf={downloadPdf}
+              onSales={() => setSalesDialog(true)}
               excel={
                 excel && {
                   label: excel.label,
@@ -157,6 +180,33 @@ export function ManagerReportsPage({
           )
         }
       />
+      {salesDialog && (
+        <SalesReportDialog
+          initial={prefillSalesForm(
+            dashboard?.sales.range,
+            businessDate(),
+            search,
+          )}
+          warehouses={load.warehouses}
+          suppliers={load.suppliers}
+          fixedWarehouseId={fixedWarehouseId}
+          today={businessDate()}
+          onClose={() => setSalesDialog(false)}
+          onRun={(form) => {
+            setSalesDialog(false)
+            onSearch(searchOfSalesForm(form))
+          }}
+        />
+      )}
+      {salesInput && (
+        <SalesReportSection
+          input={salesInput}
+          business={business.name}
+          userName={userName}
+          onEdit={() => setSalesDialog(true)}
+          onClose={() => onSearch(closedSalesSearch)}
+        />
+      )}
       {load.error && <ReportEmpty>{load.error}</ReportEmpty>}
       {dashboard && (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1180px]:grid-cols-[minmax(0,1fr)_352px]">

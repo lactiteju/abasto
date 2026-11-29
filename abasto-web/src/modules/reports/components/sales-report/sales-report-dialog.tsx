@@ -9,9 +9,7 @@ import {
   FieldInput,
   FieldSelect,
 } from '#/modules/reports/components/report-fields'
-import {
-  salesRangeError,
-} from '#/modules/reports/lib/sales-report-search'
+import { salesRangeError } from '#/modules/reports/lib/sales-report-search'
 import type { SalesReportForm } from '#/modules/reports/lib/sales-report-search'
 import { reportCustomersFn } from '#/modules/reports/server/sales-by-product'
 import type {
@@ -25,6 +23,8 @@ type SalesReportDialogProps = {
   initial: SalesReportForm
   warehouses: Array<ReportWarehouse>
   suppliers: Array<ReportSupplier>
+  /** The only agencia the report can cover (a manager of one warehouse): preselected and read-only. */
+  fixedWarehouseId?: string
   /** Latest selectable day. */
   today: string
   onRun: (form: SalesReportForm) => void
@@ -36,11 +36,14 @@ export function SalesReportDialog({
   initial,
   warehouses,
   suppliers,
+  fixedWarehouseId,
   today,
   onRun,
   onClose,
 }: SalesReportDialogProps) {
-  const [form, setForm] = useState(initial)
+  const [form, setForm] = useState(
+    fixedWarehouseId ? { ...initial, warehouseId: fixedWarehouseId } : initial,
+  )
   const [customers, setCustomers] = useState<Array<ReportCustomer>>([])
   const [customersError, setCustomersError] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -110,9 +113,10 @@ export function SalesReportDialog({
           <FieldSelect
             aria-label="Agencia del reporte"
             value={form.warehouseId}
+            disabled={Boolean(fixedWarehouseId)}
             onChange={(event) => patch({ warehouseId: event.target.value })}
           >
-            <option value="">Todas</option>
+            {!fixedWarehouseId && <option value="">Todas</option>}
             {warehouses.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}

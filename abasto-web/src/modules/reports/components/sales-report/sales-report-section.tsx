@@ -164,7 +164,9 @@ export function SalesReportSection({
                     <th
                       key={name}
                       scope="col"
-                      className={rightAligned.has(index) ? 'text-right' : undefined}
+                      className={
+                        rightAligned.has(index) ? 'text-right' : undefined
+                      }
                     >
                       {name}
                     </th>
@@ -177,7 +179,9 @@ export function SalesReportSection({
                     {salesRowCells(row).map((cell, index) => (
                       <td
                         key={salesReportColumns[index]}
-                        className={rightAligned.has(index) ? numericCell : undefined}
+                        className={
+                          rightAligned.has(index) ? numericCell : undefined
+                        }
                       >
                         {cell}
                       </td>

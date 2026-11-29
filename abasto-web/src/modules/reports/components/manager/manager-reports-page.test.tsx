@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { afterAll, describe, expect, mock, test } from 'bun:test'
 import {
   RouterProvider,
   createMemoryHistory,
@@ -8,6 +8,7 @@ import {
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import * as downloadMenu from '#/modules/reports/components/owner/download-menu'
 import { ManagerReportsPage } from '#/modules/reports/components/manager/manager-reports-page'
 import type { ManagerReportsSearch } from '#/modules/reports/lib/manager-search'
 import type { ManagerReportsLoad } from '#/modules/reports/server/load-manager-reports'
@@ -64,6 +65,14 @@ const dashboard = (orders: number): ManagerDashboard => ({
   },
   pendingOrders: [],
 })
+
+const menuActual = { ...downloadMenu }
+afterAll(() =>
+  mock.module(
+    '#/modules/reports/components/owner/download-menu',
+    () => menuActual,
+  ),
+)
 
 const lala = { id: 's1', name: 'LALA', active: true }
 const alpura = { id: 's2', name: 'Alpura', active: false }
@@ -138,6 +147,24 @@ describe('ManagerReportsPage', () => {
     expect(picked).toMatch(/data-slot="select-value"[^>]*>LALA</)
     expect(picked).toMatch(/>s1<\/textarea>/)
     expect(picked).toContain('La caja no se filtra por proveedor.')
+  })
+})
+
+describe('ManagerReportsPage sales report', () => {
+  test('the download menu gets the "Ventas" option', async () => {
+    // Static markup keeps the menu closed: observe the props the page passes.
+    mock.module('#/modules/reports/components/owner/download-menu', () => ({
+      DownloadMenu: (props: { onSales?: () => void }) => (
+        <p data-sales={typeof props.onSales === 'function'} />
+      ),
+    }))
+    const html = await render({
+      allowed: true,
+      warehouses: [tejupilco],
+      suppliers: [],
+      dashboard: dashboard(2),
+    })
+    expect(html).toContain('data-sales="true"')
   })
 })
 

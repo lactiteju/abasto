@@ -59,3 +59,24 @@ Decisions (user, 29 nov):
 - PDF via `pdf-report`/`pdf-render`, Excel via exceljs (dynamic import), file
   names with the period. Builders as pure functions in `lib/` with tests.
 - Follow ui-sdk docs per AGENTS.md; Spanish UI copy; keep existing tests green.
+
+## T3 — Warehouse managers get the report, isolated to their warehouses
+
+Client (29 nov): Laura (manager, Tejupilco) must also have "Ventas". Each
+warehouse manager runs it only over their own warehouses.
+
+- Service/server fns: replace `requireOwner` with owner-or-manager access.
+  Allowed warehouses = `managedWarehouses(actor)` (owner: all). With a
+  `warehouseId`, it must be one of them (else `forbidden`); without it, scope
+  = all allowed warehouses (never all company warehouses for a manager).
+  Customer list for managers: same active customers list (customers are
+  global). Supplier list unchanged.
+- Manager Reportes view (`components/manager/manager-reports-page.tsx` and its
+  download menu): add "Ventas" item, same dialog and result section. Agencia
+  select shows only the manager's warehouses; with a single warehouse it is
+  fixed (disabled/read-only, preselected). Header/exports show that warehouse.
+- URL keys shared with owner view; a manager URL with a foreign `valmacen`
+  shows the inline error, not data.
+- Tests: manager sees only own warehouse totals, foreign warehouse rejected,
+  no-warehouse manager denied/empty, owner unchanged; component test for the
+  manager menu item.
