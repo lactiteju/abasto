@@ -12,6 +12,8 @@ type DownloadMenuProps = {
   choices: Array<PdfChoice>
   /** Builds and saves the report; rejects with a message to show. */
   onPdf: (choice: PdfChoice) => Promise<void>
+  /** Opens the filters of the "Reporte de ventas"; absent when it is not available. */
+  onSales?: () => void
   /** Absent when the period on screen has no sales to export. */
   onCsv?: () => void
   /** The two Excel files of the period on screen; absent when there is none. */
@@ -32,6 +34,7 @@ export function DownloadMenu({
   choices,
   onPdf,
   onCsv,
+  onSales,
   excel,
 }: DownloadMenuProps) {
   const [open, setOpen] = useState(false)
@@ -149,6 +152,25 @@ export function DownloadMenu({
                   descargar en Excel.
                 </p>
               )}
+            </li>
+          )}
+          {onSales && (
+            <li role="none" className="mt-1.5 border-t border-border pt-1.5">
+              <Button
+                variant="ghost"
+                type="button"
+                role="menuitem"
+                className={item}
+                onClick={() => {
+                  setOpen(false)
+                  onSales()
+                }}
+              >
+                Ventas
+                <small className="text-xs text-muted-foreground">
+                  Por producto, con filtros
+                </small>
+              </Button>
             </li>
           )}
           {onCsv && (

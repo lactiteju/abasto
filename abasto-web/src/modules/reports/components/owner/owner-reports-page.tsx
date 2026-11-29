@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { useBusiness } from '#/modules/business/hooks/use-business'
 import { ClientError, unwrap } from '#/lib/boundary'
 import { metricsOf } from '#/modules/executive/lib/profitability'
@@ -20,6 +22,8 @@ import { downloadRangeExcel } from '#/modules/reports/components/monthly/monthly
 import type { MonthlyExcelKind } from '#/modules/reports/components/monthly/monthly-excel-download'
 import { monthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import { DownloadMenu } from '#/modules/reports/components/owner/download-menu'
+import { SalesReportDialog } from '#/modules/reports/components/owner/sales-report-dialog'
+import { SalesReportSection } from '#/modules/reports/components/owner/sales-report-section'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
 import { ReportViewSwitch } from '#/modules/reports/components/report-view-switch'
 import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
@@ -34,6 +38,13 @@ import {
   comparisonNoun,
   periodHeading,
 } from '#/modules/reports/lib/owner-view'
+import {
+  closedSalesSearch,
+  prefillSalesForm,
+  salesReportInputOf,
+  searchOfSalesForm,
+} from '#/modules/reports/lib/sales-report-search'
+import type { SalesReportSearch } from '#/modules/reports/lib/sales-report-search'
 import { pdfChoices } from '#/modules/reports/lib/pdf-choices'
 import type { PdfChoice } from '#/modules/reports/lib/pdf-choices'
 import { buildPdfReport } from '#/modules/reports/lib/pdf-report'
@@ -45,8 +56,10 @@ import type { PeriodPreset } from '#/modules/reports/types/reports'
 
 type OwnerReportsPageProps = {
   load: OwnerReportsLoad
-  search: ExecutiveSearch
-  onSearch: (patch: Partial<ExecutiveSearch & MonthlySearch>) => void
+  search: ExecutiveSearch & SalesReportSearch
+  onSearch: (
+    patch: Partial<ExecutiveSearch & MonthlySearch & SalesReportSearch>,
+  ) => void
   /** Who is signed in; printed on the PDF reports. */
   userName?: string
 }
@@ -62,6 +75,7 @@ export function OwnerReportsPage({
   userName,
 }: OwnerReportsPageProps) {
   const business = useBusiness()
+  const [salesDialog, setSalesDialog] = useState(false)
   if (!load.allowed) {
     return (
       <p className="text-sm text-ink-muted">
@@ -70,6 +84,7 @@ export function OwnerReportsPage({
     )
   }
   const { data } = load
+  const salesInput = salesReportInputOf(search)
   const { preset } = executivePeriodOf(search)
   const warehouse = load.warehouses.find((item) => item.id === search.almacen)
   const supplier = load.suppliers.find((item) => item.id === search.proveedor)
@@ -147,6 +162,7 @@ export function OwnerReportsPage({
           <DownloadMenu
             choices={pdfChoices(businessDate())}
             onPdf={downloadPdf}
+            onSales={() => setSalesDialog(true)}
             excel={
               excel
                 ? {
@@ -168,6 +184,28 @@ export function OwnerReportsPage({
           />
         }
       />
+      {salesDialog && (
+        <SalesReportDialog
+          initial={prefillSalesForm(data?.sales.range, businessDate(), search)}
+          warehouses={load.warehouses}
+          suppliers={load.suppliers}
+          today={businessDate()}
+          onClose={() => setSalesDialog(false)}
+          onRun={(form) => {
+            setSalesDialog(false)
+            onSearch(searchOfSalesForm(form))
+          }}
+        />
+      )}
+      {salesInput && (
+        <SalesReportSection
+          input={salesInput}
+          business={business.name}
+          userName={userName}
+          onEdit={() => setSalesDialog(true)}
+          onClose={() => onSearch(closedSalesSearch)}
+        />
+      )}
       {load.error && <ReportEmpty>{load.error}</ReportEmpty>}
       {data && (
         <div className="grid items-start gap-5 min-[1180px]:grid-cols-[minmax(0,1fr)_352px]">

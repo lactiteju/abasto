@@ -8,6 +8,8 @@ import { OwnerReportsPage } from '#/modules/reports/components/owner/owner-repor
 import { RiderWeeklyPage } from '#/modules/reports/components/rider-weekly/rider-weekly-page'
 import { parseManagerReportsSearch } from '#/modules/reports/lib/manager-search'
 import type { ManagerReportsSearch } from '#/modules/reports/lib/manager-search'
+import { parseSalesReportSearch, withoutSalesReport } from '#/modules/reports/lib/sales-report-search'
+import type { SalesReportSearch } from '#/modules/reports/lib/sales-report-search'
 import { parseMonthlySearch } from '#/modules/reports/lib/monthly-search'
 import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
 import { loadManagerReports } from '#/modules/reports/server/load-manager-reports'
@@ -21,18 +23,21 @@ import { loadRiderWeekly } from '#/modules/reports/server/load-rider-weekly'
 type ReportsSearch = ManagerReportsSearch &
   ExecutiveSearch &
   MonthlySearch &
-  RiderWeeklySearch
+  RiderWeeklySearch &
+  SalesReportSearch
 
 const parseReportsSearch = (raw: Record<string, unknown>): ReportsSearch => ({
   ...parseManagerReportsSearch(raw),
   ...parseExecutiveSearch(raw),
   ...parseMonthlySearch(raw),
   ...parseRiderWeeklySearch(raw),
+  ...parseSalesReportSearch(raw),
 })
 
 export const Route = createFileRoute('/reportes')({
   validateSearch: parseReportsSearch,
-  loaderDeps: ({ search }) => search,
+  // The on-screen sales report loads itself; its keys must not reload the dashboard.
+  loaderDeps: ({ search }) => withoutSalesReport(search),
   // One loader per view and role: a manager never reaches an owner server function.
   loader: async ({ context, deps }) => {
     if (deps.vista === 'resultados') {
