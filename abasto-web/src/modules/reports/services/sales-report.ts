@@ -120,12 +120,14 @@ function settledRiderLines(
  * the lot's own unit cost (received cost ÷ received quantity), kept as an
  * exact fraction. Rows of any grouping sum these fractions and round once.
  * Sales are the picked-up counter and store orders plus settled rider
- * deliveries ("Reparto"), the same sales the cash box counts.
+ * deliveries ("Reparto"), the same sales the cash box counts. With a
+ * `customerId` only that customer's orders remain (deliveries have none).
  */
 export function pickedUpLines(
   range: DateRange,
   warehouseIds: ReadonlyArray<string>,
   supplierId?: string,
+  customerId?: string,
 ) {
   // Compared as text so a malformed id matches nothing instead of failing the cast.
   const supplier = supplierId
@@ -133,6 +135,14 @@ export function pickedUpLines(
         select 1 from products sp
         where sp.id = ol.product_id and sp.supplier_id::text = ${supplierId})`
     : sql``
+  // Rider deliveries have no customer: a customer filter leaves them out.
+  const customer = customerId
+    ? sql`and o.customer_id::text = ${customerId}`
+    : sql``
+  const riders = customerId
+    ? sql``
+    : sql`union all
+    ${settledRiderLines(range, warehouseIds, supplierId)}`
   return sql`
     select o.id as order_id, o.warehouse_id, o.customer_id, o.closed_at,
       case o.source when 'counter' then 'Mostrador' else 'Tienda' end as channel,
@@ -149,8 +159,8 @@ export function pickedUpLines(
       and o.warehouse_id in (${uuidList(warehouseIds)})
       and ${inRange(sql`o.closed_at`, range)}
       ${supplier}
-    union all
-    ${settledRiderLines(range, warehouseIds, supplierId)}`
+      ${customer}
+    ${riders}`
 }
 
 const aggregates = sql`

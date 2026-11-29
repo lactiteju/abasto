@@ -159,3 +159,20 @@ export function excelRange(range: DateRange, today: string) {
     tooLong: rangeDays(covered) > MAX_EXPORT_DAYS,
   }
 }
+
+/** A chosen range of business days: whole, ordered, not future, at most MAX_EXPORT_DAYS. */
+export function dayRange(from: string, to: string, today: string): DateRange {
+  if (!isBusinessDate(from) || !isBusinessDate(to) || from > to) {
+    throw new AppError('invalid', 'Elige un rango de fechas válido.')
+  }
+  if (to > today) {
+    throw new AppError('invalid', 'Elige fechas que no sean futuras.')
+  }
+  if (rangeDays({ from, to }) > MAX_EXPORT_DAYS) {
+    throw new AppError(
+      'invalid',
+      `Elige un rango de hasta ${MAX_EXPORT_DAYS} días.`,
+    )
+  }
+  return { from, to }
+}

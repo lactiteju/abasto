@@ -3,19 +3,17 @@ import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import type { Actor } from '#/modules/access/lib/policy'
 import { businessDate } from '#/modules/orders/services/clock'
-import {
-  addDays,
-  daysBetween,
-  rangeDays,
-  isBusinessDate,
-  MAX_EXPORT_DAYS,
-} from '#/modules/reports/lib/period'
+import { addDays, daysBetween, dayRange } from '#/modules/reports/lib/period'
 import {
   localDay,
   managedWarehouses,
   reportWarehouses,
   uuidList,
 } from '#/modules/reports/services/report-scope'
+import {
+  boxesOf,
+  presentationsOf,
+} from '#/modules/reports/services/product-boxes'
 import { listReportSuppliers } from '#/modules/reports/services/report-suppliers'
 import { pickedUpLines } from '#/modules/reports/services/sales-report'
 import type {
@@ -47,9 +45,6 @@ type ProductRow = {
 }
 type CatalogRow = Pick<ProductRow, 'id' | 'name' | 'sku' | 'unit'>
 type ProductDayRow = { id: string; day: string; units: string }
-type PresentationRow = { product_id: string; name: string; factor: number }
-
-type Box = { name: string; factor: number }
 
 const dayKey = sql`to_char(${localDay(sql`s.closed_at`)}, 'YYYY-MM-DD')`
 const aggregates = sql`
@@ -73,23 +68,6 @@ function monthRange(month: string, today: string): DateRange {
   return { from: `${month}-01`, to }
 }
 
-/** A chosen range of business days: whole, ordered, not future, at most MAX_EXPORT_DAYS. */
-function dayRange(from: string, to: string, today: string): DateRange {
-  if (!isBusinessDate(from) || !isBusinessDate(to) || from > to) {
-    throw new AppError('invalid', 'Elige un rango de fechas válido.')
-  }
-  if (to > today) {
-    throw new AppError('invalid', 'Elige fechas que no sean futuras.')
-  }
-  if (rangeDays({ from, to }) > MAX_EXPORT_DAYS) {
-    throw new AppError(
-      'invalid',
-      `Elige un rango de hasta ${MAX_EXPORT_DAYS} días.`,
-    )
-  }
-  return { from, to }
-}
-
 /** The previous calendar month, or as many days just before a chosen range. */
 const previousRange = (
   range: DateRange,
@@ -106,36 +84,6 @@ export type MonthlyResultsInput = (
 ) & { warehouseId?: string; supplierId?: string }
 
 const isSunday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay() === 0
-
-/** Box presentation: the one named "caja…", else the largest factor above 1. */
-function boxesOf(
-  rows: ReadonlyArray<PresentationRow>,
-  units: ReadonlyMap<string, string>,
-): Map<string, Box> {
-  const result = new Map<string, Box>()
-  const byProduct = new Map<string, Array<PresentationRow>>()
-  for (const row of rows) {
-    byProduct.set(row.product_id, [
-      ...(byProduct.get(row.product_id) ?? []),
-      row,
-    ])
-  }
-  for (const [productId, items] of byProduct) {
-    const larger = items.filter((item) => item.factor > 1)
-    const pool = larger.filter((item) => /^caja/i.test(item.name.trim()))
-    const best = (pool.length ? pool : larger).reduce<PresentationRow | null>(
-      (top, item) => (!top || item.factor > top.factor ? item : top),
-      null,
-    )
-    result.set(
-      productId,
-      best
-        ? { name: best.name, factor: best.factor }
-        : { name: units.get(productId) ?? '', factor: 1 },
-    )
-  }
-  return result
-}
 
 async function runScoped<T extends Record<string, unknown>>(
   range: DateRange,
@@ -218,14 +166,6 @@ async function stockOf(scope: Scope, productIds: ReadonlyArray<string>) {
       and product_id in (${uuidList(productIds)})
     group by product_id`)
   return new Map(result.rows.map((row) => [row.product_id, Number(row.units)]))
-}
-
-async function presentationsOf(productIds: ReadonlyArray<string>) {
-  if (!productIds.length) return []
-  const result = await db.execute<PresentationRow>(sql`
-    select product_id::text as product_id, name, factor
-    from presentations where product_id in (${uuidList(productIds)})`)
-  return result.rows
 }
 
 const totalsFrom = (
