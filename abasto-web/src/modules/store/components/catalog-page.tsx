@@ -1,14 +1,18 @@
 import { SearchIcon, XIcon } from 'lucide-react'
-import { useDeferredValue, useMemo } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 
 import { LateEnter } from '#/components/layout/late-enter'
-import { cn } from '#/lib/utils/cn'
 import { BrandNav } from '#/modules/store/components/brand-nav'
+import {
+  Facet,
+  HideSoldOutToggle,
+} from '#/modules/store/components/catalog-filters'
 import { ProductCard } from '#/modules/store/components/product-card'
 import {
   brandTabs,
   categoriesOf,
   filterProducts,
+  hideSoldOut,
   inStockFirst,
 } from '#/modules/store/lib/catalog-filter'
 import type { CartLine } from '#/modules/store/lib/cart'
@@ -27,9 +31,6 @@ type CatalogPageProps = {
   onSet: (presentationId: string, quantity: number) => void
 }
 
-const chip =
-  'min-h-11 shrink-0 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-(--duration-hover) ease-(--ease-out) motion-reduce:transition-none'
-
 export function CatalogPage({
   catalog,
   warehouseName,
@@ -44,24 +45,55 @@ export function CatalogPage({
 }: CatalogPageProps) {
   const tabs = useMemo(() => brandTabs(catalog), [catalog])
   const categories = useMemo(() => categoriesOf(catalog), [catalog])
-  const deferredQuery = useDeferredValue(query)
-  const visible = useMemo(
+  const categoryOptions = useMemo(
     () =>
-      inStockFirst(filterProducts(catalog, deferredQuery, { brand, category })),
-    [catalog, deferredQuery, brand, category],
+      categories.map((name) => ({
+        value: name,
+        label: name,
+        count: catalog.filter((product) => product.category === name).length,
+      })),
+    [catalog, categories],
   )
+  const [hideOut, setHideOut] = useState(false)
+  const deferredQuery = useDeferredValue(query)
+  const visible = useMemo(() => {
+    const found = inStockFirst(
+      filterProducts(catalog, deferredQuery, { brand, category }),
+    )
+    return hideOut ? hideSoldOut(found) : found
+  }, [catalog, deferredQuery, brand, category, hideOut])
+  const filtered = Boolean(query || brand || category || hideOut)
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[208px_minmax(0,1fr)] lg:items-start lg:gap-6">
-      <BrandNav
-        tabs={tabs}
-        total={catalog.length}
-        value={brand}
-        onChange={onBrandChange}
-      />
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <aside
+        aria-label="Filtros"
+        className="grid gap-3 lg:sticky lg:top-[76px] lg:gap-6 lg:self-start"
+      >
+        <BrandNav
+          tabs={tabs}
+          total={catalog.length}
+          value={brand}
+          onChange={onBrandChange}
+        />
+        {categories.length > 1 ? (
+          <Facet
+            title="Categoría"
+            options={categoryOptions}
+            total={catalog.length}
+            value={category}
+            onChange={onCategoryChange}
+          />
+        ) : null}
+        <HideSoldOutToggle
+          checked={hideOut}
+          onChange={setHideOut}
+          className="hidden border-t border-st-line pt-2 lg:flex"
+        />
+      </aside>
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
           <div className="relative">
             <SearchIcon
               aria-hidden
@@ -74,7 +106,7 @@ export function CatalogPage({
               placeholder="Buscar producto o marca"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
-              className="st-field pr-12 pl-11 [&::-webkit-search-cancel-button]:hidden"
+              className="st-field pr-12 pl-11 text-[16px] lg:min-h-12 [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button
@@ -87,45 +119,27 @@ export function CatalogPage({
               </button>
             ) : null}
           </div>
-
-          {categories.length > 1 ? (
-            <div
-              role="group"
-              aria-label="Categorías"
-              className="flex gap-2 overflow-x-auto [scrollbar-width:none]"
+          <div className="flex items-center justify-between gap-4">
+            <p
+              className="text-[14px] font-medium whitespace-nowrap text-st-ink-soft"
+              aria-live="polite"
             >
-              {[undefined, ...categories].map((name) => {
-                const pressed = category === name
-                return (
-                  <button
-                    key={name ?? 'all'}
-                    type="button"
-                    aria-pressed={pressed}
-                    onClick={() => onCategoryChange(name)}
-                    className={cn(
-                      chip,
-                      pressed
-                        ? 'border-st-plum/40 bg-st-plum-tint text-st-plum-ink'
-                        : 'border-st-line-strong bg-st-card text-st-ink-soft hover:bg-st-sunk',
-                    )}
-                  >
-                    {name ?? 'Todas'}
-                  </button>
-                )
-              })}
-            </div>
-          ) : null}
+              {visible.length === 1
+                ? '1 producto'
+                : `${visible.length} productos`}
+            </p>
+            <HideSoldOutToggle
+              checked={hideOut}
+              onChange={setHideOut}
+              className="lg:hidden"
+            />
+          </div>
         </div>
-
-        <p className="text-[14px] font-medium text-st-muted" aria-live="polite">
-          {visible.length === 1 ? '1 producto' : `${visible.length} productos`}{' '}
-          · {warehouseName}
-        </p>
 
         {visible.length ? (
           <div
             data-stagger
-            className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-2"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:gap-4"
           >
             {visible.map((product) => (
               <ProductCard
@@ -137,15 +151,15 @@ export function CatalogPage({
             ))}
           </div>
         ) : (
-          <LateEnter className="rounded-2xl border border-dashed border-st-line-strong bg-st-card p-8 text-center">
-            <p className="st-stencil text-lg">
-              {catalog.length
+          <LateEnter className="rounded-2xl border border-st-line bg-st-card p-8 text-center">
+            <p className="text-lg font-semibold">
+              {catalog.length && filtered
                 ? 'Sin productos con ese filtro'
-                : 'Este almacén aún no tiene productos en la tienda'}
+                : `${warehouseName} aún no tiene productos en la tienda`}
             </p>
             <p className="mt-1 text-sm text-st-muted">
-              {catalog.length
-                ? 'Prueba con otra palabra o quita la marca o la categoría.'
+              {catalog.length && filtered
+                ? 'Prueba con otra palabra o quita los filtros.'
                 : 'Prueba con otro almacén o vuelve más tarde.'}
             </p>
           </LateEnter>

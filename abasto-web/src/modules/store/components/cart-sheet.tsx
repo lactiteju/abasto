@@ -92,7 +92,7 @@ export function CartSheet({
 
   const title =
     step === 'cart'
-      ? 'Hoja de surtido'
+      ? 'Tu pedido'
       : step === 'confirm'
         ? 'Confirma tu apartado'
         : 'Pedido apartado'
@@ -139,7 +139,7 @@ export function CartSheet({
             </div>
           ) : !resolved.length && !gone.length ? (
             <div className="grid gap-1 rounded-2xl border border-dashed border-st-line-strong bg-st-card p-8 text-center">
-              <p className="st-stencil text-lg">Tu hoja está vacía</p>
+              <p className="st-stencil text-lg">Aún no agregas productos</p>
               <p className="text-sm text-st-muted">
                 Agrega productos de {warehouse.name} para apartarlos.
               </p>
@@ -326,7 +326,7 @@ export function CartSheet({
                   disabled={pending}
                   onClick={() => setStep('cart')}
                 >
-                  Volver a la hoja
+                  Volver a tu pedido
                 </button>
               </>
             )}

@@ -1,5 +1,5 @@
 /*
- * Customer store layer: "Soft Rack-Bay" on the company palette.
+ * Customer store layer: "B2B standard" on the company palette.
  * Everything element-level is scoped to `.store` (the shell, the cart sheet and
  * the dialogs of /tienda carry the class); the staff console never sees it.
  * Colours mirror the console tokens in src/styles.css (raspberry primary, plum
@@ -138,7 +138,7 @@ body:has(.store) {
 
   .st-btn:disabled {
     background: var(--color-st-sunk);
-    color: #7a6f72;
+    color: var(--color-st-muted);
     box-shadow: none;
     cursor: not-allowed;
   }
@@ -249,36 +249,160 @@ body:has(.store) {
     border: 1.5px solid currentColor;
   }
 
-  /* ---- Product mat -------------------------------------------------------- */
+  /* ---- Product card (B2B standard): border only, equal heights ------------ */
 
-  .st-mat {
+  .st-product {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-st-card);
+    border: 1px solid var(--color-st-line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .st-photo {
     position: relative;
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 56px;
-    flex: none;
-    overflow: hidden;
+    aspect-ratio: 1 / 1;
     background: #fff;
-    border: 1px solid var(--color-st-line);
-    border-radius: 12px;
+    border-bottom: 1px solid var(--color-st-line);
   }
 
-  .st-mat img {
+  .st-photo img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    padding: 4px;
+    padding: 14px;
+    transition: opacity var(--duration-hover) var(--st-ease);
   }
 
-  .st-mat--empty {
+  .st-photo--empty {
     background: var(--color-st-plum-tint);
     color: var(--color-st-plum-ink);
-    border-color: transparent;
-    font-size: 24px;
+    font-size: 56px;
     font-weight: 650;
+    border-bottom-color: transparent;
+  }
+
+  .st-product[data-out] .st-photo img,
+  .st-product[data-out] .st-photo--empty {
+    opacity: 0.45;
+  }
+
+  .st-soldout-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    height: 24px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--color-st-sunk);
+    border: 1px solid var(--color-st-line-strong);
+    color: var(--color-st-ink-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* Segmented presentation selector. */
+  .st-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--color-st-line-strong);
+    border-radius: 10px;
+    background: var(--color-st-sunk);
+  }
+
+  .st-seg button {
+    min-height: 40px;
+    padding: 0 6px;
+    border-radius: 8px;
+    color: var(--color-st-ink-soft);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+      background-color var(--duration-hover) var(--st-ease),
+      color var(--duration-hover) var(--st-ease);
+  }
+
+  .st-seg button[aria-pressed='true'] {
+    background: var(--color-st-card);
+    color: var(--color-st-plum-ink);
+    box-shadow: inset 0 0 0 1.5px var(--color-st-plum);
+  }
+
+  .st-seg button:hover:not([aria-pressed='true']) {
+    background: rgb(255 255 255 / 0.6);
+  }
+
+  /* Add: outline raspberry; it becomes the stepper once the line exists. */
+  .st-add-btn {
+    display: inline-flex;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1.5px solid var(--color-st-brand);
+    border-radius: 10px;
+    background: var(--color-st-card);
+    color: var(--color-st-brand);
+    font-size: 15px;
+    font-weight: 650;
+    transition: background-color var(--duration-hover) var(--st-ease);
+  }
+
+  .st-add-btn:hover:not(:disabled) {
+    background: var(--color-st-brand-tint);
+  }
+
+  .st-add-btn:disabled {
+    border-color: var(--color-st-line-strong);
+    background: var(--color-st-sunk);
+    color: var(--color-st-muted);
+    cursor: not-allowed;
+  }
+
+  /* Filter options (sidebar list on desktop, chips on the phone). */
+  .st-facet {
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--color-st-ink-soft);
+    font-size: 14.5px;
+    text-align: left;
+    transition: background-color var(--duration-hover) var(--st-ease);
+  }
+
+  .st-facet:hover:not([aria-pressed='true']) {
+    background: var(--color-st-sunk);
+  }
+
+  .st-facet[aria-pressed='true'] {
+    background: var(--color-st-plum-tint);
+    color: var(--color-st-plum-ink);
+    font-weight: 650;
+  }
+
+  .st-facet .st-facet-count {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    color: var(--color-st-muted);
   }
 
   /* ---- Stepper: minus, quantity, plus ---------------------- */
@@ -327,6 +451,11 @@ body:has(.store) {
     color: var(--color-st-brand-hover);
   }
 
+  .st-stepper--fill {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+
   .st-stepper--compact {
     grid-template-columns: 36px 44px 36px;
   }
@@ -339,118 +468,6 @@ body:has(.store) {
   .st-stepper--compact button svg {
     width: 16px;
     height: 16px;
-  }
-
-  /* Add: the collapsed stepper while the line is at zero. */
-  .st-add {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    background: var(--color-st-brand);
-    color: #fff;
-    transition: background-color var(--duration-hover) var(--st-ease);
-  }
-
-  .st-add:hover {
-    background: var(--color-st-brand-hover);
-  }
-
-  /* ---- Brand tabs: length is proportional to the product count ------------ */
-
-  .st-rail {
-    background: var(--color-st-plum-tint);
-    border-radius: 16px;
-  }
-
-  .st-tab {
-    position: relative;
-    display: flex;
-    min-height: 48px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 0 12px 10px;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--color-st-plum-ink);
-    font-size: 15px;
-    font-weight: 600;
-    text-align: left;
-    white-space: nowrap;
-    transition: background-color var(--duration-hover) var(--st-ease);
-  }
-
-  /* Extent: a track inset from the tab edge, filled to the brand's share of the catalog. */
-  .st-tab::before {
-    content: '';
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 6px;
-    height: 4px;
-    border-radius: 2px;
-    background: rgb(91 42 134 / 0.14);
-  }
-
-  .st-tab > .st-extent {
-    position: absolute;
-    left: 12px;
-    bottom: 6px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--color-st-plum);
-    width: max(4px, calc((100% - 24px) * var(--extent, 1)));
-  }
-
-  .st-tab[aria-pressed='true'] {
-    background: var(--color-st-card);
-    color: var(--color-st-ink);
-  }
-
-  .st-tab[aria-pressed='true'] > .st-extent {
-    background: var(--color-st-brand);
-  }
-
-  .st-tab:hover:not([aria-pressed='true']) {
-    background: rgb(255 255 255 / 0.6);
-  }
-
-  .st-tab:focus-visible {
-    outline-offset: -4px;
-  }
-
-  .st-tab .st-count {
-    font-variant-numeric: tabular-nums;
-    font-weight: 500;
-    opacity: 0.8;
-  }
-
-  /* ---- Strips ------------------------------------------------------------- */
-
-  .st-strip {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 76px auto;
-    align-items: center;
-    column-gap: 10px;
-    padding: 8px 12px;
-    border-top: 1px solid var(--color-st-line);
-    transition: background-color var(--duration-hover) var(--st-ease);
-  }
-
-  .st-strip[data-picked] {
-    background: #fdf4f7;
-  }
-
-  .st-strip[data-out] {
-    color: var(--color-st-muted);
-  }
-
-  .st-strip[data-out] .st-strike {
-    font-weight: 500;
-    color: var(--color-st-muted);
   }
 
   /* ---- Pick list ---------------------------------------------------------- */
@@ -549,11 +566,12 @@ body:has(.store) {
     }
 
     .st-btn,
-    .st-add,
+    .st-add-btn,
+    .st-seg button,
+    .st-facet,
+    .st-photo img,
     .st-stepper button,
-    .st-stepper input,
-    .st-tab,
-    .st-strip {
+    .st-stepper input {
       transition: none;
     }
   }

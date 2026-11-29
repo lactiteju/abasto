@@ -155,7 +155,7 @@ export function StoreShell({
       <div
         className={
           isCatalog && warehouse
-            ? 'mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_352px] lg:py-6'
+            ? 'mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:py-6'
             : 'mx-auto w-full max-w-[1360px] flex-1 px-4 py-4 lg:py-6'
         }
       >

@@ -1,3 +1,5 @@
+import { ShoppingBasketIcon } from 'lucide-react'
+
 import { LateEnter } from '#/components/layout/late-enter'
 import { formatCents } from '#/modules/pricing/lib/money'
 import { QuantityStepper } from '#/modules/store/components/quantity-stepper'
@@ -26,14 +28,14 @@ export function PickListPanel({
 }: PickListPanelProps) {
   return (
     <aside
-      aria-label="Hoja de surtido"
+      aria-label="Tu pedido"
       className="st-panel sticky top-[76px] hidden max-h-[calc(100dvh-92px)] flex-col self-start lg:flex"
     >
-      <div className="bg-st-plum-tint px-4 py-3.5">
+      <div className="border-b border-st-line px-4 py-3.5">
         <h2 className="text-[18px] leading-none font-bold text-st-plum-ink">
-          Hoja de surtido
+          Tu pedido
         </h2>
-        <p className="mt-1.5 text-[13px] text-st-muted">
+        <p className="mt-1.5 text-[13px] text-st-ink-soft">
           Recoges en {warehouseName}
         </p>
       </div>
@@ -72,10 +74,17 @@ export function PickListPanel({
           })}
         </ul>
       ) : (
-        <LateEnter className="m-3 rounded-xl border border-dashed border-st-line p-5 text-center">
-          <p className="st-stencil text-[16px]">Hoja vacía</p>
-          <p className="mt-1 text-[14px] text-st-muted">
-            Toca + en un producto de {warehouseName} y se suma aquí.
+        <LateEnter className="grid justify-items-center gap-1 px-5 py-8 text-center">
+          <ShoppingBasketIcon
+            aria-hidden
+            strokeWidth={1.75}
+            className="size-8 text-st-muted"
+          />
+          <p className="mt-1 text-[15px] font-semibold">
+            Aún no agregas productos
+          </p>
+          <p className="text-[13.5px] text-st-muted">
+            Toca Agregar en un producto y aparecerá aquí.
           </p>
         </LateEnter>
       )}
