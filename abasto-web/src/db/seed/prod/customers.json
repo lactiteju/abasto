@@ -1,0 +1,90 @@
+[
+  {
+    "id": "b6ea1ff5-7b9f-420c-b631-43439b2c2ff5",
+    "name": "Alberto Martínez Martínez",
+    "notes": "Ruta - Tejupilco",
+    "phone": "7716064216",
+    "active": true,
+    "contact": "Alberto Martínez Martínez",
+    "addresses": [
+      "Tejupilco, México"
+    ]
+  },
+  {
+    "id": "6e39edca-3d80-4a01-acb7-f4bbaeb378ff",
+    "name": "Baratero del Sur - Luvianos",
+    "notes": "Luvianos, México",
+    "phone": "",
+    "active": true,
+    "contact": "Baratero del Sur - Luvianos",
+    "addresses": [
+      "Luvianos, México"
+    ]
+  },
+  {
+    "id": "65895c85-b51d-4393-99ce-352551752cc9",
+    "name": "Conasupo - Luvianos",
+    "notes": "Luvianos, México",
+    "phone": "",
+    "active": true,
+    "contact": "Conasupo - Luvianos",
+    "addresses": [
+      "Luvianos, México"
+    ]
+  },
+  {
+    "id": "938ef598-708a-4521-a32a-6126e9090568",
+    "name": "Eliseo Estrada Avilés",
+    "notes": "Ruta - Amatepec / San Pedro Limón",
+    "phone": "5532366933",
+    "active": true,
+    "contact": "Eliseo Estrada Avilés",
+    "addresses": [
+      "Tejupilco, México"
+    ]
+  },
+  {
+    "id": "966dbdb2-d819-40eb-948f-80ab31b174ad",
+    "name": "Minimarket - Arcelia",
+    "notes": "Arcelia, Guerrero",
+    "phone": "",
+    "active": true,
+    "contact": "Minimarket - Arcelia",
+    "addresses": [
+      "Arcelia, Guerrero"
+    ]
+  },
+  {
+    "id": "f5d88afc-af58-46ec-b711-4e1fa1ba3f27",
+    "name": "Ranchero - Luvianos",
+    "notes": "Luvianos, México",
+    "phone": "",
+    "active": true,
+    "contact": "Ranchero - Luvianos",
+    "addresses": [
+      "Luvianos, México"
+    ]
+  },
+  {
+    "id": "1166d4a2-1c03-45d4-bdc9-ed22c40e2af2",
+    "name": "San Pedrito - San Pedro Limón",
+    "notes": "San Pedro Limón, México",
+    "phone": "",
+    "active": true,
+    "contact": "San Pedrito - San Pedro Limón",
+    "addresses": [
+      "San Pedro Limón, México"
+    ]
+  },
+  {
+    "id": "b321180f-af2c-4f6a-9263-95a33af43f31",
+    "name": "Victor Martínez Jiménez",
+    "notes": "Ruta - Tejupilco / Bejucos / Temascaltepec",
+    "phone": "7231526479",
+    "active": true,
+    "contact": "Victor Martínez Jiménez",
+    "addresses": [
+      "Tejupilco, México"
+    ]
+  }
+]

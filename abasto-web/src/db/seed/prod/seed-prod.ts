@@ -1,0 +1,85 @@
+/**
+ * Production seed: loads the versioned catalog snapshot (JSON next to this
+ * file, exported from the dev database) and creates the owner. It only runs
+ * on an empty, migrated database and never deletes anything. Original UUIDs
+ * are kept so every foreign key in the snapshot lines up.
+ * Sale prices, stock, purchases, sales and store accounts are not seeded.
+ */
+import { count } from 'drizzle-orm'
+import { db } from '#/db'
+import { user } from '#/db/auth-schema'
+import { AppError } from '#/lib/errors'
+import { minPasswordLength } from '#/lib/auth'
+import { bootstrapOwner } from '#/modules/access/services/access'
+import { businessSettings } from '#/modules/business/db/schema'
+import { presentations, products, suppliers } from '#/modules/catalog/db/schema'
+import { customers } from '#/modules/customers/db/schema'
+import { warehouses } from '#/modules/warehouses/db/schema'
+import businessSnapshot from '#/db/seed/prod/business-settings.json'
+import customerSnapshot from '#/db/seed/prod/customers.json'
+import presentationSnapshot from '#/db/seed/prod/presentations.json'
+import productSnapshot from '#/db/seed/prod/products.json'
+import supplierSnapshot from '#/db/seed/prod/suppliers.json'
+import warehouseSnapshot from '#/db/seed/prod/warehouses.json'
+
+export const defaultOwnerName = 'Administrador'
+export const defaultOwnerEmail = 'admin@tejulacteos.store'
+
+export type ProdSeedInput = { name?: string; email?: string; password: string }
+
+export type ProdSeedSummary = {
+  warehouses: number
+  suppliers: number
+  products: number
+  presentations: number
+  customers: number
+  owner: string
+}
+
+async function assertEmpty() {
+  const counts = await Promise.all(
+    [warehouses, suppliers, products, customers, user].map((table) =>
+      db.select({ value: count() }).from(table),
+    ),
+  )
+  if (counts.some(([row]) => row.value > 0)) {
+    throw new AppError(
+      'conflict',
+      'La base ya tiene datos. La seed de producción solo corre sobre una base vacía.',
+    )
+  }
+}
+
+export async function seedProd(input: ProdSeedInput): Promise<ProdSeedSummary> {
+  const name = input.name?.trim() || defaultOwnerName
+  const email = input.email?.trim() || defaultOwnerEmail
+  if (input.password.length < minPasswordLength) {
+    throw new AppError(
+      'invalid',
+      `La contraseña debe tener al menos ${minPasswordLength} caracteres.`,
+    )
+  }
+  await assertEmpty()
+
+  // Catalog first, all or nothing, parents before children.
+  await db.transaction(async (tx) => {
+    await tx.insert(warehouses).values(warehouseSnapshot)
+    await tx.insert(suppliers).values(supplierSnapshot)
+    await tx.insert(products).values(productSnapshot)
+    await tx.insert(presentations).values(presentationSnapshot)
+    await tx.insert(customers).values(customerSnapshot)
+    await tx
+      .insert(businessSettings)
+      .values(businessSnapshot.map((row) => ({ id: 1, ...row })))
+  })
+
+  const owner = await bootstrapOwner({ name, email, password: input.password })
+  return {
+    warehouses: warehouseSnapshot.length,
+    suppliers: supplierSnapshot.length,
+    products: productSnapshot.length,
+    presentations: presentationSnapshot.length,
+    customers: customerSnapshot.length,
+    owner: owner.email,
+  }
+}

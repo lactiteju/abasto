@@ -108,6 +108,16 @@ Better Auth stores users and sessions in Postgres (`src/db/auth-schema.ts`). Pub
 - Every seeded user gets the password in `SEED_PASSWORD` (default `abasto-2026`); the command prints the users.
 - It refuses to run when `NODE_ENV=production` and never deletes data. To start over, recreate the development database (for example `docker compose down -v`, `bun run db:up`, `bun run db:migrate`), which erases all of its data.
 
+### Production seed
+
+`bun run db:seed:prod` loads the real starting data from the versioned snapshot in `src/db/seed/prod/*.json` (exported from dev): 2 warehouses (Tejupilco, Arcelia), 2 suppliers (LALA, Alpura), the 73 active products with their 144 presentations and supplier costs, the 8 real customers, the business identity, and the owner. No sale prices, stock, purchases, sales, cash or store accounts.
+
+1. Migrate the target database: `DATABASE_URL=... bun run db:migrate` (or let the container entrypoint do it).
+2. `DATABASE_URL=... OWNER_PASSWORD=... bun run db:seed:prod [--name "Administrador"] [--email admin@tejulacteos.store]`
+
+- Allowed with `NODE_ENV=production`, but only on an empty, migrated database (no users included); it never deletes anything. Catalog rows load in one transaction, then the owner is created. Fails if `OWNER_PASSWORD` is missing or too short.
+- It is **not** bundled in the production Docker image (the Dockerfile only ships the `migrate` and `create-owner` scripts). Run it from a checkout of the repo against the prod database over Tailscale, setting `DATABASE_URL` for that command only.
+
 ## Routing
 
 This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.

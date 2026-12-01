@@ -1,0 +1,20 @@
+[
+  {
+    "id": "772f6274-452f-4bca-be88-538abd7f3eab",
+    "name": "Alpura",
+    "notes": "",
+    "phone": "",
+    "active": true,
+    "contact": "Ventas mayoreo",
+    "folioPrefix": "A"
+  },
+  {
+    "id": "a11ccff0-7efa-4a10-a915-1dddf9c5c004",
+    "name": "LALA",
+    "notes": "",
+    "phone": "",
+    "active": true,
+    "contact": "Ventas mayoreo",
+    "folioPrefix": "L"
+  }
+]

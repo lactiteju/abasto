@@ -1,0 +1,1298 @@
+[
+  {
+    "id": "faf00ffc-ea20-4987-9768-0cd8440d0811",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "003e09b7-666d-4940-9291-2f001c0de288"
+  },
+  {
+    "id": "f3115516-03ab-416d-bca0-9a8e75aaffe5",
+    "name": "Caja",
+    "active": true,
+    "factor": 6,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "003e09b7-666d-4940-9291-2f001c0de288"
+  },
+  {
+    "id": "cdf47f9e-82c8-4dfb-b48d-f09107795381",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914821",
+    "isDefault": false,
+    "productId": "0111b490-cab1-49c5-9000-bfd72f9001c6"
+  },
+  {
+    "id": "ae64598e-6461-4bf1-8ca8-f209235d5beb",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "0111b490-cab1-49c5-9000-bfd72f9001c6"
+  },
+  {
+    "id": "c5e8f7c8-85d2-4e7e-ae97-3464580c7165",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "034d8de1-e655-4499-a72e-bc5b880d1fb2"
+  },
+  {
+    "id": "66c5ec0a-4fa5-48f4-a2a5-175bcbad14f9",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "034d8de1-e655-4499-a72e-bc5b880d1fb2"
+  },
+  {
+    "id": "eb797f9e-c2ac-4985-8cf1-79e5ce1b8278",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914487",
+    "isDefault": false,
+    "productId": "0493b91e-c302-476a-8b4e-4a651e8a2747"
+  },
+  {
+    "id": "1f3db029-d172-48d6-a869-1e20bd846745",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "0493b91e-c302-476a-8b4e-4a651e8a2747"
+  },
+  {
+    "id": "5e66f51d-3291-47ba-ae01-c99a26fd19ad",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055910274",
+    "isDefault": false,
+    "productId": "057b8574-0e01-4df6-b644-537408281b01"
+  },
+  {
+    "id": "965ecc67-4302-47b5-972c-f45426645448",
+    "name": "Caja",
+    "active": true,
+    "factor": 6,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "057b8574-0e01-4df6-b644-537408281b01"
+  },
+  {
+    "id": "a2860e74-c4a8-4f6a-8954-87de9b055a31",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "0a793d1d-71d9-47a1-aded-d45378a653c5"
+  },
+  {
+    "id": "a995cd5d-4478-443c-b412-b57038564b7b",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055909551",
+    "isDefault": true,
+    "productId": "0cebab03-b7fa-4532-a0aa-0ddfa11e28ed"
+  },
+  {
+    "id": "450239a9-2733-4882-a4fe-b5b82516db57",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055911752",
+    "isDefault": false,
+    "productId": "0e1cd49c-ea27-42dd-9eb5-24e9da080aa2"
+  },
+  {
+    "id": "1758a5e3-a484-40e7-9f94-60787228cd81",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "0e1cd49c-ea27-42dd-9eb5-24e9da080aa2"
+  },
+  {
+    "id": "72231d5f-577a-465e-839a-28955a708368",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914845",
+    "isDefault": false,
+    "productId": "11a15263-5ba7-467b-9275-0ff30fa8add7"
+  },
+  {
+    "id": "597fb811-7e78-4116-a24f-710bb9656e3f",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "11a15263-5ba7-467b-9275-0ff30fa8add7"
+  },
+  {
+    "id": "da897330-b248-4da9-88d2-c92e236c6c11",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055916993",
+    "isDefault": false,
+    "productId": "12a678d4-dbe2-4581-a1c2-b7f57b1ce131"
+  },
+  {
+    "id": "db32931b-f538-4e25-8d2e-5b7e3757c42f",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "12a678d4-dbe2-4581-a1c2-b7f57b1ce131"
+  },
+  {
+    "id": "31058a35-bbab-4f87-a0d4-ddddeceb5e98",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "15b867be-b842-407e-b30e-30af091d3203"
+  },
+  {
+    "id": "7dcac09d-b2e4-421d-b1b2-6079e4310055",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "15b867be-b842-407e-b30e-30af091d3203"
+  },
+  {
+    "id": "19c89d55-b16c-4c34-ba08-9bc4ce48b622",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "16f198dc-8250-4df2-b881-80e55d98357c"
+  },
+  {
+    "id": "bca78c49-39e6-481e-82d9-01c93187e6dc",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "16f198dc-8250-4df2-b881-80e55d98357c"
+  },
+  {
+    "id": "2ec85b45-e7f7-4ec9-ad1c-568ec8df79bd",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "17bb42c9-ce61-4a30-81b4-d2bd4129e12b"
+  },
+  {
+    "id": "00ded5ab-cf02-4883-951e-e3802314c4c6",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "17bb42c9-ce61-4a30-81b4-d2bd4129e12b"
+  },
+  {
+    "id": "d8c276ea-215e-4588-9b3e-4d479bc6d4ae",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "20822693-defc-4fed-84ca-12d482dce317"
+  },
+  {
+    "id": "e602cce8-7a7a-406e-ba02-d69e66bdbc36",
+    "name": "Caja",
+    "active": true,
+    "factor": 6,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "20822693-defc-4fed-84ca-12d482dce317"
+  },
+  {
+    "id": "61e74e8c-f6ad-4c84-bbdc-9eee2b9f61bc",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "2bf09c6d-b7a3-4959-b8e5-b308cd93971a"
+  },
+  {
+    "id": "e314eddb-adc1-4224-b1e6-badb1db93154",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "2bf09c6d-b7a3-4959-b8e5-b308cd93971a"
+  },
+  {
+    "id": "440d450c-c439-4fa6-8fdf-5c19aa7a4fee",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "2cae1024-b58f-4aeb-9343-d2c5df4ea78f"
+  },
+  {
+    "id": "cc3050dc-94b6-45b0-b91d-080db060f129",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "2cae1024-b58f-4aeb-9343-d2c5df4ea78f"
+  },
+  {
+    "id": "0d8c44d9-46ec-4db2-b18e-ec49d2c2d452",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "2e3360c2-6ada-48a6-9f66-70c46b3cf3d0"
+  },
+  {
+    "id": "996e2d16-e0fc-489f-b3e0-93f1a094a744",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "2e3360c2-6ada-48a6-9f66-70c46b3cf3d0"
+  },
+  {
+    "id": "60e849f6-b145-41d1-875a-d8768b8c715b",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "32553789-e087-44b2-9831-654d605e607d"
+  },
+  {
+    "id": "a7111fd6-3c91-41ba-9069-91df7c618638",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "32553789-e087-44b2-9831-654d605e607d"
+  },
+  {
+    "id": "44be4225-dce7-4593-bc70-647ac9f3258e",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "330a1a19-d7c0-4e7f-9949-1af905355940"
+  },
+  {
+    "id": "bddad807-8be0-48cd-8dd0-b5b25af5ebdb",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "330a1a19-d7c0-4e7f-9949-1af905355940"
+  },
+  {
+    "id": "22dbc814-0699-47b1-93e2-557087eba258",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "3eb81fe3-d3bd-4fe8-aeed-a320549323d2"
+  },
+  {
+    "id": "b7b30db7-e524-45a1-9b16-7b71c646ee94",
+    "name": "Caja",
+    "active": true,
+    "factor": 6,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "3eb81fe3-d3bd-4fe8-aeed-a320549323d2"
+  },
+  {
+    "id": "f6681cd2-bdfe-4fb4-a5f4-3e985a92ddf7",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "3fd27232-ff85-45ec-aded-1455e5e2e659"
+  },
+  {
+    "id": "1e9dbe54-90cd-401e-a871-1bddef56d885",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "3fd27232-ff85-45ec-aded-1455e5e2e659"
+  },
+  {
+    "id": "41189014-9c1a-4b76-b9db-46cbf87dab53",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055909544",
+    "isDefault": false,
+    "productId": "40544595-7274-4265-9a49-cb7b8470a033"
+  },
+  {
+    "id": "9593a713-0af8-41d1-a589-e6155683584b",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "40544595-7274-4265-9a49-cb7b8470a033"
+  },
+  {
+    "id": "7e1db650-05d1-4fc6-a486-2ef76e087533",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055917242",
+    "isDefault": false,
+    "productId": "40b8fcee-839b-47ae-970b-f327292e9469"
+  },
+  {
+    "id": "737b5b60-1b96-42b0-8a29-493061b2c566",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "40b8fcee-839b-47ae-970b-f327292e9469"
+  },
+  {
+    "id": "51279a21-67b4-4a74-a337-16d29b008a06",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055913411",
+    "isDefault": false,
+    "productId": "427b5f02-a334-4592-9b41-4fb014f95ca4"
+  },
+  {
+    "id": "12331014-e1eb-479c-8361-22d1f8529237",
+    "name": "Caja",
+    "active": true,
+    "factor": 6,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "427b5f02-a334-4592-9b41-4fb014f95ca4"
+  },
+  {
+    "id": "dec7f242-4bd6-4705-bcc3-f304de22f057",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055901425",
+    "isDefault": false,
+    "productId": "4345ef10-3a82-4ff5-8211-43ea674686bc"
+  },
+  {
+    "id": "c3857369-afc3-475d-9b74-fe289148ea98",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "4345ef10-3a82-4ff5-8211-43ea674686bc"
+  },
+  {
+    "id": "4ee08531-412d-4c03-9024-0e758f89cc0d",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914852",
+    "isDefault": false,
+    "productId": "45153c04-6fea-4925-897c-d0bb2ab6c38d"
+  },
+  {
+    "id": "c3fe53d0-2043-45f0-95aa-7a986d37262d",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "45153c04-6fea-4925-897c-d0bb2ab6c38d"
+  },
+  {
+    "id": "9f3bcd1d-ced2-49e9-aecf-0c490e328816",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "46ebe611-781d-40b7-ac56-b608f5c89b2e"
+  },
+  {
+    "id": "e761ba65-d903-430a-a343-367a2185665d",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "46ebe611-781d-40b7-ac56-b608f5c89b2e"
+  },
+  {
+    "id": "b9f620a1-16c6-42c4-99a8-1307465395a4",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914463",
+    "isDefault": false,
+    "productId": "49cb8a58-d05c-4bd4-b4e6-5c817bd26275"
+  },
+  {
+    "id": "a2632045-d982-4f10-bbd8-a1499e7dd1f7",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "49cb8a58-d05c-4bd4-b4e6-5c817bd26275"
+  },
+  {
+    "id": "614b19df-6627-4816-b494-f8c32dcee6a4",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055916016",
+    "isDefault": false,
+    "productId": "4ce2adcd-bbdf-4a7c-b3f8-c8cbf1971b93"
+  },
+  {
+    "id": "24364ca8-78ea-45f3-961d-903b6df13d0a",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "4ce2adcd-bbdf-4a7c-b3f8-c8cbf1971b93"
+  },
+  {
+    "id": "edf6eafe-13d8-4b43-8572-ebeecf9f030f",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055912414",
+    "isDefault": false,
+    "productId": "52a69370-a3fa-4221-9582-1b07aabbab09"
+  },
+  {
+    "id": "3737bbb3-91bf-43f1-b0ba-fd8490c88c25",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "52a69370-a3fa-4221-9582-1b07aabbab09"
+  },
+  {
+    "id": "ae653e1b-6503-41f7-93dc-63749c60d9dd",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "65748cb5-53aa-46a0-ab4b-7a4e01e0403f"
+  },
+  {
+    "id": "a133b6eb-d24e-4666-80d9-3282cde5f6e9",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "65748cb5-53aa-46a0-ab4b-7a4e01e0403f"
+  },
+  {
+    "id": "5a9e0ba0-0f87-4e25-9898-be79235bae08",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055912452",
+    "isDefault": false,
+    "productId": "6b8be3b2-3067-488d-919f-8434dc1306eb"
+  },
+  {
+    "id": "d675e393-ae6d-42eb-b70a-f9c7fe8b36a7",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "6b8be3b2-3067-488d-919f-8434dc1306eb"
+  },
+  {
+    "id": "ae456e8f-561d-496e-ad4c-915f77e348fd",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "6c3412a6-2afb-4349-abd3-12c350736d6a"
+  },
+  {
+    "id": "535ea5a0-5ce2-476e-95d1-3ba47c94eaa9",
+    "name": "Caja",
+    "active": true,
+    "factor": 27,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "6c3412a6-2afb-4349-abd3-12c350736d6a"
+  },
+  {
+    "id": "81a54981-e6f0-4bab-a945-993ac95ca759",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055917259",
+    "isDefault": false,
+    "productId": "6d9ecb37-ef7d-4739-9710-07a0a02d8539"
+  },
+  {
+    "id": "2cdce8db-e483-4d5a-8978-3b6b8e018939",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "6d9ecb37-ef7d-4739-9710-07a0a02d8539"
+  },
+  {
+    "id": "a6310567-aa14-44b2-9ccc-9adbb9a32350",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055916177",
+    "isDefault": false,
+    "productId": "6fa40d25-988e-453d-96f2-d92431e2bcb0"
+  },
+  {
+    "id": "5da81ce8-7078-42c3-ad1b-00bf72c6d686",
+    "name": "Caja",
+    "active": true,
+    "factor": 9,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "6fa40d25-988e-453d-96f2-d92431e2bcb0"
+  },
+  {
+    "id": "80d1f911-24f0-471e-b3fd-53542d474bb0",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055900800",
+    "isDefault": false,
+    "productId": "728d53ef-bd29-4002-982e-b6c13779936a"
+  },
+  {
+    "id": "2c29f380-a8eb-4147-a1d5-139f0b425c12",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "728d53ef-bd29-4002-982e-b6c13779936a"
+  },
+  {
+    "id": "9e00367b-1e64-4dd5-9b6c-f826957aaa86",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "733b432f-8430-4a48-ac79-22b9c7cc8ce8"
+  },
+  {
+    "id": "7cf7227e-0e5a-4053-b528-d534c11c38a8",
+    "name": "Caja",
+    "active": true,
+    "factor": 28,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "733b432f-8430-4a48-ac79-22b9c7cc8ce8"
+  },
+  {
+    "id": "519f590a-087a-4d44-869a-b0dbf1bd0cac",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "769fc643-d899-4f40-8097-3f103562d1c6"
+  },
+  {
+    "id": "5dbda3a5-f98f-4230-94f8-128e8b34316b",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "769fc643-d899-4f40-8097-3f103562d1c6"
+  },
+  {
+    "id": "c233d9d0-0b6d-46b9-a73c-5c6cd48a86b2",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "7c516056-f17f-4280-9145-8767e7a77be2"
+  },
+  {
+    "id": "9f7bdbcc-005d-4f2b-9566-5d7da870ad7c",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "7c516056-f17f-4280-9145-8767e7a77be2"
+  },
+  {
+    "id": "9228f861-e0a5-4e91-b4cb-6e2dcea01749",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055912438",
+    "isDefault": false,
+    "productId": "7ef8c694-1132-4d48-83df-29d9ec2bc732"
+  },
+  {
+    "id": "5e52aeef-7b8f-4da5-bd98-77434dd18d8b",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "7ef8c694-1132-4d48-83df-29d9ec2bc732"
+  },
+  {
+    "id": "4fd7a817-d053-4687-8301-50df08413e62",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "86b09267-cee2-41e7-98f9-54fd6c930516"
+  },
+  {
+    "id": "40b0c372-abac-4373-9f76-443a9912dfcf",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "86b09267-cee2-41e7-98f9-54fd6c930516"
+  },
+  {
+    "id": "da3c9eea-fd0b-414e-8188-363b981a1f79",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "948755c5-dc99-46eb-8a42-b57d67dfb67d"
+  },
+  {
+    "id": "13c5aac4-fb56-4df7-a613-07ba332bc87b",
+    "name": "Caja",
+    "active": true,
+    "factor": 20,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "948755c5-dc99-46eb-8a42-b57d67dfb67d"
+  },
+  {
+    "id": "9091ca4e-ff1f-49bb-adab-7eabc02717b9",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "9a83958a-27ec-4767-abb8-be1c7dd77a3f"
+  },
+  {
+    "id": "2b8f8d62-524c-42c3-8bd9-6ffdcea93b27",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "9a83958a-27ec-4767-abb8-be1c7dd77a3f"
+  },
+  {
+    "id": "b9f9176b-d75e-4681-bc7f-bea48be938d3",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055905836",
+    "isDefault": false,
+    "productId": "9d0de3fb-7ace-44d0-9446-169931479a3c"
+  },
+  {
+    "id": "14ebc83d-adf8-40fe-93d6-8462ee834977",
+    "name": "Caja",
+    "active": true,
+    "factor": 9,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "9d0de3fb-7ace-44d0-9446-169931479a3c"
+  },
+  {
+    "id": "132ab082-2aab-46a4-9f83-4df0cd87a6ca",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914500",
+    "isDefault": false,
+    "productId": "9ff448e8-81dd-4f7b-860d-756097b36010"
+  },
+  {
+    "id": "4c2d7453-4a82-4583-b670-b1755f129faa",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "9ff448e8-81dd-4f7b-860d-756097b36010"
+  },
+  {
+    "id": "d2cba4e4-3d73-4221-a538-62f9f0ffd00e",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914838",
+    "isDefault": false,
+    "productId": "a24c9892-e391-4b33-afac-b4f61aab06c6"
+  },
+  {
+    "id": "4310f909-fc82-49cf-a3b4-0957fb0b516b",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "a24c9892-e391-4b33-afac-b4f61aab06c6"
+  },
+  {
+    "id": "024fd7fb-49f0-4dd4-9076-2e454a07f760",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055912391",
+    "isDefault": false,
+    "productId": "a4312dea-62af-4d68-9d86-f34e5d3a0a65"
+  },
+  {
+    "id": "5d0c0ac0-e89d-4b92-a86e-59334aa8f6eb",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "a4312dea-62af-4d68-9d86-f34e5d3a0a65"
+  },
+  {
+    "id": "90e5cd78-842e-4f77-9827-40807f3cc2ba",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "a73146be-4536-4ce9-8323-9833723f1c21"
+  },
+  {
+    "id": "020fc996-ea6a-42da-a360-5bc724f2b0bb",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "a73146be-4536-4ce9-8323-9833723f1c21"
+  },
+  {
+    "id": "3518f646-fc2f-4e21-af83-4adcf5d630ad",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055900046",
+    "isDefault": false,
+    "productId": "ae6e3219-1101-48c6-9b6d-779c48b8caf4"
+  },
+  {
+    "id": "cd536023-3973-46b9-a130-9a135926e0cd",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "ae6e3219-1101-48c6-9b6d-779c48b8caf4"
+  },
+  {
+    "id": "68917a0a-1924-432e-a10b-df9b55d57b4d",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "b0975d43-6f85-4b40-a8c9-e080fb554688"
+  },
+  {
+    "id": "555cec1d-a6a8-474c-abb1-5701a5901b5a",
+    "name": "Caja",
+    "active": true,
+    "factor": 25,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "b0975d43-6f85-4b40-a8c9-e080fb554688"
+  },
+  {
+    "id": "aaab397c-d094-4fa3-9f70-b7b4f3902ed7",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055900039",
+    "isDefault": false,
+    "productId": "b365f61b-17a3-493c-8aa0-f9af27bde118"
+  },
+  {
+    "id": "dad8b917-7487-4052-bd49-39fc3c1ce600",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "b365f61b-17a3-493c-8aa0-f9af27bde118"
+  },
+  {
+    "id": "0e121d74-3ab6-44d3-9549-1629d256e539",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914814",
+    "isDefault": false,
+    "productId": "b86b5c04-2637-4797-8403-d61550c88d65"
+  },
+  {
+    "id": "0481e831-662e-4c55-a4a8-415051616e9e",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "b86b5c04-2637-4797-8403-d61550c88d65"
+  },
+  {
+    "id": "1771c5c6-00f9-4aed-8891-5fd565c52885",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "ba0079d1-8003-46e0-9d17-b32cb38683a7"
+  },
+  {
+    "id": "f78259c1-733a-44c6-8ec4-56884e00d1af",
+    "name": "Caja",
+    "active": true,
+    "factor": 10,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "ba0079d1-8003-46e0-9d17-b32cb38683a7"
+  },
+  {
+    "id": "56b18020-9ae6-4786-a398-aad3e11af977",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "bc9c3838-5547-4bf5-9fbf-ec05b63a45a3"
+  },
+  {
+    "id": "baf1a180-d397-425a-88b3-6222f1262255",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "bc9c3838-5547-4bf5-9fbf-ec05b63a45a3"
+  },
+  {
+    "id": "a248d803-2bc9-4742-8181-f09361ee4542",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "bfd029dd-95bd-417b-a77f-b916c10c77e4"
+  },
+  {
+    "id": "f41b55f1-cc90-44e2-b111-cf2a938264f1",
+    "name": "Caja",
+    "active": true,
+    "factor": 4,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "bfd029dd-95bd-417b-a77f-b916c10c77e4"
+  },
+  {
+    "id": "6bbf5d1b-586b-42c0-a7b6-bd6116ba0999",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055904143",
+    "isDefault": false,
+    "productId": "c0a38dcf-a990-434f-8a91-d35119a99cd0"
+  },
+  {
+    "id": "321721be-9282-473d-91d6-e58575cff424",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "c0a38dcf-a990-434f-8a91-d35119a99cd0"
+  },
+  {
+    "id": "6bf4a21f-3cca-4b02-badc-c30d88579523",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055911769",
+    "isDefault": false,
+    "productId": "cb62bac1-d88c-4193-abf9-c19e1bc4f810"
+  },
+  {
+    "id": "087750dd-1647-44ea-97a4-737782cd5d85",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "cb62bac1-d88c-4193-abf9-c19e1bc4f810"
+  },
+  {
+    "id": "47f9af85-b8ac-4f1b-8a1e-6a29669db0ff",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055917235",
+    "isDefault": false,
+    "productId": "d40f4768-4285-4446-88a9-227c75ebefc1"
+  },
+  {
+    "id": "7afb3543-f61b-4b2e-8973-209bb2971e5d",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "d40f4768-4285-4446-88a9-227c75ebefc1"
+  },
+  {
+    "id": "4c952b41-a22b-4976-8930-089abdb4a32f",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "d926e235-3e8b-40be-b745-7cda920374d4"
+  },
+  {
+    "id": "aa6dccea-deb1-47bc-b69b-da1d87760517",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "d926e235-3e8b-40be-b745-7cda920374d4"
+  },
+  {
+    "id": "46d486e7-096b-41b1-91c5-97992a58edd8",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "dbcf16b3-2329-47ef-82e0-4551885c1d5f"
+  },
+  {
+    "id": "9784900e-5c65-4abd-9c0d-46c1f196ed53",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "dbcf16b3-2329-47ef-82e0-4551885c1d5f"
+  },
+  {
+    "id": "08b353fb-eef3-4c68-adf8-9dc608028c97",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "dde53240-104f-4e18-97a7-38945c60690c"
+  },
+  {
+    "id": "e8117c11-1429-4f92-bc01-90365f422ccf",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "dde53240-104f-4e18-97a7-38945c60690c"
+  },
+  {
+    "id": "d4b65e1f-fb11-4e94-999a-6632943948e2",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055915187",
+    "isDefault": false,
+    "productId": "e1835607-0377-4b39-80d7-07e7df4d929a"
+  },
+  {
+    "id": "19211e7f-7d4e-4aff-9b7f-c2d75eadd5c3",
+    "name": "Caja",
+    "active": true,
+    "factor": 8,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "e1835607-0377-4b39-80d7-07e7df4d929a"
+  },
+  {
+    "id": "e5fdb2b5-f524-4e52-b2d4-bbb5f7b575c9",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "e2734cfb-43f4-4749-98a3-274f65a65df2"
+  },
+  {
+    "id": "df23a2bb-b9f7-41f8-9835-043f8eca613f",
+    "name": "Caja",
+    "active": true,
+    "factor": 6,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "e2734cfb-43f4-4749-98a3-274f65a65df2"
+  },
+  {
+    "id": "68229e1c-c209-449c-9529-58617fdc4aa2",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055910250",
+    "isDefault": false,
+    "productId": "e36633f8-c464-42d8-a663-2e29d4f76484"
+  },
+  {
+    "id": "f6d584c8-bc9f-486a-957d-0988e462ae4c",
+    "name": "Caja",
+    "active": true,
+    "factor": 6,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "e36633f8-c464-42d8-a663-2e29d4f76484"
+  },
+  {
+    "id": "1bb32881-62b0-4fc3-840b-a5b8196f233e",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "e5246365-c343-47cd-9b5a-181c665a5bea"
+  },
+  {
+    "id": "4b96468e-f989-40fb-837b-ff0c8179a16d",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "e5246365-c343-47cd-9b5a-181c665a5bea"
+  },
+  {
+    "id": "ba53ae77-737e-447d-8c4f-b49d7f548fcc",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "e6ba38ab-56d8-43c3-8023-5b29ef17db1f"
+  },
+  {
+    "id": "05ec48c8-31ec-423d-b840-abcbfa8e34e1",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "e6ba38ab-56d8-43c3-8023-5b29ef17db1f"
+  },
+  {
+    "id": "9e5ee9bd-1efa-4280-beb2-ce3cd5746ce8",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055914807",
+    "isDefault": false,
+    "productId": "e8be6124-2e83-4db4-9d90-664924703f88"
+  },
+  {
+    "id": "ff3e0454-8140-4777-9b0d-c152661346cc",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "e8be6124-2e83-4db4-9d90-664924703f88"
+  },
+  {
+    "id": "14068f75-fe6c-4e9c-85d1-51f99cdfd3f0",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "ec4c52f8-fae4-48c3-83d3-e150deb1ee3c"
+  },
+  {
+    "id": "127aa2a5-2b26-47a9-af54-5cd906db6c19",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "ec4c52f8-fae4-48c3-83d3-e150deb1ee3c"
+  },
+  {
+    "id": "f33fa640-a35a-495c-8813-665a3cfdb668",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055905850",
+    "isDefault": false,
+    "productId": "f5110ef5-39b0-4ec2-b82a-d2f95179bec2"
+  },
+  {
+    "id": "84d9e9ed-f70f-4f46-9e67-3f18946043c3",
+    "name": "Caja",
+    "active": true,
+    "factor": 9,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "f5110ef5-39b0-4ec2-b82a-d2f95179bec2"
+  },
+  {
+    "id": "962d79ec-11be-45fa-babe-2840676b5dd0",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "f5b9cfee-50da-4f73-ba6f-f930f406053f"
+  },
+  {
+    "id": "d57d4c7e-6ab0-4e7b-9a6c-280119cba6cf",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "f5b9cfee-50da-4f73-ba6f-f930f406053f"
+  },
+  {
+    "id": "c92d032f-3708-49d9-af28-0a9d9807e0a1",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "f6d4e06d-2672-49d3-a25c-eaddbd940518"
+  },
+  {
+    "id": "911908b9-b865-4849-a8de-3d5b72fe3fef",
+    "name": "Caja",
+    "active": true,
+    "factor": 12,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "f6d4e06d-2672-49d3-a25c-eaddbd940518"
+  },
+  {
+    "id": "481288a7-8d47-49ef-82a0-1ece5e64affd",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": "7501055919390",
+    "isDefault": false,
+    "productId": "fb656721-02d3-486d-aaad-a6a6eaa20dd1"
+  },
+  {
+    "id": "fe1327ac-482c-40f6-abf5-73ab5411a96c",
+    "name": "Caja",
+    "active": true,
+    "factor": 24,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "fb656721-02d3-486d-aaad-a6a6eaa20dd1"
+  },
+  {
+    "id": "e1fab30b-0a5d-4562-a42d-9e7569595029",
+    "name": "Pieza",
+    "active": true,
+    "factor": 1,
+    "barcode": null,
+    "isDefault": false,
+    "productId": "ff951430-ce73-46f3-8407-9d91663f1892"
+  },
+  {
+    "id": "f71a2797-2b8f-48fd-ac59-3c82fcb8b075",
+    "name": "Caja",
+    "active": true,
+    "factor": 10,
+    "barcode": null,
+    "isDefault": true,
+    "productId": "ff951430-ce73-46f3-8407-9d91663f1892"
+  }
+]
