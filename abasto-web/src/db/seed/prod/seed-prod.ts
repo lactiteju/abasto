@@ -68,9 +68,13 @@ export async function seedProd(input: ProdSeedInput): Promise<ProdSeedSummary> {
     await tx.insert(products).values(productSnapshot)
     await tx.insert(presentations).values(presentationSnapshot)
     await tx.insert(customers).values(customerSnapshot)
-    await tx
-      .insert(businessSettings)
-      .values(businessSnapshot.map((row) => ({ id: 1, ...row })))
+    // A migration already creates the singleton row (id 1): overwrite it.
+    for (const row of businessSnapshot) {
+      await tx
+        .insert(businessSettings)
+        .values({ id: 1, ...row })
+        .onConflictDoUpdate({ target: businessSettings.id, set: row })
+    }
   })
 
   const owner = await bootstrapOwner({ name, email, password: input.password })
