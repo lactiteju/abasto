@@ -33,9 +33,9 @@ export function StoreLoginSheet({
       <SheetContent
         side={isMobile ? 'bottom' : 'right'}
         dismissOnOutside
-        // Keyboard opening lands on the email field; touch keeps the keyboard
+        // Keyboard opening lands on the username field; touch keeps the keyboard
         // closed by focusing the sheet itself (ui-sdk default for touch).
-        initialFocus='input[name="email"]'
+        initialFocus='input[name="identifier"]'
         showCloseButton={false}
         className="store gap-0 border-st-line bg-st-card p-0 text-st-ink shadow-none data-[side=bottom]:max-h-[92dvh] data-[side=bottom]:overflow-y-auto data-[side=bottom]:rounded-t-[20px] data-[side=right]:w-full data-[side=right]:sm:max-w-[24rem]"
         aria-describedby="store-login-description"

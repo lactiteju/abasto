@@ -302,6 +302,13 @@
       "when": 1795568225223,
       "tag": "0042_reopen_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796085484330,
+      "tag": "0043_user_username_disabled",
+      "breakpoints": true
     }
   ]
 }

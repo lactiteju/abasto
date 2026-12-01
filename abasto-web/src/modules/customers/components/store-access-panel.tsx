@@ -2,6 +2,16 @@ import { CopyIcon, EyeIcon, EyeOffIcon, KeyRoundIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '#/components/ui/alert-dialog'
 import { CustomerButton } from '#/modules/customers/components/customer-button'
 import { Field, TextInput } from '#/modules/customers/forms/form-field'
 import {
@@ -13,7 +23,7 @@ import { useStoreAccess } from '#/modules/store/hooks/use-store-access'
 
 import type { FormEvent } from 'react'
 
-type Issued = { email: string; password: string }
+type Issued = { username: string; password: string }
 
 /**
  * Owner-only block in the customer detail: creates the customer's store
@@ -21,13 +31,15 @@ type Issued = { email: string; password: string }
  * credentials once so the owner can send them.
  */
 export function StoreAccessPanel({ customerId }: { customerId: string }) {
-  const { state, grant, changePassword } = useStoreAccess(customerId)
-  const [email, setEmail] = useState('')
+  const { state, grant, changePassword, setDisabled, remove } =
+    useStoreAccess(customerId)
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false)
   const [problems, setProblems] = useState<Array<string>>([])
   const [busy, setBusy] = useState(false)
   const [issued, setIssued] = useState<Issued>()
+  const [confirming, setConfirming] = useState(false)
 
   if (state.status === 'loading') {
     return <p className="text-[13px] text-[#91757e]">Cargando acceso…</p>
@@ -36,30 +48,34 @@ export function StoreAccessPanel({ customerId }: { customerId: string }) {
     return <p className="text-[13px] text-[#a1372e]">{state.message}</p>
   }
 
-  const current = state.email
-  const hasAccess = current !== null
+  const access = state.access
+  const current = access ? (access.username ?? access.email ?? '') : ''
+  const hasAccess = access !== null
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const found = storeAccessProblems({ email, password }, !hasAccess)
+    const found = storeAccessProblems({ username, password }, !hasAccess)
     setProblems(found)
     if (found.length) return
     setBusy(true)
     const done = hasAccess
       ? await changePassword(password)
-      : await grant(email.trim(), password)
+      : await grant(username.trim(), password)
     setBusy(false)
     if (!done) return
-    setIssued({ email: hasAccess ? current : email.trim(), password })
+    setIssued({
+      username: hasAccess ? current : username.trim().toLowerCase(),
+      password,
+    })
     setPassword('')
-    setEmail('')
+    setUsername('')
     setVisible(false)
   }
 
   const copy = async (shown: Issued) => {
     try {
       await navigator.clipboard.writeText(
-        accessText(shown.email, shown.password),
+        accessText(shown.username, shown.password),
       )
       toast.success('Datos de acceso copiados.')
     } catch {
@@ -76,7 +92,7 @@ export function StoreAccessPanel({ customerId }: { customerId: string }) {
         >
           <strong>Entrégale estos datos al cliente</strong>
           <p>
-            Correo: <span className="font-mono">{issued.email}</span>
+            Usuario: <span className="font-mono">{issued.username}</span>
           </p>
           <p>
             Contraseña: <span className="font-mono">{issued.password}</span>
@@ -98,17 +114,19 @@ export function StoreAccessPanel({ customerId }: { customerId: string }) {
       <form noValidate className="grid gap-3" onSubmit={submit}>
         <p className="text-[13px] text-[#91757e]">
           {hasAccess
-            ? `Entra a la tienda con ${current}.`
-            : 'Sin acceso: crea su cuenta y entrégale el correo y la contraseña.'}
+            ? access.disabled
+              ? `El acceso de ${current} está desactivado.`
+              : `Entra a la tienda con el usuario ${current}.`
+            : 'Sin acceso: crea su cuenta y entrégale el usuario y la contraseña.'}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {!hasAccess && (
-            <Field label="Correo">
+            <Field label="Usuario">
               <TextInput
-                type="email"
                 autoComplete="off"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                autoCapitalize="none"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
               />
             </Field>
           )}
@@ -157,10 +175,45 @@ export function StoreAccessPanel({ customerId }: { customerId: string }) {
             Generar contraseña
           </CustomerButton>
           <CustomerButton type="submit" tone="primary" disabled={busy}>
-            {hasAccess ? 'Cambiar contraseña' : 'Dar acceso a la tienda'}
+            {hasAccess ? 'Restablecer contraseña' : 'Dar acceso a la tienda'}
           </CustomerButton>
+          {hasAccess && (
+            <>
+              <CustomerButton
+                type="button"
+                onClick={() => void setDisabled(!access.disabled)}
+              >
+                {access.disabled ? 'Reactivar acceso' : 'Desactivar acceso'}
+              </CustomerButton>
+              <CustomerButton type="button" onClick={() => setConfirming(true)}>
+                Eliminar acceso
+              </CustomerButton>
+            </>
+          )}
         </div>
       </form>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              ¿Eliminar el acceso a la tienda?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              El cliente ya no podrá entrar. Si el acceso tiene historial no se
+              puede eliminar; en ese caso desactívalo.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Conservar acceso</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              action={() => void remove()}
+            >
+              Eliminar acceso
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -6,14 +6,18 @@ import { warehouseRoles } from '#/modules/access/db/schema'
 import {
   assignWarehouse,
   createStaffUser,
+  deleteStaffUser,
   listUsers,
+  resetStaffPassword,
+  setStaffDisabled,
   unassignWarehouse,
+  updateStaffUser,
 } from '#/modules/access/services/access'
 
 const newUserInput = z.object({
   name: z.string(),
   // Fields are checked together by the service so every problem is reported.
-  email: z.string(),
+  username: z.string(),
   password: z.string(),
 })
 const assignmentKey = { userId: z.string(), warehouseId: z.string() }
@@ -22,6 +26,15 @@ const assignInput = z.object({
   role: z.enum(warehouseRoles, { message: 'Elige un rol válido.' }),
 })
 const unassignInput = z.object(assignmentKey)
+const userKey = { userId: z.string().min(1) }
+const updateInput = z.object({
+  ...userKey,
+  name: z.string(),
+  username: z.string(),
+})
+const resetInput = z.object({ ...userKey, password: z.string() })
+const disabledInput = z.object({ ...userKey, disabled: z.boolean() })
+const deleteInput = z.object(userKey)
 
 export const listUsersFn = createServerFn({ method: 'GET' }).handler(() =>
   runWithActor((actor) => listUsers(actor)),
@@ -48,5 +61,37 @@ export const unassignWarehouseFn = createServerFn({ method: 'POST' })
   .handler(({ data }) =>
     runWithActor((actor) =>
       unassignWarehouse(actor, parseInput(unassignInput, data)),
+    ),
+  )
+
+export const updateStaffUserFn = createServerFn({ method: 'POST' })
+  .validator((data: z.input<typeof updateInput>) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      updateStaffUser(actor, parseInput(updateInput, data)),
+    ),
+  )
+
+export const resetStaffPasswordFn = createServerFn({ method: 'POST' })
+  .validator((data: z.input<typeof resetInput>) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      resetStaffPassword(actor, parseInput(resetInput, data)),
+    ),
+  )
+
+export const setStaffDisabledFn = createServerFn({ method: 'POST' })
+  .validator((data: z.input<typeof disabledInput>) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      setStaffDisabled(actor, parseInput(disabledInput, data)),
+    ),
+  )
+
+export const deleteStaffUserFn = createServerFn({ method: 'POST' })
+  .validator((data: z.input<typeof deleteInput>) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      deleteStaffUser(actor, parseInput(deleteInput, data)),
     ),
   )

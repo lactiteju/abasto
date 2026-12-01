@@ -3,21 +3,11 @@ import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import { authClient } from '#/lib/auth-client'
-import { emailSchema } from '#/lib/boundary'
-
-const fallbackError = 'No pudimos iniciar sesión. Intenta de nuevo.'
-
-/** Better Auth answers in English: show Spanish copy for known failures only. */
-const messageFor = (error: { code?: string; status?: number }) => {
-  if (error.code === 'INVALID_EMAIL_OR_PASSWORD') {
-    return 'Correo o contraseña incorrectos.'
-  }
-  if (error.status === 429) {
-    return 'Demasiados intentos. Espera un momento e intenta de nuevo.'
-  }
-  return fallbackError
-}
+import {
+  signInFallbackError as fallbackError,
+  signInMessage as messageFor,
+  signInWithIdentifier,
+} from '#/modules/access/lib/sign-in'
 
 type StoreLoginFormProps = {
   /** Runs after the session exists and the router has reloaded its data. */
@@ -25,7 +15,7 @@ type StoreLoginFormProps = {
 }
 
 /**
- * Email and password fields shared by the `/tienda/entrar` page and the
+ * Username and password fields shared by the `/tienda/entrar` page and the
  * in-store login sheet. There is no sign-up: the owner hands out accounts.
  */
 export function StoreLoginForm({ onSignedIn }: StoreLoginFormProps) {
@@ -38,18 +28,18 @@ export function StoreLoginForm({ onSignedIn }: StoreLoginFormProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const email = emailSchema.safeParse(String(form.get('email') ?? '').trim())
+    const identifier = String(form.get('identifier') ?? '').trim()
     const password = String(form.get('password') ?? '')
-    if (!email.success) return setError(email.error.issues[0].message)
+    if (!identifier) return setError('Escribe tu usuario o correo.')
     if (!password) return setError('Escribe tu contraseña.')
 
     setPending(true)
     setError(null)
     try {
-      const { error: failure } = await authClient.signIn.email({
-        email: email.data,
+      const { error: failure } = await signInWithIdentifier(
+        identifier,
         password,
-      })
+      )
       if (failure) return setError(messageFor(failure))
       await router.invalidate()
       onSignedIn()
@@ -63,14 +53,14 @@ export function StoreLoginForm({ onSignedIn }: StoreLoginFormProps) {
   return (
     <form onSubmit={(event) => void submit(event)} noValidate>
       <div className="grid gap-2">
-        <label htmlFor={`${id}-email`} className="st-card">
-          Correo
+        <label htmlFor={`${id}-identifier`} className="st-card">
+          Usuario
         </label>
         <input
-          id={`${id}-email`}
-          name="email"
-          type="email"
+          id={`${id}-identifier`}
+          name="identifier"
           autoComplete="username"
+          autoCapitalize="none"
           className="st-field"
         />
       </div>

@@ -1,20 +1,21 @@
-import { emailSchema } from '#/lib/boundary'
+import { usernameProblem } from '#/modules/access/lib/username'
 
 /** Same as `minPasswordLength` in lib/auth, which cannot be imported client-side. */
 const minPasswordLength = 8
 
 /** The credentials as the owner sends them to the customer. */
-export const accessText = (email: string, password: string) =>
-  `Acceso a la tienda\nCorreo: ${email}\nContraseña: ${password}`
+export const accessText = (username: string, password: string) =>
+  `Acceso a la tienda\nUsuario: ${username}\nContraseña: ${password}`
 
 /** Problems of the store access form, one Spanish sentence each. */
 export function storeAccessProblems(
-  fields: { email: string; password: string },
-  needsEmail: boolean,
+  fields: { username: string; password: string },
+  needsUsername: boolean,
 ): Array<string> {
   const problems: Array<string> = []
-  if (needsEmail && !emailSchema.safeParse(fields.email.trim()).success) {
-    problems.push('Escribe un correo válido.')
+  if (needsUsername) {
+    const problem = usernameProblem(fields.username)
+    if (problem) problems.push(problem)
   }
   if (!fields.password) {
     problems.push(
