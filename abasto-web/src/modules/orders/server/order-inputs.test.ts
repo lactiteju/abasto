@@ -3,9 +3,11 @@ import { parseInput } from '#/lib/boundary'
 import { AppError } from '#/lib/errors'
 import {
   createOrderInput,
+  editOrderInput,
   orderIdInput,
   pickupOrderInput,
   quoteOrderInput,
+  sellOrderInput,
   reservationHoursInput,
 } from '#/modules/orders/server/order-inputs'
 
@@ -91,5 +93,48 @@ describe('order server function inputs', () => {
       expect(fails(pickupOrderInput, { orderId: 'o1', payment })).toBe(true)
     }
     expect(fails(pickupOrderInput, { payment: cash })).toBe(true)
+  })
+
+  test('edit takes new totals (0 allowed) and units to add, whole numbers only', () => {
+    const edit = {
+      orderId: 'o1',
+      changes: [{ presentationId: 'p1', quantity: 0 }],
+      add: [{ presentationId: 'p2', quantity: 2 }],
+    }
+    expect(parseInput(editOrderInput, edit)).toEqual(edit)
+    expect(fails(editOrderInput, { ...edit, add: undefined })).toBe(true)
+    expect(
+      fails(editOrderInput, {
+        ...edit,
+        changes: [{ presentationId: 'p1', quantity: 1.5 }],
+      }),
+    ).toBe(true)
+  })
+})
+
+describe('sell input', () => {
+  test('takes the order and an optional payment (the service judges it)', () => {
+    const payment = { terms: 'contado' as const, tenderedCents: 3000 }
+    const sale = { ...order, expectedTotalCents: 3000 }
+    expect(parseInput(sellOrderInput, { ...sale, payment })).toEqual({
+      ...sale,
+      payment,
+    })
+    expect(parseInput(sellOrderInput, sale).payment).toBeUndefined()
+  })
+
+  test('rejects malformed shapes', () => {
+    const sale = { ...order, expectedTotalCents: 3000 }
+    expect(fails(sellOrderInput, { ...sale, customerId: undefined })).toBe(true)
+    expect(
+      fails(sellOrderInput, { ...sale, payment: { terms: 'credito' } }),
+    ).toBe(true)
+    expect(fails(sellOrderInput, order)).toBe(true)
+    expect(fails(sellOrderInput, { ...sale, expectedTotalCents: 30.5 })).toBe(
+      true,
+    )
+    expect(
+      fails(sellOrderInput, { ...sale, expectedTotalCents: undefined }),
+    ).toBe(true)
   })
 })

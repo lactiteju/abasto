@@ -5,11 +5,18 @@ import {
   cancelOrder,
   pickupOrder,
 } from '#/modules/orders/services/order-actions'
+import {
+  addToReservedOrder,
+  editReservedOrder,
+} from '#/modules/orders/services/order-edit'
+import { reopenSale } from '#/modules/orders/services/reopen-sale'
 import { getOrder } from '#/modules/orders/services/order-reads'
 import { createOrder } from '#/modules/orders/services/orders'
 import { setReservationHours } from '#/modules/orders/services/reservation-settings'
 import {
+  addToOrderInput,
   createOrderInput,
+  editOrderInput,
   orderIdInput,
   pickupOrderInput,
   reservationHoursInput,
@@ -31,6 +38,22 @@ export const createOrderFn = createServerFn({ method: 'POST' })
     ),
   )
 
+export const addToOrderFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      addToReservedOrder(actor, parseInput(addToOrderInput, data)),
+    ),
+  )
+
+export const editOrderFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      editReservedOrder(actor, parseInput(editOrderInput, data)),
+    ),
+  )
+
 /** Pickup settles the payment (cash); without one the service refuses. */
 export const pickupOrderFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
@@ -46,6 +69,14 @@ export const cancelOrderFn = createServerFn({ method: 'POST' })
   .handler(({ data }) =>
     runWithActor((actor) =>
       cancelOrder(actor, parseInput(orderIdInput, data).orderId),
+    ),
+  )
+
+export const reopenSaleFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      reopenSale(actor, parseInput(orderIdInput, data).orderId),
     ),
   )
 

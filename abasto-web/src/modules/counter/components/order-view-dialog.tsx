@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { ActionButton } from '#/modules/counter/components/action-button'
+import { OrderAddProducts } from '#/modules/counter/components/order-add-products'
 import { CounterDialog } from '#/modules/counter/components/counter-dialog'
 import {
   CellNote,
@@ -10,7 +11,9 @@ import {
   Th,
 } from '#/modules/counter/components/data-table'
 import { PaymentStep } from '#/modules/counter/components/payment-step'
+import { RemissionNoteButton } from '#/modules/counter/components/remission-note-button'
 import { ReceiptView } from '#/modules/counter/components/receipt-view'
+import { ReopenSaleButton } from '#/modules/counter/components/reopen-sale-button'
 import { StatusBadge } from '#/modules/counter/components/status-badge'
 import { messageOf } from '#/hooks/use-action-runner'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
@@ -25,23 +28,32 @@ import {
   chargeGate,
   statusHint,
 } from '#/modules/counter/lib/order-status'
+import type { SellableOption } from '#/modules/counter/lib/sellable'
 import type { PickupWithReceipt } from '#/modules/counter/server/pickup'
 import { formatCents } from '#/modules/pricing/lib/money'
 import type { OrderDetail } from '#/modules/orders/services/order-reads'
 
 type OrderViewDialogProps = {
   orderId: string
+  /** Products with stock, for adding to a reserved order. */
+  sellable: Array<SellableOption>
   now: Date
+  warehouseName: string
   /** The warehouse's drawer is open, so cash can be collected. */
   drawerOpen: boolean
+  /** Owner only: shows «Editar venta» on a delivered order. */
+  canReopen: boolean
   onClose: () => void
 }
 
 /** One order with frozen prices, the rule applied, lot allocations and its actions. */
 export function OrderViewDialog({
   orderId,
+  sellable,
   now,
+  warehouseName,
   drawerOpen,
+  canReopen,
   onClose,
 }: OrderViewDialogProps) {
   const actions = useOrderActions()
@@ -50,6 +62,7 @@ export function OrderViewDialog({
   const [busy, setBusy] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [adding, setAdding] = useState(false)
   const [receipt, setReceipt] = useState<PickupWithReceipt>()
 
   useEffect(() => {
@@ -168,10 +181,21 @@ export function OrderViewDialog({
             No, volver
           </ActionButton>
         </div>
+      ) : adding ? (
+        <OrderAddProducts
+          order={order}
+          sellable={sellable}
+          onSaved={(updated) => {
+            setOrder(updated)
+            setAdding(false)
+          }}
+          onCancel={() => setAdding(false)}
+        />
       ) : paying ? (
         <PaymentStep
-          order={order}
+          totalCents={order.totalCents}
           drawerOpen={drawerOpen}
+          confirm={(payment) => actions.pickup(order.id, payment)}
           onPaid={setReceipt}
           onBack={() => setPaying(false)}
         />
@@ -190,6 +214,28 @@ export function OrderViewDialog({
             <p role="status" className="text-sm text-[#a1372e]">
               {gate.notice}
             </p>
+          )}
+          {allowed.pickup && (
+            <ActionButton disabled={busy} onClick={() => setAdding(true)}>
+              Editar pedido
+            </ActionButton>
+          )}
+          {canReopen && order.status === 'Recogido' && (
+            <ReopenSaleButton
+              orderId={order.id}
+              totalCents={order.totalCents}
+              onReopened={(reopened) => {
+                setOrder(reopened)
+                setAdding(true)
+              }}
+            />
+          )}
+          {order.status === 'Recogido' && (
+            <RemissionNoteButton
+              orderId={order.id}
+              order={order}
+              warehouseName={warehouseName}
+            />
           )}
           {allowed.cancel && (
             <ActionButton

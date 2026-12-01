@@ -7,23 +7,12 @@ import { BrandWordmark } from '#/components/brand-wordmark'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
-import { emailSchema } from '#/lib/boundary'
-import { authClient } from '#/lib/auth-client'
+import {
+  signInFallbackError as fallbackError,
+  signInMessage as messageFor,
+  signInWithIdentifier,
+} from '#/modules/access/lib/sign-in'
 import { workspace } from '#/config/workspace'
-
-const fallbackError = 'No pudimos iniciar sesión. Intenta de nuevo.'
-
-/** Better Auth answers in English; its credential failure gets Spanish copy. */
-/** Better Auth answers in English: show Spanish copy for known failures only. */
-const messageFor = (error: { code?: string; status?: number }) => {
-  if (error.code === 'INVALID_EMAIL_OR_PASSWORD') {
-    return 'Correo o contraseña incorrectos.'
-  }
-  if (error.status === 429) {
-    return 'Demasiados intentos. Espera un momento e intenta de nuevo.'
-  }
-  return fallbackError
-}
 
 export function LoginPage({ redirectTo }: { redirectTo: string }) {
   const router = useRouter()
@@ -34,18 +23,18 @@ export function LoginPage({ redirectTo }: { redirectTo: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const email = emailSchema.safeParse(String(form.get('email') ?? '').trim())
+    const identifier = String(form.get('identifier') ?? '').trim()
     const password = String(form.get('password') ?? '')
-    if (!email.success) return setError(email.error.issues[0].message)
+    if (!identifier) return setError('Escribe tu usuario o correo.')
     if (!password) return setError('Escribe tu contraseña.')
 
     setPending(true)
     setError(null)
     try {
-      const { error: failure } = await authClient.signIn.email({
-        email: email.data,
+      const { error: failure } = await signInWithIdentifier(
+        identifier,
         password,
-      })
+      )
       if (failure) return setError(messageFor(failure))
       await router.invalidate()
       router.history.push(redirectTo)
@@ -76,12 +65,12 @@ export function LoginPage({ redirectTo }: { redirectTo: string }) {
           </p>
 
           <div className="mt-6 grid gap-2">
-            <Label htmlFor="email">Correo</Label>
+            <Label htmlFor="identifier">Usuario o correo</Label>
             <Input
-              id="email"
-              name="email"
-              type="email"
+              id="identifier"
+              name="identifier"
               autoComplete="username"
+              autoCapitalize="none"
             />
           </div>
           <div className="mt-4 grid gap-2">
@@ -109,7 +98,7 @@ export function LoginPage({ redirectTo }: { redirectTo: string }) {
           </div>
 
           {error ? (
-            <p role="alert" className="mt-4 text-sm text-red-700">
+            <p role="alert" className="mt-4 text-sm text-destructive">
               {error}
             </p>
           ) : null}

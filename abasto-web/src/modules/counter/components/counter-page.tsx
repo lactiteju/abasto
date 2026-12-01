@@ -1,3 +1,4 @@
+import { Button } from '#/components/ui/button'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -36,12 +37,12 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
   const heading = (
     <PageHeading
       title="Ventas"
-      description="Reserva y entrega los pedidos de tus clientes."
+      description="Vende o reserva producto a tus clientes y entrega sus pedidos."
       actions={
         selected && (
           <ActionButton tone="primary" onClick={() => setComposing(true)}>
             <PlusIcon size={19} />
-            Nuevo pedido
+            Nueva venta
           </ActionButton>
         )
       }
@@ -96,19 +97,20 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
           className="flex flex-wrap gap-2"
         >
           {orderStatusFilters.map((status) => (
-            <button
+            <Button
               key={status}
               type="button"
+              variant="outline"
               aria-pressed={filter === status}
               onClick={() => setFilter(status)}
               className={cn(
-                'rounded-full border border-[#e8e1e3] bg-white px-3.5 py-2 text-[13px] text-[#866a73]',
+                'h-auto rounded-full border-[#e8e1e3] bg-white px-3.5 py-2 text-[13px] font-normal text-[#866a73]',
                 filter === status &&
-                  'border-transparent bg-primary font-[650] text-brand-ink',
+                  'border-transparent bg-primary font-[650] text-brand-ink hover:bg-primary',
               )}
             >
               {status} ({counts[status]})
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -124,7 +126,13 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
           hours={overview.reservationHours}
         />
       )}
-      <OrderList orders={orders} now={overview.now} onOpen={setOpenId} />
+      <OrderList
+        orders={orders}
+        now={overview.now}
+        warehouseName={selected.name}
+        canReopen={overview.canReopenSales}
+        onOpen={setOpenId}
+      />
       {composing && (
         <NewOrderDialog
           key={selected.id}
@@ -133,6 +141,7 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
           customers={overview.customers}
           sellable={overview.sellable}
           reservationHours={overview.reservationHours}
+          drawerOpen={overview.cash !== null}
           onClose={() => setComposing(false)}
           onCreated={setOpenId}
         />
@@ -141,8 +150,11 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
         <OrderViewDialog
           key={openId}
           orderId={openId}
+          sellable={overview.sellable}
           now={overview.now}
+          warehouseName={selected.name}
           drawerOpen={overview.cash !== null}
+          canReopen={overview.canReopenSales}
           onClose={() => setOpenId(undefined)}
         />
       )}

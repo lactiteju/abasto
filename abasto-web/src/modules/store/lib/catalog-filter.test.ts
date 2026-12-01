@@ -5,7 +5,10 @@ import {
   brandTabs,
   categoriesOf,
   filterProducts,
+  hideSoldOut,
   inStockFirst,
+  piecesIn,
+  pricePerPiece,
 } from '#/modules/store/lib/catalog-filter'
 import type { StoreProduct } from '#/modules/store/services/storefront'
 
@@ -86,4 +89,44 @@ test('inStockFirst moves sold-out products last and keeps the rest in order', ()
     withStock('d', 'Disponible'),
   ]
   expect(inStockFirst(list).map((p) => p.id)).toEqual(['b', 'd', 'a', 'c'])
+})
+
+const presentation = (id: string, factor: number, priceCents: number) => ({
+  id,
+  name: id,
+  factor,
+  isDefault: factor === 1,
+  priceCents,
+  availability: 'Disponible' as const,
+})
+
+test('hideSoldOut drops only products with every presentation sold out', () => {
+  const sold = {
+    ...product('a', 'a', 'Lala'),
+    presentations: [
+      { ...presentation('a1', 1, 100), availability: 'Agotado' as const },
+    ],
+  }
+  const mixed = {
+    ...product('b', 'b', 'Lala'),
+    presentations: [
+      { ...presentation('b1', 1, 100), availability: 'Agotado' as const },
+      presentation('b2', 12, 1000),
+    ],
+  }
+  expect(hideSoldOut([sold, mixed]).map((p) => p.id)).toEqual(['b'])
+})
+
+test('piecesIn and pricePerPiece come only from real factors', () => {
+  const box = presentation('caja', 12, 1250)
+  const withBase = {
+    ...product('c', 'c', 'Lala'),
+    presentations: [presentation('pza', 1, 120), box],
+  }
+  const boxOnly = { ...product('d', 'd', 'Lala'), presentations: [box] }
+  expect(piecesIn(withBase, box)).toBe(12)
+  expect(pricePerPiece(withBase, box)).toBe(104)
+  expect(piecesIn(withBase, withBase.presentations[0])).toBeNull()
+  expect(piecesIn(boxOnly, box)).toBeNull()
+  expect(pricePerPiece(boxOnly, box)).toBeNull()
 })

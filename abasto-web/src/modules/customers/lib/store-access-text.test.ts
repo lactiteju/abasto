@@ -6,38 +6,38 @@ import {
 
 describe('accessText', () => {
   test('is the message the owner sends to the customer', () => {
-    expect(accessText('ana@tienda.mx', 'Xk7mQ2pw')).toBe(
-      'Acceso a la tienda\nCorreo: ana@tienda.mx\nContraseña: Xk7mQ2pw',
+    expect(accessText('ana.lopez', 'Xk7mQ2pw')).toBe(
+      'Acceso a la tienda\nUsuario: ana.lopez\nContraseña: Xk7mQ2pw',
     )
   })
 })
 
 describe('storeAccessProblems', () => {
-  test('grant asks for a valid email and a password, in Spanish', () => {
-    expect(storeAccessProblems({ email: '', password: '' }, true)).toEqual([
-      'Escribe un correo válido.',
+  test('grant asks for a valid username and a password, in Spanish', () => {
+    expect(storeAccessProblems({ username: '', password: '' }, true)).toEqual([
+      'Escribe el usuario.',
       'Escribe la contraseña (mínimo 8 caracteres).',
     ])
     expect(
-      storeAccessProblems({ email: 'ana', password: 'abc' }, true),
+      storeAccessProblems({ username: 'a b', password: 'abc' }, true),
     ).toEqual([
-      'Escribe un correo válido.',
+      'El usuario solo puede tener letras, números, punto y guion bajo.',
       'La contraseña debe tener al menos 8 caracteres.',
     ])
     expect(
       storeAccessProblems(
-        { email: ' ana@tienda.mx ', password: 'abcdefgh' },
+        { username: ' Ana.Lopez ', password: 'abcdefgh' },
         true,
       ),
     ).toEqual([])
   })
 
-  test('changing the password does not ask for an email', () => {
-    expect(storeAccessProblems({ email: '', password: '' }, false)).toEqual([
+  test('changing the password does not ask for a username', () => {
+    expect(storeAccessProblems({ username: '', password: '' }, false)).toEqual([
       'Escribe la contraseña (mínimo 8 caracteres).',
     ])
     expect(
-      storeAccessProblems({ email: '', password: 'abcdefgh' }, false),
+      storeAccessProblems({ username: '', password: 'abcdefgh' }, false),
     ).toEqual([])
   })
 })

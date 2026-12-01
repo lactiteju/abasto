@@ -1,4 +1,6 @@
-import { workspace } from '#/config/workspace'
+import { useState } from 'react'
+
+import { useBusiness } from '#/modules/business/hooks/use-business'
 import { ClientError, unwrap } from '#/lib/boundary'
 import { metricsOf } from '#/modules/executive/lib/profitability'
 import {
@@ -16,8 +18,15 @@ import {
 import { OwnerToolbar } from '#/modules/reports/components/owner/owner-toolbar'
 import { PeriodResult } from '#/modules/reports/components/owner/period-result'
 import { SalesBreakdown } from '#/modules/reports/components/owner/sales-breakdown'
+import { downloadRangeExcel } from '#/modules/reports/components/monthly/monthly-excel-download'
+import type { MonthlyExcelKind } from '#/modules/reports/components/monthly/monthly-excel-download'
+import { monthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import { DownloadMenu } from '#/modules/reports/components/owner/download-menu'
+import { SalesReportDialog } from '#/modules/reports/components/sales-report/sales-report-dialog'
+import { SalesReportSection } from '#/modules/reports/components/sales-report/sales-report-section'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
+import { ReportViewSwitch } from '#/modules/reports/components/report-view-switch'
+import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
 import { downloadText, salesCsv } from '#/modules/reports/lib/csv'
 import {
   dailySeries,
@@ -29,10 +38,17 @@ import {
   comparisonNoun,
   periodHeading,
 } from '#/modules/reports/lib/owner-view'
+import {
+  closedSalesSearch,
+  prefillSalesForm,
+  salesReportInputOf,
+  searchOfSalesForm,
+} from '#/modules/reports/lib/sales-report-search'
+import type { SalesReportSearch } from '#/modules/reports/lib/sales-report-search'
 import { pdfChoices } from '#/modules/reports/lib/pdf-choices'
 import type { PdfChoice } from '#/modules/reports/lib/pdf-choices'
 import { buildPdfReport } from '#/modules/reports/lib/pdf-report'
-import { longRangeLabel } from '#/modules/reports/lib/period'
+import { excelRange, longRangeLabel } from '#/modules/reports/lib/period'
 import { ownerDashboardFn } from '#/modules/reports/server/owner-reports'
 import type { OwnerReportsLoad } from '#/modules/reports/server/load-owner-reports'
 import type { OwnerDashboardData } from '#/modules/reports/types/owner-dashboard'
@@ -40,8 +56,10 @@ import type { PeriodPreset } from '#/modules/reports/types/reports'
 
 type OwnerReportsPageProps = {
   load: OwnerReportsLoad
-  search: ExecutiveSearch
-  onSearch: (patch: Partial<ExecutiveSearch>) => void
+  search: ExecutiveSearch & SalesReportSearch
+  onSearch: (
+    patch: Partial<ExecutiveSearch & MonthlySearch & SalesReportSearch>,
+  ) => void
   /** Who is signed in; printed on the PDF reports. */
   userName?: string
 }
@@ -56,6 +74,8 @@ export function OwnerReportsPage({
   onSearch,
   userName,
 }: OwnerReportsPageProps) {
+  const business = useBusiness()
+  const [salesDialog, setSalesDialog] = useState(false)
   if (!load.allowed) {
     return (
       <p className="text-sm text-ink-muted">
@@ -64,6 +84,7 @@ export function OwnerReportsPage({
     )
   }
   const { data } = load
+  const salesInput = salesReportInputOf(search)
   const { preset } = executivePeriodOf(search)
   const warehouse = load.warehouses.find((item) => item.id === search.almacen)
   const supplier = load.suppliers.find((item) => item.id === search.proveedor)
@@ -86,7 +107,7 @@ export function OwnerReportsPage({
       )
     }
     const report = buildPdfReport(choice.kind, dashboard.data, {
-      business: workspace.business.name,
+      business: business.name,
       scope: [
         warehouse
           ? `Almacén ${warehouse.name}`
@@ -106,8 +127,31 @@ export function OwnerReportsPage({
       await import('#/modules/reports/lib/pdf-render')
     await downloadPdfReport(report)
   }
+  const scope = [
+    warehouse
+      ? `Almacén ${warehouse.name}`
+      : `Todo el negocio · ${load.warehouses.length} almacenes`,
+    supplier && `Proveedor ${supplier.name}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  // The Excel files cover the period on screen, up to today.
+  const excel = data && excelRange(data.sales.range, businessDate())
+  const downloadExcel = async (kind: MonthlyExcelKind) => {
+    if (!excel) return
+    await downloadRangeExcel(
+      kind,
+      {
+        ...excel.range,
+        warehouseId: search.almacen,
+        supplierId: search.proveedor,
+      },
+      monthlyExportMeta(business.name, scope, userName),
+    )
+  }
   return (
     <>
+      <ReportViewSwitch value="tablero" onChange={onSearch} />
       <OwnerToolbar
         preset={preset}
         search={search}
@@ -118,18 +162,50 @@ export function OwnerReportsPage({
           <DownloadMenu
             choices={pdfChoices(businessDate())}
             onPdf={downloadPdf}
+            onSales={() => setSalesDialog(true)}
+            excel={
+              excel
+                ? {
+                    label: excel.label,
+                    tooLong: excel.tooLong,
+                    onDownload: downloadExcel,
+                  }
+                : undefined
+            }
             onCsv={
               data
                 ? () =>
                     downloadText(
                       salesCsv('day', data.sales.byDay),
-                      `abasto-ventas-day-${data.sales.range.from}-${data.sales.range.to}.csv`,
+                      `tejulacteos-ventas-day-${data.sales.range.from}-${data.sales.range.to}.csv`,
                     )
                 : undefined
             }
           />
         }
       />
+      {salesDialog && (
+        <SalesReportDialog
+          initial={prefillSalesForm(data?.sales.range, businessDate(), search)}
+          warehouses={load.warehouses}
+          suppliers={load.suppliers}
+          today={businessDate()}
+          onClose={() => setSalesDialog(false)}
+          onRun={(form) => {
+            setSalesDialog(false)
+            onSearch(searchOfSalesForm(form))
+          }}
+        />
+      )}
+      {salesInput && (
+        <SalesReportSection
+          input={salesInput}
+          business={business.name}
+          userName={userName}
+          onEdit={() => setSalesDialog(true)}
+          onClose={() => onSearch(closedSalesSearch)}
+        />
+      )}
       {load.error && <ReportEmpty>{load.error}</ReportEmpty>}
       {data && (
         <div className="grid items-start gap-5 min-[1180px]:grid-cols-[minmax(0,1fr)_352px]">

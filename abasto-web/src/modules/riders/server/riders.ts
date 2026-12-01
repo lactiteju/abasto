@@ -5,7 +5,9 @@ import {
   assignInput,
   cancelAssignmentInput,
   createRiderInput,
+  editLoadInput,
   overviewInput,
+  rechargeInput,
   renameRiderInput,
   setActiveInput,
   settleInput,
@@ -16,6 +18,8 @@ import {
   cancelAssignment,
   settleAssignment,
 } from '#/modules/riders/services/assignments'
+import { editAssignmentLoad } from '#/modules/riders/services/assignment-edit'
+import { rechargeAssignment } from '#/modules/riders/services/recharge'
 import {
   createRider,
   renameRider,
@@ -73,5 +77,21 @@ export const cancelAssignmentFn = createServerFn({ method: 'POST' })
   .handler(({ data }) =>
     runWithActor((actor) =>
       cancelAssignment(actor, parseInput(cancelAssignmentInput, data)),
+    ),
+  )
+
+export const rechargeAssignmentFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      rechargeAssignment(actor, parseInput(rechargeInput, data)),
+    ),
+  )
+
+export const editAssignmentLoadFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      editAssignmentLoad(actor, parseInput(editLoadInput, data)),
     ),
   )

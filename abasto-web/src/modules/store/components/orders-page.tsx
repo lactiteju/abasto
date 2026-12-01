@@ -1,15 +1,16 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 
 import {
   AlertDialog,
+  AlertDialogClose,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import { useStoreLogin } from '#/modules/store/hooks/use-store-login'
 import type { SessionUser } from '#/modules/access/lib/session-user'
 import { OrderSummary } from '#/modules/store/components/order-summary'
 import { useCancelOrder } from '#/modules/store/hooks/use-cancel-order'
@@ -36,6 +37,7 @@ function Notice({ title, children }: { title: string; children: string }) {
 
 export function OrdersPage({ user, orders }: OrdersPageProps) {
   const location = useLocation()
+  const login = useStoreLogin()
   const { cancel, pendingId } = useCancelOrder()
   const [target, setTarget] = useState<StoreOrder | null>(null)
 
@@ -49,6 +51,7 @@ export function OrdersPage({ user, orders }: OrdersPageProps) {
         <Link
           to="/tienda/entrar"
           search={{ redirect: location.href }}
+          onClick={login()}
           className="st-btn justify-self-center"
         >
           Entrar
@@ -71,7 +74,7 @@ export function OrdersPage({ user, orders }: OrdersPageProps) {
         Mis pedidos
       </h1>
       {orders.length ? (
-        <ul className="grid max-w-[760px] gap-4">
+        <ul data-stagger className="grid max-w-[760px] gap-4">
           {orders.map((order) => (
             <li
               key={order.id}
@@ -104,7 +107,10 @@ export function OrdersPage({ user, orders }: OrdersPageProps) {
           if (!open) setTarget(null)
         }}
       >
-        <AlertDialogContent className="store rounded-2xl border border-st-line bg-st-card ring-0">
+        <AlertDialogContent
+          maximizable={false}
+          className="store rounded-2xl border border-st-line bg-st-card ring-0"
+        >
           <AlertDialogHeader>
             <AlertDialogTitle className="st-stencil text-lg text-st-plum-ink">
               ¿Cancelar {target ? storeOrderCode(target.id) : 'el apartado'}?
@@ -115,9 +121,9 @@ export function OrdersPage({ user, orders }: OrdersPageProps) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogPrimitive.Cancel className="st-btn st-btn--outline">
+            <AlertDialogClose value="cancel" className="st-btn st-btn--outline">
               Conservar apartado
-            </AlertDialogPrimitive.Cancel>
+            </AlertDialogClose>
             <button
               type="button"
               className="st-btn st-btn--danger"

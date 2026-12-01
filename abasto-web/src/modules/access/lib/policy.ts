@@ -11,9 +11,12 @@ export type Actor = {
 }
 
 /**
- * Company-wide permissions: owner only, except `catalog.manage` (products,
- * presentations, suppliers, import), which any warehouse manager also holds.
- * `stock.adjust` (add or remove stock from a lot) is strictly owner only.
+ * Company-wide permissions, all owner only. `catalog.manage` covers products,
+ * presentations, suppliers, CSV import, archive and warehouse prices.
+ * `stock.adjust` (add or remove stock from a lot), `riders.manage` (the
+ * riders catalog: create, rename, activate) and `business.manage` (business
+ * name and location), and `sales.reopen` (take a delivered sale back to
+ * Reservado) are strictly owner only.
  */
 export type GlobalPermission =
   | 'catalog.manage'
@@ -21,6 +24,9 @@ export type GlobalPermission =
   | 'users.manage'
   | 'customers.manage'
   | 'stock.adjust'
+  | 'riders.manage'
+  | 'business.manage'
+  | 'sales.reopen'
 
 /** Permissions scoped to one warehouse. */
 export type WarehousePermission =
@@ -28,7 +34,7 @@ export type WarehousePermission =
 
 /**
  * Supplier cost per piece, discount and promotion of a product: global data
- * the owner or any warehouse manager may correct (e.g. while ordering).
+ * only the owner may change. Managers still read it.
  */
 export type CostPermission = 'catalog.cost'
 
@@ -59,9 +65,6 @@ export function can(
 ): boolean {
   if (actor.role === 'owner') return true
   if (actor.role === 'customer') return false
-  if (permission === 'catalog.cost' || permission === 'catalog.manage') {
-    return [...actor.assignments.values()].includes('manager')
-  }
   if (!isWarehousePermission(permission) || !warehouseId) return false
   const role = actor.assignments.get(warehouseId)
   return role ? warehouseGrants[role].has(permission) : false

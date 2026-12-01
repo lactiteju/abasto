@@ -11,12 +11,16 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
+import { loadRootSession } from '#/components/layout/root-session'
 import { AppShell } from '#/components/layout/app-shell'
+import { RoutePending } from '#/components/layout/route-pending'
 import {
   decideRouteAccess,
   isStorePath,
 } from '#/modules/access/lib/route-access'
 import { getSessionUser } from '#/modules/access/server/session'
+import { workspace } from '#/config/workspace'
+import { getBusinessFn } from '#/modules/business/server/business'
 import { Toaster } from '#/components/ui/sonner'
 import { TooltipProvider } from '#/components/ui/tooltip'
 
@@ -30,7 +34,17 @@ interface MyRouterContext {
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   beforeLoad: async ({ location }) => {
-    const user = await getSessionUser()
+    const { user, business } = await loadRootSession(async () => {
+      const [sessionUser, businessInfo] = await Promise.all([
+        getSessionUser(),
+        // Loaded once for the whole app; a failed read must not take the app down.
+        getBusinessFn().then(
+          (result) => (result.ok ? result.data : { ...workspace.business }),
+          () => ({ ...workspace.business }),
+        ),
+      ])
+      return { user: sessionUser, business: businessInfo }
+    })
     const access = decideRouteAccess(user?.role ?? null, location.pathname)
     if (access.kind === 'redirect') {
       if (access.to === '/login') {
@@ -41,9 +55,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       }
       throw redirect({ to: access.to })
     }
-    return { user }
+    return { user, business }
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       {
         charSet: 'utf-8',
@@ -53,12 +67,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'Operación mayorista · Abarroteros',
+        title: 'Operación mayorista · Tejulacteos',
       },
       {
         name: 'description',
-        content:
-          'Distribuidora del Sur: etiquetas por lote, promociones con margen, mostrador, caja, reportes de mermas e importación CSV',
+        content: `${match.context.business.name}: etiquetas por lote, promociones con margen, mostrador, caja, reportes de mermas e importación CSV`,
       },
     ],
     links: [
@@ -77,11 +90,17 @@ function RootLayout() {
   const { user } = Route.useRouteContext()
   const pathname = useLocation({ select: (location) => location.pathname })
   if (!user || pathname === '/login' || isStorePath(pathname)) {
-    return <Outlet />
+    return (
+      <RoutePending>
+        <Outlet />
+      </RoutePending>
+    )
   }
   return (
     <AppShell user={user}>
-      <Outlet />
+      <RoutePending>
+        <Outlet />
+      </RoutePending>
     </AppShell>
   )
 }

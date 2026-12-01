@@ -2,7 +2,11 @@ import { useActionRunner } from '#/hooks/use-action-runner'
 import {
   assignWarehouseFn,
   createStaffUserFn,
+  deleteStaffUserFn,
+  resetStaffPasswordFn,
+  setStaffDisabledFn,
   unassignWarehouseFn,
+  updateStaffUserFn,
 } from '#/modules/access/server/users'
 
 type AssignInput = Parameters<typeof assignWarehouseFn>[0]['data']
@@ -16,8 +20,20 @@ export function useUserActions() {
   const run = useActionRunner()
   return {
     pending: run.pending,
+    /** No toast: the caller shows the password once in its own dialog. */
     createUser: (data: Parameters<typeof createStaffUserFn>[0]['data']) =>
-      run(() => createStaffUserFn({ data }), 'Usuario creado.'),
+      run(() => createStaffUserFn({ data })),
+    updateUser: (data: Parameters<typeof updateStaffUserFn>[0]['data']) =>
+      run(() => updateStaffUserFn({ data }), 'Usuario actualizado.'),
+    resetPassword: (data: Parameters<typeof resetStaffPasswordFn>[0]['data']) =>
+      run(() => resetStaffPasswordFn({ data })),
+    setDisabled: (data: Parameters<typeof setStaffDisabledFn>[0]['data']) =>
+      run(
+        () => setStaffDisabledFn({ data }),
+        data.disabled ? 'Usuario desactivado.' : 'Usuario reactivado.',
+      ),
+    remove: (data: Parameters<typeof deleteStaffUserFn>[0]['data']) =>
+      run(() => deleteStaffUserFn({ data }), 'Usuario eliminado.'),
     /** New staff are always Encargado of the warehouse they are given. */
     assign: (data: Omit<AssignInput, 'role'>) =>
       run(

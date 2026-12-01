@@ -11,6 +11,8 @@ type QuantityStepperProps = {
   min?: number
   /** Dense 36px variant for the desktop pick list. */
   compact?: boolean
+  /** Stretches to the card width (catalog card). */
+  fill?: boolean
   className?: string
 }
 
@@ -21,18 +23,25 @@ export function QuantityStepper({
   label,
   min = 1,
   compact = false,
+  fill = false,
   className,
 }: QuantityStepperProps) {
   const clamp = (next: number) =>
     Math.min(MAX_LINE_QUANTITY, Math.max(min, Math.trunc(next)))
   return (
-    <div className={cn(compact ? 'w-[116px]' : 'w-[140px]', className)}>
+    <div
+      className={cn(
+        fill ? 'w-full' : compact ? 'w-[116px]' : 'w-[140px]',
+        className,
+      )}
+    >
       <div
         role="group"
         aria-label={label}
         className={cn(
           'st-stepper',
           compact && 'st-stepper--compact',
+          fill && 'st-stepper--fill',
           value > min && 'st-stepper--set',
         )}
       >

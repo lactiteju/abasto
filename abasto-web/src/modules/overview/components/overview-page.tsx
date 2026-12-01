@@ -102,12 +102,15 @@ export function OverviewPage({ overview }: { overview: Overview }) {
           <SectionTitle>Requiere atención</SectionTitle>
           {attention.isEmpty ? (
             <p className="flex items-center gap-2 rounded-[14px] border border-panel-border bg-white p-[17px] text-sm text-ink-muted md:p-[22px]">
-              <CircleCheck size={18} className="text-green-700" />
+              <CircleCheck size={18} className="text-status-green" />
               Todo en orden: cajas abiertas, sin lotes vencidos ni productos
               bajo el mínimo.
             </p>
           ) : (
-            <div className="grid grid-cols-1 items-start gap-5 panels:grid-cols-2">
+            <div
+              data-stagger
+              className="grid grid-cols-1 items-start gap-5 panels:grid-cols-2"
+            >
               {overview.expired.length > 0 && (
                 <HomePanel
                   title="Lotes vencidos en existencia"
@@ -254,7 +257,10 @@ export function OverviewPage({ overview }: { overview: Overview }) {
           <OverviewMetrics metrics={metricsOf(overview)} />
 
           {warehouses.length > 1 && attention.activeWarehouses.length > 0 && (
-            <div className="grid grid-cols-1 items-start gap-5 panels:grid-cols-2">
+            <div
+              data-stagger
+              className="grid grid-cols-1 items-start gap-5 panels:grid-cols-2"
+            >
               <HomePanel
                 title="Por almacén"
                 icon={Truck}

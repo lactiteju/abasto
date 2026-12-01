@@ -39,11 +39,12 @@ export type PdfSection = {
   empty?: string
   /** Small print under the table. */
   note?: string
+  /** Minimum row height in points, for tables filled in by hand. */
+  minRowHeight?: number
 }
 
-/** A report ready to draw: plain strings only, so the renderer decides nothing. */
-export type PdfReport = {
-  kind: PdfKind
+/** A document ready to draw: plain strings only, so the renderer decides nothing. */
+export type PdfDocument = {
   heading: string
   /** Lines under the heading: scope, comparison, who generated it. */
   lines: Array<string>
@@ -51,6 +52,9 @@ export type PdfReport = {
   footer: string
   sections: Array<PdfSection>
 }
+
+/** A period report: a document tied to the day, week or month it covers. */
+export type PdfReport = PdfDocument & { kind: PdfKind }
 
 export type PdfMeta = {
   business: string
@@ -417,13 +421,13 @@ function assemble({
     ...section,
     title: `${index + 1}. ${section.title}`,
   }))
-  const shared = { kind, footer: `Abasto · ${meta.business}`, sections }
+  const shared = { kind, footer: meta.business, sections }
   if (kind === 'day') {
     return {
       ...shared,
       heading: `Cierre del día · ${longDay(range.to)}`,
       lines: [scope, generated],
-      filename: `abasto-reporte-dia-${range.to}.pdf`,
+      filename: `tejulacteos-reporte-dia-${range.to}.pdf`,
     }
   }
   if (kind === 'week') {
@@ -431,7 +435,7 @@ function assemble({
       ...shared,
       heading: `Reporte semanal · ${longRangeLabel(range)}`,
       lines: [scope, compared, generated],
-      filename: `abasto-reporte-semana-${range.from}.pdf`,
+      filename: `tejulacteos-reporte-semana-${range.from}.pdf`,
     }
   }
   return {
@@ -442,7 +446,7 @@ function assemble({
       `Datos del ${longRangeLabel(range)} · ${compared}`,
       generated,
     ],
-    filename: `abasto-reporte-mes-${range.from.slice(0, 7)}.pdf`,
+    filename: `tejulacteos-reporte-mes-${range.from.slice(0, 7)}.pdf`,
   }
 }
 

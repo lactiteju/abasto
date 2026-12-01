@@ -4,7 +4,11 @@ import { db } from '#/db'
 import { session, user } from '#/db/auth-schema'
 import { resetDatabase } from '#/db/testing'
 import { AppError } from '#/lib/errors'
-import { signIn } from '#/modules/access/lib/testing'
+import {
+  signIn,
+  signInByUsername,
+  signInUsername,
+} from '#/modules/access/lib/testing'
 import {
   assignWarehouse,
   bootstrapOwner,
@@ -12,15 +16,18 @@ import {
   listUsers,
   requireActor,
 } from '#/modules/access/services/access'
+import { cashSessions } from '#/modules/cash/db/schema'
 import { customers } from '#/modules/customers/db/schema'
 import {
   createCustomer,
   updateCustomer,
 } from '#/modules/customers/services/customers'
 import {
+  deleteStoreAccess,
   getStoreAccess,
   grantStoreAccess,
   requireCustomer,
+  setStoreAccessDisabled,
   setStoreAccessPassword,
 } from '#/modules/store/services/store-access'
 import { createWarehouse } from '#/modules/warehouses/services/warehouses'
@@ -81,7 +88,10 @@ describe('grantStoreAccess', () => {
       customerId: customer.id,
       ...access,
     })
-    expect(granted).toEqual({ email: 'tienda@cliente.test' })
+    expect(granted).toEqual({
+      username: null,
+      email: 'tienda@cliente.test',
+    })
     const userId = await linkedUserId(customer.id)
     expect(userId).not.toBeNull()
     const [row] = await db
@@ -90,7 +100,9 @@ describe('grantStoreAccess', () => {
       .where(eq(user.id, userId!))
     expect(row).toEqual({ role: 'customer', name: 'Abarrotes Luna' })
     expect(await getStoreAccess(owner, customer.id)).toEqual({
+      username: null,
       email: 'tienda@cliente.test',
+      disabled: false,
     })
     const headers = await signIn('tienda@cliente.test', 'cliente-123')
     expect(await requireCustomer(headers)).toEqual({
@@ -289,6 +301,161 @@ describe('customer accounts never reach staff access', () => {
         }),
       'not_found',
       'No encontramos ese usuario o almacén.',
+    )
+  })
+})
+
+describe('store access by username', () => {
+  const byName = { username: ' Tienda.Luna ', password: 'cliente-123' }
+
+  test('the customer signs in with the username; the placeholder email stays hidden', async () => {
+    const { owner, customer } = await setup()
+    expect(
+      await grantStoreAccess(owner, { customerId: customer.id, ...byName }),
+    ).toEqual({ username: 'tienda.luna', email: null })
+    expect(await getStoreAccess(owner, customer.id)).toEqual({
+      username: 'tienda.luna',
+      email: null,
+      disabled: false,
+    })
+    const headers = await signInUsername('TIENDA.luna', 'cliente-123')
+    expect((await requireCustomer(headers)).customerId).toBe(customer.id)
+  })
+
+  test('rejects an invalid username without creating the account', async () => {
+    const { owner, customer } = await setup()
+    await expectAppError(
+      () =>
+        grantStoreAccess(owner, {
+          customerId: customer.id,
+          username: 'ab',
+          password: 'cliente-123',
+        }),
+      'invalid',
+      'El usuario debe tener al menos 3 caracteres.',
+    )
+    expect(await linkedUserId(customer.id)).toBeNull()
+  })
+
+  test('deactivating blocks sign-in and sessions; reactivating restores access', async () => {
+    const { owner, staff, customer } = await setup()
+    await grantStoreAccess(owner, { customerId: customer.id, ...byName })
+    const open = await signInUsername('tienda.luna', 'cliente-123')
+    await expectAppError(
+      () =>
+        setStoreAccessDisabled(staff, {
+          customerId: customer.id,
+          disabled: true,
+        }),
+      'forbidden',
+      'No tienes permiso para esta acción.',
+    )
+    await setStoreAccessDisabled(owner, {
+      customerId: customer.id,
+      disabled: true,
+    })
+    expect((await getStoreAccess(owner, customer.id))?.disabled).toBe(true)
+    await expectAppError(
+      () => requireCustomer(open),
+      'unauthorized',
+      'Inicia sesión con tu cuenta de cliente.',
+    )
+    expect((await signInByUsername('tienda.luna', 'cliente-123')).ok).toBe(
+      false,
+    )
+    await setStoreAccessDisabled(owner, {
+      customerId: customer.id,
+      disabled: false,
+    })
+    const again = await signInUsername('tienda.luna', 'cliente-123')
+    expect((await requireCustomer(again)).customerId).toBe(customer.id)
+  })
+
+  test('requireCustomer refuses a disabled account whose session survived', async () => {
+    const { owner, customer } = await setup()
+    await grantStoreAccess(owner, { customerId: customer.id, ...byName })
+    const open = await signInUsername('tienda.luna', 'cliente-123')
+    await db
+      .update(user)
+      .set({ disabled: true })
+      .where(eq(user.id, (await linkedUserId(customer.id))!))
+    await expectAppError(
+      () => requireCustomer(open),
+      'forbidden',
+      'Tu cuenta no está activa. Comunícate con el almacén.',
+    )
+  })
+
+  test('deactivating needs an existing access', async () => {
+    const { owner, customer } = await setup()
+    await expectAppError(
+      () =>
+        setStoreAccessDisabled(owner, {
+          customerId: customer.id,
+          disabled: true,
+        }),
+      'not_found',
+      'Este cliente aún no tiene acceso a la tienda.',
+    )
+  })
+})
+
+describe('deleteStoreAccess', () => {
+  test('removes the account and unlinks the customer, who can get a new one', async () => {
+    const { owner, staff, customer } = await setup()
+    await grantStoreAccess(owner, {
+      customerId: customer.id,
+      username: 'tienda.luna',
+      password: 'cliente-123',
+    })
+    await expectAppError(
+      () => deleteStoreAccess(staff, { customerId: customer.id }),
+      'forbidden',
+      'No tienes permiso para esta acción.',
+    )
+    const userId = (await linkedUserId(customer.id))!
+    await deleteStoreAccess(owner, { customerId: customer.id })
+    expect(await linkedUserId(customer.id)).toBeNull()
+    expect(await db.select().from(user).where(eq(user.id, userId))).toEqual([])
+    expect(await getStoreAccess(owner, customer.id)).toBeNull()
+    await grantStoreAccess(owner, {
+      customerId: customer.id,
+      username: 'tienda.luna',
+      password: 'cliente-456',
+    })
+    expect(await linkedUserId(customer.id)).not.toBeNull()
+  })
+
+  test('refuses when the account is referenced and keeps the link', async () => {
+    const { owner, customer } = await setup()
+    await grantStoreAccess(owner, {
+      customerId: customer.id,
+      username: 'tienda.luna',
+      password: 'cliente-123',
+    })
+    const userId = (await linkedUserId(customer.id))!
+    const warehouse = await createWarehouse(owner, { name: 'Norte' })
+    // Any history row pointing at the account blocks deletion.
+    await db.insert(cashSessions).values({
+      warehouseId: warehouse.id,
+      status: 'open',
+      openingCents: 0,
+      openedBy: userId,
+    })
+    await expectAppError(
+      () => deleteStoreAccess(owner, { customerId: customer.id }),
+      'conflict',
+      'Esta cuenta tiene historial (movimientos, ventas o caja) y no se puede eliminar. Desactívala en su lugar.',
+    )
+    expect(await linkedUserId(customer.id)).toBe(userId)
+  })
+
+  test('needs an existing access', async () => {
+    const { owner, customer } = await setup()
+    await expectAppError(
+      () => deleteStoreAccess(owner, { customerId: customer.id }),
+      'not_found',
+      'Este cliente aún no tiene acceso a la tienda.',
     )
   })
 })

@@ -3,13 +3,19 @@
  * creates a `customer` user for an existing customer and hands the
  * credentials over; that account only ever reaches the store.
  */
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { db } from '#/db'
-import { account, session, user } from '#/db/auth-schema'
+import { user } from '#/db/auth-schema'
 import { auth } from '#/lib/auth'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
+import { visibleEmail } from '#/modules/access/lib/username'
+import {
+  deleteAccount,
+  resetAccountPassword,
+  setAccountDisabled,
+} from '#/modules/access/services/accounts'
 import {
   hashPassword,
   insertUser,
@@ -42,6 +48,7 @@ export async function requireCustomer(
         customerId: customers.id,
         customerName: customers.name,
         active: customers.active,
+        disabled: user.disabled,
       })
       .from(user)
       .innerJoin(customers, eq(customers.userId, user.id))
@@ -50,7 +57,8 @@ export async function requireCustomer(
   if (!row || row.role !== 'customer') {
     throw new AppError('unauthorized', customerSignInMessage)
   }
-  if (!row.active) throw new AppError('forbidden', inactiveMessage)
+  if (!row.active || row.disabled)
+    throw new AppError('forbidden', inactiveMessage)
   return {
     userId: current.user.id,
     customerId: row.customerId,
@@ -58,27 +66,43 @@ export async function requireCustomer(
   }
 }
 
-/** Store sign-in email of a customer, or null when it has no access yet. */
+export type StoreAccess = {
+  username: string | null
+  /** Null when the account only has an internal placeholder email. */
+  email: string | null
+  disabled: boolean
+}
+
+/** Store sign-in of a customer, or null when it has no access yet. */
 export async function getStoreAccess(
   actor: Actor,
   customerId: string,
-): Promise<{ email: string } | null> {
+): Promise<StoreAccess | null> {
   authorize(actor, 'customers.manage')
   const row = (
     await db
-      .select({ email: user.email })
+      .select({
+        username: user.username,
+        email: user.email,
+        disabled: user.disabled,
+      })
       .from(customers)
       .innerJoin(user, eq(user.id, customers.userId))
       .where(eq(customers.id, customerId))
   ).at(0)
-  return row ?? null
+  return row ? { ...row, email: visibleEmail(row.email) } : null
 }
 
 /** Creates the customer's store account. One account per customer. */
 export async function grantStoreAccess(
   actor: Actor,
-  input: { customerId: string; email: string; password: string },
-): Promise<{ email: string }> {
+  input: {
+    customerId: string
+    password: string
+    username?: string
+    email?: string
+  },
+): Promise<{ username: string | null; email: string | null }> {
   authorize(actor, 'customers.manage')
   const target = (
     await db
@@ -88,7 +112,12 @@ export async function grantStoreAccess(
   ).at(0)
   if (!target) throw customerNotFound()
   const prepared = await prepareUser(
-    { name: target.name, email: input.email, password: input.password },
+    {
+      name: target.name,
+      username: input.username,
+      email: input.email,
+      password: input.password,
+    },
     'customer',
   )
   return db.transaction(async (tx) => {
@@ -111,7 +140,7 @@ export async function grantStoreAccess(
       .update(customers)
       .set({ userId: created.id })
       .where(eq(customers.id, input.customerId))
-    return { email: created.email }
+    return { username: created.username, email: visibleEmail(created.email) }
   })
 }
 
@@ -129,15 +158,47 @@ export async function setStoreAccessPassword(
   ).at(0)
   if (!target) throw customerNotFound()
   if (!target.userId) throw new AppError('not_found', noAccessMessage)
-  const userId = target.userId
   const passwordHash = await hashPassword(input.password)
-  await db.transaction(async (tx) => {
+  await resetAccountPassword(target.userId, passwordHash)
+}
+
+/** The customer's account user id, or throws when there is no access. */
+async function requireAccessUserId(customerId: string) {
+  const target = (
+    await db
+      .select({ userId: customers.userId })
+      .from(customers)
+      .where(eq(customers.id, customerId))
+  ).at(0)
+  if (!target) throw customerNotFound()
+  if (!target.userId) throw new AppError('not_found', noAccessMessage)
+  return target.userId
+}
+
+/** Deactivates or reactivates the store login; deactivating signs them out. */
+export async function setStoreAccessDisabled(
+  actor: Actor,
+  input: { customerId: string; disabled: boolean },
+): Promise<void> {
+  authorize(actor, 'customers.manage')
+  const userId = await requireAccessUserId(input.customerId)
+  await setAccountDisabled(userId, input.disabled)
+}
+
+/**
+ * Removes the store login. Only possible while nothing references the
+ * account (e.g. no reservations made with it); otherwise deactivate it.
+ */
+export async function deleteStoreAccess(
+  actor: Actor,
+  input: { customerId: string },
+): Promise<void> {
+  authorize(actor, 'customers.manage')
+  const userId = await requireAccessUserId(input.customerId)
+  await deleteAccount(userId, async (tx) => {
     await tx
-      .update(account)
-      .set({ password: passwordHash })
-      .where(
-        and(eq(account.userId, userId), eq(account.providerId, 'credential')),
-      )
-    await tx.delete(session).where(eq(session.userId, userId))
+      .update(customers)
+      .set({ userId: null })
+      .where(eq(customers.id, input.customerId))
   })
 }

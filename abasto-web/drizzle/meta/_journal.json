@@ -267,6 +267,48 @@
       "when": 1794608581274,
       "tag": "0037_remove_prepared_status",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794701369248,
+      "tag": "0038_supplier_folio_prefix",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795036127756,
+      "tag": "0039_business_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795542757819,
+      "tag": "0040_default_warehouse",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795544707438,
+      "tag": "0041_rider_route_pay_and_merma",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795568225223,
+      "tag": "0042_reopen_sale",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796085484330,
+      "tag": "0043_user_username_disabled",
+      "breakpoints": true
     }
   ]
 }

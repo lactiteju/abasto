@@ -8,13 +8,20 @@ import type {
 const DAY_MS = 86_400_000
 const MAX_DAYS = 366
 
+/** Longest range the Excel exports cover: «Cajas por producto» has a column per day. */
+export const MAX_EXPORT_DAYS = 92
+
 /** Noon UTC, so day arithmetic never crosses a boundary. */
 const parse = (date: string) => new Date(`${date}T12:00:00Z`)
 
 /** A real calendar date written as YYYY-MM-DD. */
 export function isBusinessDate(date: string | undefined): date is string {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false
-  return parse(date).toISOString().slice(0, 10) === date
+  const parsed = parse(date)
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date
+  )
 }
 
 export function addDays(date: string, days: number) {
@@ -134,4 +141,38 @@ export function longRangeLabel(range: DateRange, knownYear?: number) {
     return `${fromDay} ${month(fromMonth)} al ${toDay} ${month(toMonth)}${tail(toYear)}`
   }
   return `${fromDay} ${month(fromMonth)} ${fromYear} al ${toDay} ${month(toMonth)} ${toYear}`
+}
+
+/** Days a range covers, both ends included. */
+export const rangeDays = (range: DateRange) =>
+  daysBetween(range.from, range.to) + 1
+
+/**
+ * What the Excel downloads cover: the period on screen up to today, labelled
+ * "1 al 25 nov 2026"; `tooLong` past MAX_EXPORT_DAYS.
+ */
+export function excelRange(range: DateRange, today: string) {
+  const covered = { from: range.from, to: range.to > today ? today : range.to }
+  return {
+    range: covered,
+    label: longRangeLabel(covered),
+    tooLong: rangeDays(covered) > MAX_EXPORT_DAYS,
+  }
+}
+
+/** A chosen range of business days: whole, ordered, not future, at most MAX_EXPORT_DAYS. */
+export function dayRange(from: string, to: string, today: string): DateRange {
+  if (!isBusinessDate(from) || !isBusinessDate(to) || from > to) {
+    throw new AppError('invalid', 'Elige un rango de fechas válido.')
+  }
+  if (to > today) {
+    throw new AppError('invalid', 'Elige fechas que no sean futuras.')
+  }
+  if (rangeDays({ from, to }) > MAX_EXPORT_DAYS) {
+    throw new AppError(
+      'invalid',
+      `Elige un rango de hasta ${MAX_EXPORT_DAYS} días.`,
+    )
+  }
+  return { from, to }
 }

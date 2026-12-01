@@ -1,3 +1,4 @@
+import { Button } from '#/components/ui/button'
 import { useId, useState } from 'react'
 
 import { ChevronDownIcon } from 'lucide-react'
@@ -23,6 +24,7 @@ import {
   draftFromProduct,
   emptyProductDraft,
   newProductCostErrors,
+  routePayError,
   supplierChange,
 } from '#/modules/catalog/lib/product-draft'
 import { netCostOf } from '#/modules/pricing/lib/product-costs'
@@ -93,17 +95,18 @@ function Disclosure({
   onToggle: () => void
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       aria-expanded={open}
-      className="flex items-center gap-1.5 justify-self-start rounded-md text-[13px] font-medium text-[#4d2b6a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d8c0e9] md:col-span-2"
+      className="h-auto justify-self-start rounded-md px-0 text-[13px] font-medium text-[#4d2b6a] hover:bg-transparent md:col-span-2"
       onClick={onToggle}
     >
       <ChevronDownIcon
         className={cn('size-4 transition-transform', open && 'rotate-180')}
       />
       {label}
-    </button>
+    </Button>
   )
 }
 
@@ -150,6 +153,7 @@ export function ProductFormDialog({
         presentations.defaultKey,
         Boolean(warehouseName),
       )
+  const routePayMessage = routePayError(draft)
   const net = draft.listPrice.trim() ? netCostOf(draft, 1) : null
   const errorOf = (key: keyof ProductDraft) =>
     showErrors ? costErrors[key] : undefined
@@ -158,7 +162,11 @@ export function ProductFormDialog({
     setFailure(null)
     setShowErrors(true)
     if (costErrors.fixedDiscount || costErrors.promotion) setShowDiscounts(true)
-    if (Object.keys(costErrors).length || Object.keys(priceErrors).length) {
+    if (
+      Object.keys(costErrors).length ||
+      Object.keys(priceErrors).length ||
+      routePayMessage
+    ) {
       return
     }
     setSaving(true)
@@ -201,6 +209,7 @@ export function ProductFormDialog({
     <Field label={label}>
       <TextInput
         inputMode="decimal"
+        maxDecimals={4}
         placeholder="0.0000"
         aria-label={label}
         aria-invalid={Boolean(errorOf(key))}
@@ -208,7 +217,7 @@ export function ProductFormDialog({
         onChange={(event) => patch({ [key]: event.target.value })}
       />
       {errorOf(key) && (
-        <span className="text-xs text-[#b42318]">{errorOf(key)}</span>
+        <span className="text-xs text-destructive">{errorOf(key)}</span>
       )}
     </Field>
   )
@@ -297,6 +306,26 @@ export function ProductFormDialog({
               }
             />
           </div>
+          <Field label="Pago a ruta por caja">
+            <TextInput
+              inputMode="decimal"
+              maxDecimals={2}
+              placeholder="0.00"
+              aria-label="Pago a ruta por caja"
+              aria-invalid={Boolean(showErrors && routePayMessage)}
+              value={draft.routePay}
+              onChange={(event) => patch({ routePay: event.target.value })}
+            />
+            {showErrors && routePayMessage && (
+              <span className="text-xs text-destructive">
+                {routePayMessage}
+              </span>
+            )}
+          </Field>
+          <p className={hintClass}>
+            Lo que se paga al repartidor por cada caja vendida en ruta. Se copia
+            al cargar un reparto; cambiarlo no altera repartos ya cargados.
+          </p>
           {product && (
             <p className={hintClass}>
               Las equivalencias existentes no se cambian: desactiva la
@@ -362,7 +391,7 @@ export function ProductFormDialog({
         </Section>
       </div>
       {failure && (
-        <p role="alert" className="mt-[18px] text-sm text-[#b42318]">
+        <p role="alert" className="mt-[18px] text-sm text-destructive">
           {failure}
         </p>
       )}

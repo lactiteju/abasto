@@ -34,6 +34,8 @@ export type ProductDraft = {
   listPrice: string
   fixedDiscount: string
   promotion: string
+  /** Pago a ruta por caja as typed (pesos, up to 2 decimals; blank means zero). */
+  routePay: string
 }
 
 /** Editable row of the presentations dialog. */
@@ -56,6 +58,8 @@ export type SupplierDraft = {
   contact: string
   phone: string
   notes: string
+  /** Folio key; empty on a new supplier means "use the default". */
+  folioPrefix: string
   active: boolean
 }
 

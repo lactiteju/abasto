@@ -2,6 +2,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { parseInput } from '#/lib/boundary'
 import { runWithActor } from '#/lib/server-actor'
 import {
+  editSupplierOrderInput,
+  folioPreviewInput,
   orderIdInput,
   pendingsInput,
   receiveOrderInput,
@@ -13,8 +15,10 @@ import {
 import {
   cancelSupplierOrder,
   createSupplierOrder,
+  editSupplierOrder,
   getSupplierOrder,
   listSupplierOrders,
+  previewSupplierFolio,
   receiveSupplierOrder,
 } from '#/modules/inventory/services/supplier-orders'
 import {
@@ -29,6 +33,25 @@ export const createSupplierOrderFn = createServerFn({ method: 'POST' })
     runWithActor((actor) =>
       createSupplierOrder(actor, parseInput(supplierOrderInput, data)),
     ),
+  )
+
+/** Rewrites the lines of an order still in «Pedido»; it keeps its folio. */
+export const editSupplierOrderFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      editSupplierOrder(actor, parseInput(editSupplierOrderInput, data)),
+    ),
+  )
+
+/** Next folio of a supplier, shown before the order is saved. */
+export const supplierFolioPreviewFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) => {
+      const input = parseInput(folioPreviewInput, data)
+      return previewSupplierFolio(actor, input.supplierId, input.warehouseId)
+    }),
   )
 
 export const cancelSupplierOrderFn = createServerFn({ method: 'POST' })

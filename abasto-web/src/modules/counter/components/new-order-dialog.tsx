@@ -1,3 +1,4 @@
+import { Button } from '#/components/ui/button'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -21,6 +22,8 @@ import {
   FieldInput,
   FieldTextarea,
 } from '#/modules/counter/components/form-controls'
+import { PaymentStep } from '#/modules/counter/components/payment-step'
+import { ReceiptView } from '#/modules/counter/components/receipt-view'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
 import { useOrderQuote } from '#/modules/counter/hooks/use-order-quote'
 import {
@@ -41,6 +44,7 @@ import {
 } from '#/modules/counter/lib/sellable'
 import { formatCents } from '#/modules/pricing/lib/money'
 import type { DraftLine } from '#/modules/counter/lib/order-draft'
+import type { PickupWithReceipt } from '#/modules/counter/server/pickup'
 import type { SellableOption } from '#/modules/counter/lib/sellable'
 import type { CounterOverview } from '#/modules/counter/types/counter-view'
 
@@ -50,6 +54,8 @@ type NewOrderDialogProps = {
   customers: CounterOverview['customers']
   sellable: CounterOverview['sellable']
   reservationHours: number
+  /** The warehouse's drawer is open, so a sale can take cash. */
+  drawerOpen: boolean
   onClose: () => void
   /** Called with the new order's id once it is reserved, after closing. */
   onCreated: (orderId: string) => void
@@ -61,6 +67,7 @@ export function NewOrderDialog({
   customers,
   sellable,
   reservationHours,
+  drawerOpen,
   onClose,
   onCreated,
 }: NewOrderDialogProps) {
@@ -71,12 +78,19 @@ export function NewOrderDialog({
   const [query, setQuery] = useState('')
   const [supplierId, setSupplierId] = useState('')
   const [onlyAdded, setOnlyAdded] = useState(false)
+  const [paying, setPaying] = useState(false)
+  const [receipt, setReceipt] = useState<PickupWithReceipt>()
   // The shared searchable picker filters by name and SKU; customers have no SKU.
   const customerItems = useMemo(
     () => customers.map(({ id, name }) => ({ id, name, sku: '' })),
     [customers],
   )
-  const quote = useOrderQuote(warehouseId, customerId, lines)
+  const [quoteVersion, setQuoteVersion] = useState(0)
+  const quote = useOrderQuote(warehouseId, customerId, lines, quoteVersion)
+  // A line the warehouse cannot price would be charged as 0 in the total.
+  const hasUnpriced =
+    quote.status === 'ready' &&
+    quote.quote.lines.some((line) => line.lineTotalCents === null)
   const optionOf = new Map(
     sellable.map((option) => [option.presentationId, option]),
   )
@@ -147,11 +161,73 @@ export function NewOrderDialog({
     }
   }
 
+  /** «Vender»: the payment step opens for the quoted total; the sale is made on confirm. */
+  function startSale() {
+    const parsed = draftToOrderInput({ warehouseId, customerId, notes, lines })
+    if (!parsed.ok) {
+      toast.error(parsed.message)
+      return
+    }
+    if (hasUnpriced) {
+      toast.error(
+        'Hay productos sin precio en este almacén. Quítalos para vender.',
+      )
+      return
+    }
+    setPaying(true)
+  }
+
+  if (receipt) {
+    return (
+      <CounterDialog
+        title="Venta registrada"
+        description="Resumen del cobro."
+        onClose={onClose}
+      >
+        <ReceiptView
+          result={receipt}
+          customerName={
+            customers.find(({ id }) => id === customerId)?.name ?? ''
+          }
+          onDone={onClose}
+        />
+      </CounterDialog>
+    )
+  }
+  const sale = draftToOrderInput({ warehouseId, customerId, notes, lines })
+  if (paying && sale.ok && quote.status === 'ready' && !hasUnpriced) {
+    return (
+      <CounterDialog
+        title="Cobrar venta"
+        description={`${warehouseName}. El pedido se crea y se entrega al confirmar el cobro.`}
+        onClose={onClose}
+      >
+        <PaymentStep
+          totalCents={quote.quote.totalCents}
+          drawerOpen={drawerOpen}
+          confirm={async (payment) => {
+            const outcome = await actions.sell(
+              sale.value,
+              payment,
+              quote.quote.totalCents,
+            )
+            // A refusal may come from a changed price: re-quote so the step
+            // shows the current total and change.
+            if (!outcome.ok) setQuoteVersion((current) => current + 1)
+            return outcome
+          }}
+          onPaid={setReceipt}
+          onBack={() => setPaying(false)}
+        />
+      </CounterDialog>
+    )
+  }
+
   return (
     <CounterDialog
       full
-      title="Nuevo pedido"
-      description={`${warehouseName}. Reserva el producto por ${reservationHours} h y fija el precio al reservar.`}
+      title="Nueva venta"
+      description={`${warehouseName}. Vende ahora o reserva el producto por ${reservationHours} h; el precio se fija al guardar.`}
       onClose={onClose}
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -194,20 +270,21 @@ export function NewOrderDialog({
                 onChange={setSupplierId}
               />
             )}
-            <button
+            <Button
               type="button"
+              variant="outline"
               aria-pressed={showOnlyAdded}
               disabled={lines.length === 0}
               className={cn(
-                'min-h-[42px] rounded-[10px] border px-3.5 text-sm disabled:opacity-50',
+                'h-auto min-h-[42px] rounded-[10px] px-3.5 text-sm font-normal',
                 showOnlyAdded
-                  ? 'border-[#785e67] bg-[#785e67] text-white'
+                  ? 'border-[#785e67] bg-[#785e67] text-white hover:bg-[#785e67]'
                   : 'border-[#eee7e0] bg-white text-[#785e67] hover:bg-[#f4eef0]',
               )}
               onClick={() => setOnlyAdded((current) => !current)}
             >
               Solo agregados ({addedProducts.size})
-            </button>
+            </Button>
           </div>
           <TableWrap className="h-full min-h-[14rem] overflow-y-auto rounded-xl border border-[#f1ebe5]">
             <DataTable>
@@ -268,7 +345,7 @@ export function NewOrderDialog({
                             {shortage && (
                               <p
                                 role="alert"
-                                className="mt-1 text-xs text-[#a1372e]"
+                                className="mt-1 text-xs text-destructive"
                               >
                                 {stockShortageMessage(shortage)}
                               </p>
@@ -335,7 +412,7 @@ export function NewOrderDialog({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f4eee8] pt-4">
         <div className="text-sm">
           {quote.status === 'error' ? (
-            <span className="text-[#a1372e]">{quote.message}</span>
+            <span className="text-destructive">{quote.message}</span>
           ) : (
             <>
               <strong>
@@ -344,20 +421,38 @@ export function NewOrderDialog({
                   ? formatCents(quote.quote.totalCents)
                   : '—'}
               </strong>
+              {hasUnpriced && (
+                <small role="alert" className="block text-xs text-destructive">
+                  Hay productos sin precio en este almacén; no se pueden vender.
+                </small>
+              )}
               <small className="block text-xs text-[#9c898f]">
                 Cotización con el precio actual del almacén y las condiciones
-                del cliente. El pedido guarda el precio al reservar.
+                del cliente. El pedido guarda el precio al vender o reservar.
               </small>
             </>
           )}
         </div>
-        <ActionButton
-          tone="primary"
-          disabled={actions.pending || shortages.size > 0}
-          onClick={submit}
-        >
-          {actions.pending ? 'Reservando…' : 'Reservar pedido'}
-        </ActionButton>
+        <div className="flex flex-wrap items-center gap-3">
+          <ActionButton
+            disabled={actions.pending || shortages.size > 0}
+            onClick={submit}
+          >
+            {actions.pending ? 'Reservando…' : 'Reservar'}
+          </ActionButton>
+          <ActionButton
+            tone="primary"
+            disabled={
+              actions.pending ||
+              shortages.size > 0 ||
+              quote.status !== 'ready' ||
+              hasUnpriced
+            }
+            onClick={startSale}
+          >
+            Vender
+          </ActionButton>
+        </div>
       </div>
     </CounterDialog>
   )

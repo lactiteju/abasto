@@ -80,7 +80,9 @@ describe('listUsers', () => {
     expect(users[0]).toEqual({
       id: users[0].id,
       name: 'Dueño',
+      username: null,
       email: 'dueno@abasto.test',
+      disabled: false,
       role: 'owner',
       assignments: [],
     })

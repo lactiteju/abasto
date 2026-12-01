@@ -33,6 +33,22 @@ export const lossInput = z.object({
   reason: z.string(),
 })
 
+export const productLossInput = z.object({
+  warehouseId: id,
+  lines: z.array(z.object({ productId: id, pieces: whole })),
+  category: z.enum(['dañado', 'caducado']),
+  note: z.string().optional(),
+})
+
+export const lossEditInput = z.object({
+  movementId: id,
+  pieces: whole,
+  category: z.enum(lossCategoryValues),
+  note: z.string(),
+})
+
+export const lossVoidInput = z.object({ movementId: id })
+
 export const countInput = z.object({
   productId: id,
   warehouseId: id,
@@ -53,6 +69,14 @@ export const supplierOrderInput = z.object({
   /** Open "Por reponer" balances of the supplier closed "a lo chino" by this order. */
   discounts: z.array(z.object({ pendingId: id })).optional(),
 })
+
+/** Edit of a pending order: the full set of lines it ends with. */
+export const editSupplierOrderInput = z.object({
+  purchaseId: id,
+  lines: z.array(z.object({ productId: id, boxes: whole })),
+})
+
+export const folioPreviewInput = z.object({ supplierId: id, warehouseId: id })
 
 export const orderIdInput = z.object({ purchaseId: id })
 

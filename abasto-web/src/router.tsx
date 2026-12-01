@@ -3,6 +3,8 @@ import { routeTree } from './routeTree.gen'
 
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
+import { clearRootSession } from '#/components/layout/root-session'
+import { watchRouteEntrance } from '#/components/layout/route-entrance'
 import { getContext } from './integrations/tanstack-query/root-provider'
 
 export function getRouter() {
@@ -13,8 +15,34 @@ export function getRouter() {
     context,
     scrollRestoration: true,
     defaultPreload: 'intent',
-    defaultPreloadStaleTime: 0,
+    // The router's pending UI replaces the page even for same-path changes
+    // (filters, warehouse, period), so it is off; <RoutePending> in the root
+    // layout shows the section skeleton for path changes only.
+    defaultPendingMs: Infinity,
+    // Revisits within 30s render from cache and refresh in the background;
+    // mutations call router.invalidate() to bypass it. Hover preloads reuse
+    // the same window.
+    defaultStaleTime: 30_000,
+    defaultPreloadStaleTime: 30_000,
+    // Crossfade the page only when the path changes; search-param updates
+    // (filters, dialogs) stay instant. See "Route transition" in styles.css.
+    defaultViewTransition: {
+      types: ({ fromLocation, toLocation }) =>
+        fromLocation && fromLocation.pathname === toLocation.pathname
+          ? false
+          : ['route'],
+    },
   })
+
+  // Any invalidation (login, logout, a saved mutation) drops the cached
+  // session/business so the next load reads them fresh.
+  const invalidate = router.invalidate.bind(router)
+  router.invalidate = (opts) => {
+    clearRootSession()
+    return invalidate(opts)
+  }
+
+  watchRouteEntrance(router)
 
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })
 

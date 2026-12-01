@@ -17,6 +17,7 @@ const productFields = z.object({
   listPricePerPiece: z.number().optional(),
   fixedDiscountPerPiece: z.number().optional(),
   promotionPerPiece: z.number().optional(),
+  routePayCents: z.number().optional(),
 })
 
 export const productInput = productFields.extend(presentationSetInput.shape)
@@ -47,6 +48,7 @@ export const supplierInput = z.object({
   contact: z.string().optional(),
   phone: z.string().optional(),
   notes: z.string().optional(),
+  folioPrefix: z.string().optional(),
 })
 export const supplierPatchInput = supplierInput
   .partial()

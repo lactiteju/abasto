@@ -1,3 +1,6 @@
+import { ShoppingBasketIcon } from 'lucide-react'
+
+import { LateEnter } from '#/components/layout/late-enter'
 import { formatCents } from '#/modules/pricing/lib/money'
 import { QuantityStepper } from '#/modules/store/components/quantity-stepper'
 import type { PickLine, PricedTotal } from '#/modules/store/lib/pick-list'
@@ -25,14 +28,14 @@ export function PickListPanel({
 }: PickListPanelProps) {
   return (
     <aside
-      aria-label="Hoja de surtido"
+      aria-label="Tu pedido"
       className="st-panel sticky top-[76px] hidden max-h-[calc(100dvh-92px)] flex-col self-start lg:flex"
     >
-      <div className="bg-st-plum-tint px-4 py-3.5">
+      <div className="border-b border-st-line px-4 py-3.5">
         <h2 className="text-[18px] leading-none font-bold text-st-plum-ink">
-          Hoja de surtido
+          Tu pedido
         </h2>
-        <p className="mt-1.5 text-[13px] text-st-muted">
+        <p className="mt-1.5 text-[13px] text-st-ink-soft">
           Recoges en {warehouseName}
         </p>
       </div>
@@ -42,9 +45,10 @@ export function PickListPanel({
           {lines.map((line) => {
             const label = `${line.product.name}, ${line.presentation.name}`
             return (
-              <li
+              <LateEnter
+                as="li"
                 key={line.presentation.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3 py-2.5"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 [--rise-distance:var(--distance-sm)] gap-y-1.5 px-3 py-2.5"
               >
                 <p className="line-clamp-2 text-[14px] leading-tight font-semibold">
                   {line.product.name}
@@ -65,17 +69,24 @@ export function PickListPanel({
                   label={label}
                   onChange={(next) => onSet(line.presentation.id, next)}
                 />
-              </li>
+              </LateEnter>
             )
           })}
         </ul>
       ) : (
-        <div className="m-3 rounded-xl border border-dashed border-st-line p-5 text-center">
-          <p className="st-stencil text-[16px]">Hoja vacía</p>
-          <p className="mt-1 text-[14px] text-st-muted">
-            Toca + en un producto de {warehouseName} y se suma aquí.
+        <LateEnter className="grid justify-items-center gap-1 px-5 py-8 text-center">
+          <ShoppingBasketIcon
+            aria-hidden
+            strokeWidth={1.75}
+            className="size-8 text-st-muted"
+          />
+          <p className="mt-1 text-[15px] font-semibold">
+            Aún no agregas productos
           </p>
-        </div>
+          <p className="text-[13.5px] text-st-muted">
+            Toca Agregar en un producto y aparecerá aquí.
+          </p>
+        </LateEnter>
       )}
 
       <div className="grid gap-2 border-t border-st-line p-3">

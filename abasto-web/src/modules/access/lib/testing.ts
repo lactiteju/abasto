@@ -27,6 +27,21 @@ export async function signIn(email: string, password: string) {
   return new Headers({ cookie })
 }
 
+/** Signs in by username; returns the raw response so failures can be inspected. */
+export const signInByUsername = (username: string, password: string) =>
+  post('/sign-in/username', { username, password })
+
+/** Signs in by username and returns request headers carrying the session. */
+export async function signInUsername(username: string, password: string) {
+  const response = await signInByUsername(username, password)
+  if (!response.ok) throw new Error(`sign-in failed: ${response.status}`)
+  const cookie = response.headers
+    .getSetCookie()
+    .map((value) => value.split(';')[0])
+    .join('; ')
+  return new Headers({ cookie })
+}
+
 export const signUp = (email: string, password: string) =>
   post('/sign-up/email', { name: 'Anyone', email, password })
 

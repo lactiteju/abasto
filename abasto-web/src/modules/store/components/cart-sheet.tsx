@@ -16,6 +16,7 @@ import { QuantityStepper } from '#/modules/store/components/quantity-stepper'
 import { ReservationTag } from '#/modules/store/components/reservation-tag'
 import type { CartPreviewState } from '#/modules/store/hooks/use-cart-preview'
 import { useReserveOrder } from '#/modules/store/hooks/use-reserve-order'
+import { useStoreLogin } from '#/modules/store/hooks/use-store-login'
 import type { useStoreCart } from '#/modules/store/hooks/use-store-cart'
 import { resolveCartLines, unitPriceOf } from '#/modules/store/lib/pick-list'
 import type { PickLine, PricedTotal } from '#/modules/store/lib/pick-list'
@@ -51,6 +52,7 @@ export function CartSheet({
   total,
 }: CartSheetProps) {
   const location = useLocation()
+  const login = useStoreLogin()
   const [step, setStep] = useState<Step>('cart')
   const [notes, setNotes] = useState('')
   const [placed, setPlaced] = useState<StoreOrder | null>(null)
@@ -92,7 +94,7 @@ export function CartSheet({
 
   const title =
     step === 'cart'
-      ? 'Hoja de surtido'
+      ? 'Tu pedido'
       : step === 'confirm'
         ? 'Confirma tu apartado'
         : 'Pedido apartado'
@@ -139,7 +141,7 @@ export function CartSheet({
             </div>
           ) : !resolved.length && !gone.length ? (
             <div className="grid gap-1 rounded-2xl border border-dashed border-st-line-strong bg-st-card p-8 text-center">
-              <p className="st-stencil text-lg">Tu hoja está vacía</p>
+              <p className="st-stencil text-lg">Aún no agregas productos</p>
               <p className="text-sm text-st-muted">
                 Agrega productos de {warehouse.name} para apartarlos.
               </p>
@@ -290,7 +292,11 @@ export function CartSheet({
                 <Link
                   to="/tienda/entrar"
                   search={{ redirect: location.href }}
-                  onClick={() => handleOpenChange(false)}
+                  onClick={(event) => {
+                    // Sign in without leaving, then come back to this cart.
+                    login({ onSignedIn: () => onOpenChange(true) })(event)
+                    handleOpenChange(false)
+                  }}
                   className="st-btn"
                 >
                   Inicia sesión para apartar
@@ -326,7 +332,7 @@ export function CartSheet({
                   disabled={pending}
                   onClick={() => setStep('cart')}
                 >
-                  Volver a la hoja
+                  Volver a tu pedido
                 </button>
               </>
             )}

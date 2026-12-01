@@ -3,14 +3,18 @@ import { toast } from 'sonner'
 
 import { counterPickupFn } from '#/modules/counter/server/pickup'
 import type { PickupWithReceipt } from '#/modules/counter/server/pickup'
+import { counterSellFn } from '#/modules/counter/server/sell'
 import type { PickupPayment } from '#/modules/orders/services/pickup-gate'
 import { messageOf, useActionRunner } from '#/hooks/use-action-runner'
 import { unwrap } from '#/lib/boundary'
 import type { OrderInput } from '#/modules/counter/lib/order-draft'
 import {
+  addToOrderFn,
   cancelOrderFn,
   createOrderFn,
+  editOrderFn,
   orderDetailFn,
+  reopenSaleFn,
   setReservationHoursFn,
 } from '#/modules/orders/server/orders'
 
@@ -49,8 +53,56 @@ export function useOrderActions() {
         return { ok: false, message: messageOf(failure) }
       }
     },
+    /**
+     * Creates the order and delivers it paid in one step. Like `pickup`, the
+     * refusal comes back to the payment step instead of a toast.
+     */
+    sell: async (
+      order: OrderInput,
+      payment: PickupPayment,
+      expectedTotalCents: number,
+    ): Promise<
+      { ok: true; data: PickupWithReceipt } | { ok: false; message: string }
+    > => {
+      try {
+        const data = unwrap(
+          await counterSellFn({
+            data: { ...order, expectedTotalCents, payment },
+          }),
+        )
+        await router.invalidate()
+        toast.success('Venta registrada.')
+        return { ok: true, data }
+      } catch (failure) {
+        await router.invalidate()
+        return { ok: false, message: messageOf(failure) }
+      }
+    },
+    addToOrder: (
+      orderId: string,
+      lines: Array<{ presentationId: string; quantity: number }>,
+    ) =>
+      run(
+        () => addToOrderFn({ data: { orderId, lines } }),
+        'Pedido actualizado.',
+      ),
+    /** `changes` are the new totals of lines in the order (0 removes); `add` the units to add. */
+    editOrder: (
+      orderId: string,
+      changes: Array<{ presentationId: string; quantity: number }>,
+      add: Array<{ presentationId: string; quantity: number }>,
+    ) =>
+      run(
+        () => editOrderFn({ data: { orderId, changes, add } }),
+        'Pedido actualizado.',
+      ),
     cancel: (orderId: string) =>
       run(() => cancelOrderFn({ data: { orderId } }), 'Pedido cancelado.'),
+    reopenSale: (orderId: string) =>
+      run(
+        () => reopenSaleFn({ data: { orderId } }),
+        'Venta reabierta. Ya puedes editarla.',
+      ),
     setHours: (hours: number) =>
       run(
         () => setReservationHoursFn({ data: { hours } }),

@@ -34,6 +34,12 @@ export const user = pgTable(
      * `customer` only signs in to the store (linked from `customers.user_id`).
      */
     role: text('role', { enum: userRoles }).default('staff').notNull(),
+    /** Sign-in name (lowercase, unique). Null for accounts that use email only. */
+    username: text('username').unique(),
+    /** Username as shown to people (Better Auth username plugin). */
+    displayUsername: text('display_username'),
+    /** Deactivated accounts cannot sign in; their sessions are revoked. */
+    disabled: boolean('disabled').default(false).notNull(),
     ...timestamps,
   },
   (table) => [

@@ -1,3 +1,5 @@
+import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils/cn'
 import { useEffect, useMemo, useState } from 'react'
 
 import { ActionButton } from '#/modules/inventory/components/action-button'
@@ -43,6 +45,13 @@ import {
   supplierProducts,
 } from '#/modules/inventory/lib/supplier-order-draft'
 import type { OrderDraft } from '#/modules/inventory/lib/supplier-order-draft'
+import {
+  discountReopenNote,
+  draftFromOrder,
+  editInputFromDraft,
+  productsForEdit,
+} from '#/modules/inventory/lib/supplier-order-edit-draft'
+import type { SupplierOrder } from '#/modules/inventory/services/supplier-orders'
 import type {
   CatalogProduct,
   CatalogSupplier,
@@ -64,6 +73,8 @@ type OrderDialogProps = {
   discountable: ReadonlyArray<PendingBalance>
   /** Product to start from, e.g. a low-stock alert: picks its supplier and finds it. */
   initialProductId?: string
+  /** An order in «Pedido» to edit: its lines are prefilled, the supplier is fixed and the folio kept. */
+  order?: SupplierOrder
   onClose: () => void
 }
 
@@ -76,16 +87,21 @@ export function OrderDialog({
   canEditProducts,
   discountable,
   initialProductId,
+  order,
   onClose,
 }: OrderDialogProps) {
   const actions = useInventoryActions()
   const initialProduct = products.find(({ id }) => id === initialProductId)
-  const [draft, setDraft] = useState<OrderDraft>(() => ({
-    supplierId: initialProduct?.supplierId ?? '',
-    warehouseId: initialWarehouseId,
-    expectedOn: '',
-    boxes: {},
-  }))
+  const [draft, setDraft] = useState<OrderDraft>(() =>
+    order
+      ? draftFromOrder(order)
+      : {
+          supplierId: initialProduct?.supplierId ?? '',
+          warehouseId: initialWarehouseId,
+          expectedOn: '',
+          boxes: {},
+        },
+  )
   const [editingId, setEditingId] = useState<string>()
   const [query, setQuery] = useState(initialProduct?.name ?? '')
   const [onlyBoxes, setOnlyBoxes] = useState(false)
@@ -98,6 +114,25 @@ export function OrderDialog({
   const [reloadStandard, setReloadStandard] = useState(0)
   // Pending ids of the balances to discount; chosen only until the order is registered.
   const [discounted, setDiscounted] = useState<ReadonlyArray<string>>([])
+
+  // Folio the order would get; undefined while loading or when no supplier is chosen.
+  const [folio, setFolio] = useState<string>()
+
+  // The folio belongs to the supplier: refresh it when the supplier changes.
+  useEffect(() => {
+    let current = true
+    setFolio(undefined)
+    if (draft.supplierId && !order) {
+      void actions
+        .loadFolioPreview(draft.supplierId, draft.warehouseId)
+        .then((next) => {
+          if (current) setFolio(next)
+        })
+    }
+    return () => {
+      current = false
+    }
+  }, [draft.supplierId, draft.warehouseId])
 
   // Standard prices are shown read-only; reload them for the receiving warehouse.
   useEffect(() => {
@@ -123,22 +158,31 @@ export function OrderDialog({
     }
   }, [draft.warehouseId])
 
+  // Editing: lines already on the order keep their frozen terms in the figures.
+  const catalog = useMemo(
+    () => (order ? productsForEdit(products, order.lines) : products),
+    [products, order],
+  )
   const own = useMemo(
-    () => supplierProducts(products, draft.supplierId, ''),
-    [products, draft.supplierId],
+    () => supplierProducts(catalog, draft.supplierId, ''),
+    [catalog, draft.supplierId],
   )
   const visible = useMemo(() => {
-    const matching = supplierProducts(products, draft.supplierId, query)
+    const matching = supplierProducts(catalog, draft.supplierId, query)
     const shown = onlyBoxes ? onlyWithBoxes(matching, draft.boxes) : matching
     return sortBelowMinimumFirst(shown, stock)
-  }, [products, draft.supplierId, draft.boxes, query, onlyBoxes, stock])
+  }, [catalog, draft.supplierId, draft.boxes, query, onlyBoxes, stock])
   const total = orderTotalCents(own, draft)
   const owedHere = useMemo(
     () => discountable.filter((row) => row.supplierId === draft.supplierId),
     [discountable, draft.supplierId],
   )
-  const discountCents = discountTotalCents(owedHere, discounted)
-  const tooMuch = discountIssue(total, discountCents)
+  // Editing keeps the discounts already applied; the server reopens the ones that no longer fit.
+  const discountCents = order
+    ? order.discountCents
+    : discountTotalCents(owedHere, discounted)
+  const tooMuch = order ? null : discountIssue(total, discountCents)
+  const reopenNote = order ? discountReopenNote(discountCents, total) : null
 
   /** Brings the failing product on screen: clears the filters that hide it, then the table scrolls to it. */
   function showFailedRow(productId: string) {
@@ -153,6 +197,17 @@ export function OrderDialog({
   }
 
   async function submit() {
+    if (order) {
+      const edited = editInputFromDraft(order.id, draft, own)
+      if (!edited.ok) {
+        if ('productId' in edited) showFailedRow(edited.productId)
+        return setError(edited.message)
+      }
+      setFailed(undefined)
+      setError(null)
+      if (await actions.editOrder(edited.value)) onClose()
+      return
+    }
     const parsed = orderInputFromDraft(draft, own)
     if (!parsed.ok) {
       if ('productId' in parsed) showFailedRow(parsed.productId)
@@ -169,25 +224,28 @@ export function OrderDialog({
   }
 
   const editing = products.find(({ id }) => id === editingId)
-  // The owner, or the manager of the receiving warehouse, fixes costs and prices without leaving the order.
-  const canEditPrices =
-    canEditProducts ||
-    warehouses.some(
-      ({ id, canManage }) => id === draft.warehouseId && canManage,
-    )
+  // Only the owner fixes costs and prices without leaving the order.
+  const canEditPrices = canEditProducts
 
   return (
     <>
       <InventoryDialog
-        title="Nuevo pedido al proveedor"
-        eyebrow="POR RECIBIR"
-        description="Elige el proveedor y las cajas de cada producto. No mueve existencias hasta que lo recibas."
+        title={order ? 'Editar pedido' : 'Nuevo pedido al proveedor'}
+        eyebrow={order ? order.supplierName.toUpperCase() : 'POR RECIBIR'}
+        description={
+          order
+            ? `${order.code} · Sube, baja o quita cajas y agrega otros productos del proveedor. Conserva su folio. Para dejarlo sin productos usa «Cancelar pedido».`
+            : 'Elige el proveedor y las cajas de cada producto. No mueve existencias hasta que lo recibas.'
+        }
         size="wide"
         onClose={onClose}
         footer={
           <>
             {(error ?? tooMuch) && (
               <FormError>{error ?? tooMuch ?? ''}</FormError>
+            )}
+            {reopenNote && (
+              <p className="text-xs text-[#7a5a14]">{reopenNote}</p>
             )}
             <DialogActions className="mt-0 border-t-0 pt-0">
               <strong className="text-base text-[#5f4a51]">
@@ -203,7 +261,11 @@ export function OrderDialog({
                   form="order-form"
                   disabled={actions.pending}
                 >
-                  {actions.pending ? 'Guardando…' : 'Registrar pedido'}
+                  {actions.pending
+                    ? 'Guardando…'
+                    : order
+                      ? 'Guardar cambios'
+                      : 'Registrar pedido'}
                 </ActionButton>
               </span>
             </DialogActions>
@@ -221,6 +283,7 @@ export function OrderDialog({
           <FormGrid>
             <Field label="Proveedor">
               <FieldSelect
+                disabled={Boolean(order)}
                 value={draft.supplierId}
                 onChange={(event) => {
                   setQuery('')
@@ -242,7 +305,7 @@ export function OrderDialog({
                   ))}
               </FieldSelect>
             </Field>
-            {hasWarehouseChoice(warehouses) && (
+            {!order && hasWarehouseChoice(warehouses) && (
               <Field label="Almacén que recibe">
                 <FieldSelect
                   value={draft.warehouseId}
@@ -261,6 +324,7 @@ export function OrderDialog({
             <Field label="Fecha esperada de entrega (opcional)">
               <FieldInput
                 type="date"
+                disabled={Boolean(order)}
                 value={draft.expectedOn}
                 onChange={(event) =>
                   setDraft({ ...draft, expectedOn: event.target.value })
@@ -272,13 +336,24 @@ export function OrderDialog({
             <FieldInput
               readOnly
               aria-readonly
-              value="Automático: E001, E002… (se asigna al guardar)"
+              value={
+                order
+                  ? order.code
+                  : !draft.supplierId
+                    ? 'Elige un proveedor para ver su folio'
+                    : (folio ?? 'Calculando…')
+              }
               className="text-[#907e84]"
             />
+            {draft.supplierId && folio && (
+              <p className="mt-1 text-xs text-[#9c898f]">
+                Se confirma al guardar el pedido.
+              </p>
+            )}
           </Field>
           {draft.supplierId ? (
             <>
-              {owedHere.length > 0 && (
+              {!order && owedHere.length > 0 && (
                 <section className="grid gap-2.5">
                   <h3 className="text-sm font-[650] text-[#5f4a51]">
                     Faltantes y descuentos a favor
@@ -353,18 +428,20 @@ export function OrderDialog({
                     onChange={setQuery}
                   />
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   aria-pressed={onlyBoxes}
-                  className={`min-h-[42px] rounded-[10px] border px-3.5 text-sm ${
+                  className={cn(
+                    'h-auto min-h-[42px] rounded-[10px] px-3.5 text-sm font-normal',
                     onlyBoxes
-                      ? 'border-[#785e67] bg-[#785e67] text-white'
-                      : 'border-[#eee7e0] bg-white text-[#785e67] hover:bg-[#f4eef0]'
-                  }`}
+                      ? 'border-[#785e67] bg-[#785e67] text-white hover:bg-[#785e67]'
+                      : 'border-[#eee7e0] bg-white text-[#785e67] hover:bg-[#f4eef0]',
+                  )}
                   onClick={() => setOnlyBoxes((current) => !current)}
                 >
                   Solo con cajas
-                </button>
+                </Button>
               </div>
               {own.length ? (
                 <OrderTable

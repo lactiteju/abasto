@@ -6,6 +6,9 @@ import {
   adjustLotFn,
   countStockFn,
   purchaseStandardPricesFn,
+  editLossFn,
+  registerProductLossFn,
+  voidLossFn,
   registerLossFn,
   setMinimumFn,
   warehouseStockFn,
@@ -13,9 +16,11 @@ import {
 import {
   cancelSupplierOrderFn,
   createSupplierOrderFn,
+  editSupplierOrderFn,
   receiveSupplierOrderFn,
   returnPendingsFn,
   scrapPendingsFn,
+  supplierFolioPreviewFn,
   supplierOrderFn,
 } from '#/modules/inventory/server/supplier-orders'
 import type { OrderStock } from '#/modules/inventory/lib/order-rows'
@@ -24,6 +29,7 @@ import type {
   ReturnRequest,
   ScrapRequest,
 } from '#/modules/inventory/lib/pending-return'
+import type { SupplierOrderEditInput } from '#/modules/inventory/services/supplier-order-edit'
 import type { ReceptionInput } from '#/modules/inventory/services/supplier-reception'
 import type {
   SupplierOrder,
@@ -46,6 +52,15 @@ export function useInventoryActions() {
         () => createSupplierOrderFn({ data: input }),
         'Pedido registrado. Quedó en «Por recibir».',
       ),
+    editOrder: (input: SupplierOrderEditInput) =>
+      run(() => editSupplierOrderFn({ data: input }), {
+        onSuccess: ({ reopened }) =>
+          toast.success(
+            reopened > 0
+              ? `Pedido actualizado. Se reabrieron ${reopened} descuento${reopened === 1 ? '' : 's'} que ya no cabían en el total.`
+              : 'Pedido actualizado.',
+          ),
+      }),
     cancelOrder: (purchaseId: string) =>
       run(
         () => cancelSupplierOrderFn({ data: { purchaseId } }),
@@ -77,6 +92,22 @@ export function useInventoryActions() {
         return unwrap(await supplierOrderFn({ data: { purchaseId } }))
       } catch (failure) {
         toast.error(messageOf(failure))
+        return undefined
+      }
+    },
+    /**
+     * The folio the next order to this supplier would get. A failure resolves to
+     * undefined: the preview is informative and must not block the order.
+     */
+    async loadFolioPreview(
+      supplierId: string,
+      warehouseId: string,
+    ): Promise<string | undefined> {
+      try {
+        return unwrap(
+          await supplierFolioPreviewFn({ data: { supplierId, warehouseId } }),
+        )
+      } catch {
         return undefined
       }
     },
@@ -128,6 +159,34 @@ export function useInventoryActions() {
       category: LossCategory
       reason: string
     }) => run(() => registerLossFn({ data: input }), 'Existencias quitadas.'),
+    /** «Merma»: damaged or expired pieces of several products, taken FEFO. */
+    registerProductLoss: (input: {
+      warehouseId: string
+      lines: Array<{ productId: string; pieces: number }>
+      category: 'dañado' | 'caducado'
+      note?: string
+    }) =>
+      run(() => registerProductLossFn({ data: input }), {
+        onSuccess: ({ pieces }) =>
+          toast.success(
+            `Merma registrada: ${pieces} ${pieces === 1 ? 'pieza' : 'piezas'} fuera del inventario.`,
+          ),
+      }),
+    /** «Editar merma»: corrects the pieces and motive of one merma row. */
+    editLoss: (input: {
+      movementId: string
+      pieces: number
+      category: LossCategory
+      note: string
+    }) => run(() => editLossFn({ data: input }), 'Merma actualizada.'),
+    /** «Anular merma»: its pieces go back to the lot. */
+    voidLoss: (movementId: string) =>
+      run(() => voidLossFn({ data: { movementId } }), {
+        onSuccess: ({ pieces }) =>
+          toast.success(
+            `Merma anulada: ${pieces} ${pieces === 1 ? 'pieza regresó' : 'piezas regresaron'} al inventario.`,
+          ),
+      }),
     /** "Quitar existencias" for another reason: a negative adjustment in the ledger. */
     adjustLot: (input: { lotId: string; quantity: number; reason: string }) =>
       run(() => adjustLotFn({ data: input }), 'Existencias quitadas.'),

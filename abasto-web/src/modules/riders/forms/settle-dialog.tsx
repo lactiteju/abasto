@@ -11,12 +11,20 @@ import {
   DialogActions,
   InventoryDialog,
 } from '#/modules/inventory/components/inventory-dialog'
+import { useBusiness } from '#/modules/business/hooks/use-business'
 import { cn } from '#/lib/utils/cn'
 import { formatCents } from '#/modules/pricing/lib/money'
+import { printSettlementNote } from '#/modules/riders/hooks/use-settlement-note'
 import { useRiderActions } from '#/modules/riders/hooks/use-rider-actions'
 import { describeQuantity } from '#/modules/riders/lib/box-quantities'
 import { differenceLabel } from '#/modules/riders/lib/assignment-view'
+import { deliveredText } from '#/modules/riders/lib/delivered-prefill'
 import { exactAmountText } from '#/modules/riders/lib/exact-amount'
+import {
+  clampBoxesText,
+  clampScrapText,
+  clampUnitsText,
+} from '#/modules/riders/lib/leftover-caps'
 import { previewSettlement } from '#/modules/riders/lib/settlement-preview'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
 
@@ -24,34 +32,42 @@ type SettleDialogProps = {
   assignment: AssignmentDetail
   /** Settling posts the sale in the open cash session. */
   cashOpen: boolean
+  /** Shown on the printed nota. */
+  warehouseName: string
   onClose: () => void
 }
 
-type Typed = Record<string, { boxes: string; units: string }>
+type Typed = Record<string, { boxes: string; units: string; scrap: string }>
 
 /** Per product: what was assigned, what came back and what was sold; then the cash. */
 export function SettleDialog({
   assignment,
   cashOpen,
+  warehouseName,
   onClose,
 }: SettleDialogProps) {
   const actions = useRiderActions()
   const [typed, setTyped] = useState<Typed>({})
-  const [delivered, setDelivered] = useState('')
+  // null until the user types: the field then follows the expected amount.
+  const [typedDelivered, setDelivered] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   const leftoverOf = (lineId: string) =>
-    typed[lineId] ?? { boxes: '', units: '' }
-  const preview = previewSettlement(
-    assignment.lines.map((line) => ({
-      assignedQuantity: line.assignedQuantity,
-      boxFactor: line.boxFactor,
-      allocations: line.allocations,
-      ...leftoverOf(line.id),
-    })),
-    delivered,
+    typed[lineId] ?? { boxes: '', units: '', scrap: '' }
+  const previewLines = assignment.lines.map((line) => ({
+    assignedQuantity: line.assignedQuantity,
+    boxFactor: line.boxFactor,
+    allocations: line.allocations,
+    ...leftoverOf(line.id),
+  }))
+  const delivered = deliveredText(
+    typedDelivered,
+    previewSettlement(previewLines, '').expectedCents,
   )
+  const preview = previewSettlement(previewLines, delivered)
+
+  const business = useBusiness()
 
   async function submit() {
     if (!preview.valid || preview.deliveredCents === null) {
@@ -66,22 +82,27 @@ export function SettleDialog({
       assignmentId: assignment.id,
       deliveredCents: preview.deliveredCents,
       lines: assignment.lines.map((line) => {
-        const { boxes, units } = leftoverOf(line.id)
+        const { boxes, units, scrap } = leftoverOf(line.id)
         return {
           lineId: line.id,
           boxes: Number(boxes || 0),
           units: Number(units || 0),
+          scrap: Number(scrap || 0),
         }
       }),
     })
     setPending(false)
-    if (result) onClose()
+    if (result) {
+      onClose()
+      // The client wants the nota printed with every settlement.
+      void printSettlementNote(result.data, warehouseName, business.name)
+    }
   }
 
   return (
     <InventoryDialog
       title={`Liquidar reparto de ${assignment.riderName}`}
-      description="Escribe lo que regresó de cada producto y el dinero que entregó. Lo que regresó vuelve al almacén y el resto se vende. A la caja entra el dinero entregado; la diferencia queda en el reparto."
+      description="Escribe lo que regresó de cada producto y el dinero que entregó. Lo que regresó vuelve al almacén, la merma (dañado) se da de baja y el resto se vende. A la caja entra el dinero entregado; la diferencia queda en el reparto."
       onClose={onClose}
       size="count"
     >
@@ -102,9 +123,15 @@ export function SettleDialog({
         )}
         {assignment.lines.map((line, index) => {
           const row = preview.lines[index]
-          const { boxes, units } = leftoverOf(line.id)
-          const update = (change: Partial<{ boxes: string; units: string }>) =>
-            setTyped({ ...typed, [line.id]: { boxes, units, ...change } })
+          const { boxes, units, scrap } = leftoverOf(line.id)
+          const scrapUnits = Number(scrap || 0)
+          const update = (
+            change: Partial<{ boxes: string; units: string; scrap: string }>,
+          ) =>
+            setTyped({
+              ...typed,
+              [line.id]: { boxes, units, scrap, ...change },
+            })
           return (
             <div
               key={line.id}
@@ -118,13 +145,30 @@ export function SettleDialog({
                   caja = {line.boxFactor} unidades
                 </small>
               </div>
-              <div className="grid items-end gap-3 md:grid-cols-[110px_110px_minmax(0,1fr)]">
+              <div className="grid items-end gap-3 md:grid-cols-[110px_110px_110px_minmax(0,1fr)]">
                 <Field label="Regresó (cajas)">
                   <FieldInput
                     inputMode="numeric"
                     placeholder="0"
                     value={boxes}
-                    onChange={(event) => update({ boxes: event.target.value })}
+                    onChange={(event) => {
+                      const nextBoxes = clampBoxesText(
+                        event.target.value,
+                        line.assignedQuantity,
+                        line.boxFactor,
+                        scrapUnits,
+                      )
+                      update({
+                        boxes: nextBoxes,
+                        units: clampUnitsText(
+                          units,
+                          line.assignedQuantity,
+                          line.boxFactor,
+                          nextBoxes,
+                          scrapUnits,
+                        ),
+                      })
+                    }}
                   />
                 </Field>
                 <Field label="Regresó (unidades)">
@@ -132,7 +176,34 @@ export function SettleDialog({
                     inputMode="numeric"
                     placeholder="0"
                     value={units}
-                    onChange={(event) => update({ units: event.target.value })}
+                    onChange={(event) =>
+                      update({
+                        units: clampUnitsText(
+                          event.target.value,
+                          line.assignedQuantity,
+                          line.boxFactor,
+                          boxes,
+                          scrapUnits,
+                        ),
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Merma (pzas)">
+                  <FieldInput
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={scrap}
+                    onChange={(event) =>
+                      update({
+                        scrap: clampScrapText(
+                          event.target.value,
+                          line.assignedQuantity,
+                          Number(boxes || 0) * line.boxFactor +
+                            Number(units || 0),
+                        ),
+                      })
+                    }
                   />
                 </Field>
                 <p className="pb-2.5 text-sm text-[#785e67]">
@@ -147,6 +218,7 @@ export function SettleDialog({
                         {describeQuantity(row.sold, line.boxFactor)}
                       </strong>{' '}
                       · {formatCents(row.expectedCents)}
+                      {row.scrap > 0 && ` · merma ${row.scrap} pzas`}
                     </>
                   )}
                 </p>

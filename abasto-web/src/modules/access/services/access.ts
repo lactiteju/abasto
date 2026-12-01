@@ -8,15 +8,35 @@ import { AppError } from '#/lib/errors'
 import { warehouseAssignments } from '#/modules/access/db/schema'
 import type { WarehouseRole } from '#/modules/access/db/schema'
 import { newUserProblems } from '#/modules/access/lib/new-user'
+import {
+  internalEmail,
+  normalizeUsername,
+  usernameProblem,
+  visibleEmail,
+} from '#/modules/access/lib/username'
+import {
+  deleteAccount,
+  resetAccountPassword,
+  setAccountDisabled,
+} from '#/modules/access/services/accounts'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
 export type Executor = Pick<typeof db, 'select' | 'insert'>
 
-export type NewUserInput = { name: string; email: string; password: string }
+export type NewUserInput = {
+  name: string
+  password: string
+  /** Sign-in name; when given the email is an internal placeholder. */
+  username?: string
+  /** Real email, used when no username is given (the owner). */
+  email?: string
+}
 
 export const customerOnlyMessage = 'Esta cuenta solo tiene acceso a la tienda.'
+export const accountDisabledMessage =
+  'Tu cuenta está desactivada. Comunícate con el dueño.'
 
 /** Loads the actor behind the request's session cookie. */
 export async function requireActor(headers: Headers): Promise<Actor> {
@@ -26,11 +46,12 @@ export async function requireActor(headers: Headers): Promise<Actor> {
   }
   const row = (
     await db
-      .select({ role: user.role })
+      .select({ role: user.role, disabled: user.disabled })
       .from(user)
       .where(eq(user.id, current.user.id))
   ).at(0)
   if (!row) throw new AppError('unauthorized', 'Inicia sesión para continuar.')
+  if (row.disabled) throw new AppError('forbidden', accountDisabledMessage)
   // Store customers sign in with the same auth but never act as staff.
   if (row.role === 'customer') {
     throw new AppError('forbidden', customerOnlyMessage)
@@ -52,6 +73,7 @@ export async function requireActor(headers: Headers): Promise<Actor> {
 export type PreparedUser = {
   name: string
   email: string
+  username: string | null
   role: UserRole
   passwordHash: string
 }
@@ -74,22 +96,46 @@ export async function prepareUser(
   role: UserRole,
 ): Promise<PreparedUser> {
   const name = input.name.trim()
-  const email = input.email.trim().toLowerCase()
+  const username =
+    input.username === undefined ? null : normalizeUsername(input.username)
+  if (username !== null) {
+    const problem = usernameProblem(username)
+    if (!name || problem) {
+      throw new AppError('invalid', problem ?? 'Escribe el nombre.')
+    }
+  }
+  const email =
+    username === null
+      ? (input.email ?? '').trim().toLowerCase()
+      : internalEmail(username)
   if (!name || !email.includes('@')) {
     throw new AppError('invalid', 'Escribe el nombre y un correo válido.')
   }
   const passwordHash = await hashPassword(input.password)
-  return { name, email, role, passwordHash }
+  return { name, email, username, role, passwordHash }
 }
 
 export async function insertUser(executor: Executor, prepared: PreparedUser) {
-  const { name, email, role, passwordHash } = prepared
+  const { name, email, username, role, passwordHash } = prepared
   const id = crypto.randomUUID()
   try {
     const [created] = await executor
       .insert(user)
-      .values({ id, name, email, emailVerified: true, role })
-      .returning({ id: user.id, name: user.name, email: user.email })
+      .values({
+        id,
+        name,
+        email,
+        username,
+        displayUsername: username,
+        emailVerified: true,
+        role,
+      })
+      .returning({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        username: user.username,
+      })
     await executor.insert(account).values({
       id: crypto.randomUUID(),
       accountId: id,
@@ -100,7 +146,12 @@ export async function insertUser(executor: Executor, prepared: PreparedUser) {
     return created
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw new AppError('conflict', 'Ya existe un usuario con ese correo.')
+      throw new AppError(
+        'conflict',
+        prepared.username
+          ? 'Ya existe un usuario con ese nombre de usuario.'
+          : 'Ya existe un usuario con ese correo.',
+      )
     }
     throw error
   }
@@ -134,6 +185,9 @@ export async function createStaffUser(actor: Actor, input: NewUserInput) {
   return db.transaction((tx) => insertUser(tx, prepared))
 }
 
+export const ownerProtectedMessage =
+  'La cuenta del dueño no se puede modificar desde aquí.'
+
 const notFoundMessage = 'No encontramos ese usuario o almacén.'
 
 /** Owners reach every warehouse, so an assignment would be meaningless. */
@@ -141,17 +195,85 @@ export const ownerAssignmentMessage =
   'El dueño ya tiene acceso a todos los almacenes.'
 
 /** Throws unless `userId` is an existing staff user. */
-async function requireStaffTarget(userId: string) {
+async function requireStaffTarget(
+  userId: string,
+  ownerMessage = ownerAssignmentMessage,
+) {
   const target = (
-    await db.select({ role: user.role }).from(user).where(eq(user.id, userId))
+    await db
+      .select({ role: user.role, email: user.email, username: user.username })
+      .from(user)
+      .where(eq(user.id, userId))
   ).at(0)
   // Store customers are not staff: to this screen they do not exist.
   if (!target || target.role === 'customer') {
     throw new AppError('not_found', notFoundMessage)
   }
   if (target.role === 'owner') {
-    throw new AppError('invalid', ownerAssignmentMessage)
+    throw new AppError('invalid', ownerMessage)
   }
+  return target
+}
+
+/** Edits a staff member's name and sign-in username. */
+export async function updateStaffUser(
+  actor: Actor,
+  input: { userId: string; name: string; username: string },
+) {
+  authorize(actor, 'users.manage')
+  const target = await requireStaffTarget(input.userId, ownerProtectedMessage)
+  const name = input.name.trim()
+  const username = normalizeUsername(input.username)
+  const problems = [
+    name ? null : 'Escribe el nombre.',
+    usernameProblem(username),
+  ].filter((problem) => problem !== null)
+  if (problems.length) throw new AppError('invalid', problems.join(' '))
+  // A placeholder email follows the username; a real email is left alone.
+  const email =
+    visibleEmail(target.email) === null ? internalEmail(username) : target.email
+  try {
+    await db
+      .update(user)
+      .set({ name, username, displayUsername: username, email })
+      .where(eq(user.id, input.userId))
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new AppError(
+        'conflict',
+        'Ya existe un usuario con ese nombre de usuario.',
+      )
+    }
+    throw error
+  }
+}
+
+/** Sets a new password for a staff member and signs them out everywhere. */
+export async function resetStaffPassword(
+  actor: Actor,
+  input: { userId: string; password: string },
+) {
+  authorize(actor, 'users.manage')
+  await requireStaffTarget(input.userId, ownerProtectedMessage)
+  const passwordHash = await hashPassword(input.password)
+  await resetAccountPassword(input.userId, passwordHash)
+}
+
+/** Deactivates (or reactivates) a staff member; deactivating revokes sessions. */
+export async function setStaffDisabled(
+  actor: Actor,
+  input: { userId: string; disabled: boolean },
+) {
+  authorize(actor, 'users.manage')
+  await requireStaffTarget(input.userId, ownerProtectedMessage)
+  await setAccountDisabled(input.userId, input.disabled)
+}
+
+/** Deletes a staff account only when nothing references it. */
+export async function deleteStaffUser(actor: Actor, input: { userId: string }) {
+  authorize(actor, 'users.manage')
+  await requireStaffTarget(input.userId, ownerProtectedMessage)
+  await deleteAccount(input.userId)
 }
 
 /** Grants (or changes) a user's role in one warehouse. */
@@ -205,7 +327,10 @@ export type UserAssignment = {
 export type ManagedUser = {
   id: string
   name: string
-  email: string
+  username: string | null
+  /** Null for accounts that only have an internal placeholder email. */
+  email: string | null
+  disabled: boolean
   role: UserRole
   assignments: Array<UserAssignment>
 }
@@ -218,7 +343,9 @@ export async function listUsers(actor: Actor): Promise<Array<ManagedUser>> {
       .select({
         id: user.id,
         name: user.name,
+        username: user.username,
         email: user.email,
+        disabled: user.disabled,
         role: user.role,
       })
       .from(user)
@@ -244,6 +371,7 @@ export async function listUsers(actor: Actor): Promise<Array<ManagedUser>> {
     .sort((a, b) => rank(a.role) - rank(b.role) || byName(a, b))
     .map((row) => ({
       ...row,
+      email: visibleEmail(row.email),
       assignments: rows
         .filter((a) => a.userId === row.id)
         .map(({ warehouseId, warehouseName, role }) => ({

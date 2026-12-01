@@ -2,6 +2,7 @@ import { PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useMountedAfterHydration } from '#/components/layout/use-mounted-after-hydration'
 import { PageHeading } from '#/components/page-heading'
 import { SupplierSelect } from '#/components/supplier-select'
 import { CatalogButton } from '#/modules/catalog/components/catalog-button'
@@ -45,7 +46,7 @@ import { hasWarehouseChoice } from '#/modules/warehouses/lib/warehouse-choice'
 type CatalogPageProps = {
   products: Array<CatalogProduct>
   suppliers: Array<CatalogSupplier>
-  /** `catalog.manage`: the owner and warehouse managers; other staff browse. */
+  /** `catalog.manage`: owner only; managers and other staff browse. */
   canManage: boolean
   pricing: PricingOverview
   onSelectWarehouse: (id: string) => void
@@ -73,6 +74,10 @@ export function CatalogPage({
   const actions = useCatalogActions()
   const pricingActions = usePricingActions(pricing.selectedId)
   const [view, setView] = useCatalogView()
+  // The view block fades in when switched or mounted by navigation, never on server HTML.
+  const lateMount = useMountedAfterHydration()
+  const [firstView] = useState(view)
+  const enterView = lateMount || view !== firstView
   const [query, setQuery] = useState('')
   const [supplierId, setSupplierId] = useState('')
   const [status, setStatus] = useState<CatalogStatus>('active')
@@ -96,8 +101,8 @@ export function CatalogPage({
     ({ id }) => id === pricing.selectedId,
   )
   const managed = pricing.warehouses.filter((option) => option.canManage)
-  // Supplier cost is global; the owner and any warehouse manager edit it.
-  const canEditCost = canManage || managed.length > 0
+  // Supplier cost is global: the owner and any warehouse manager read it, only the owner edits it.
+  const canSeeCost = canManage || managed.length > 0
   const priceRows = useMemo(
     () => joinProducts(pricing.rows, products),
     [pricing.rows, products],
@@ -112,34 +117,28 @@ export function CatalogPage({
         title="Catálogo"
         description="Los productos que ofreces a tus clientes y su precio en cada almacén."
         actions={
-          canManage || managed.length > 0 ? (
+          canManage ? (
             <>
-              {canManage && (
-                <>
-                  <CatalogButton
-                    className={headerButton}
-                    onClick={() => setSuppliersOpen(true)}
-                  >
-                    Proveedores
-                  </CatalogButton>
-                  <CatalogButton
-                    className={headerButton}
-                    onClick={() => setImportOpen(true)}
-                  >
-                    Importar CSV
-                  </CatalogButton>
-                </>
-              )}
-              {canManage && (
-                <CatalogButton
-                  tone="primary"
-                  className={`${headerButton} gap-0 md:gap-[9px]`}
-                  onClick={() => setEditor({})}
-                >
-                  <PlusIcon className="size-[18px]" />
-                  Nuevo producto
-                </CatalogButton>
-              )}
+              <CatalogButton
+                className={headerButton}
+                onClick={() => setSuppliersOpen(true)}
+              >
+                Proveedores
+              </CatalogButton>
+              <CatalogButton
+                className={headerButton}
+                onClick={() => setImportOpen(true)}
+              >
+                Importar CSV
+              </CatalogButton>
+              <CatalogButton
+                tone="primary"
+                className={`${headerButton} gap-0 md:gap-[9px]`}
+                onClick={() => setEditor({})}
+              >
+                <PlusIcon className="size-[18px]" />
+                Nuevo producto
+              </CatalogButton>
             </>
           ) : undefined
         }
@@ -177,61 +176,71 @@ export function CatalogPage({
           : ''}
         {inventoryNote(active)}
       </p>
-      {view === 'table' ? (
-        <CatalogTable
-          products={visible}
-          groups={priceGroups}
-          supplierNames={supplierNames}
-          showPrices={Boolean(warehouse)}
-          costOf={canEditCost ? netCostPerPieceOf : undefined}
-          canManage={canManage}
-          onPrices={setPricesId}
-          onEdit={(productId) => setEditor({ productId })}
-          onRestore={(productId) => void actions.restoreProduct(productId)}
-        />
-      ) : (
-        <div className="grid grid-cols-2 gap-2.5 phone:gap-3.5 md:gap-4 tablet:grid-cols-3 wide:gap-5">
-          {visible.map((product) => (
-            <CatalogCard
-              key={product.id}
-              product={product}
-              canManage={canManage}
-              supplierName={
-                product.supplierId
-                  ? supplierNames.get(product.supplierId)
-                  : undefined
-              }
-              prices={
-                warehouse ? (
-                  <CardPrices
-                    group={priceGroups.get(product.id)}
-                    warehouseName={warehouse.name}
-                    netCostPerPiece={
-                      canEditCost ? netCostPerPieceOf(product) : undefined
-                    }
-                  />
-                ) : undefined
-              }
-              onPrices={
-                warehouse && priceGroups.get(product.id)?.rows.length
-                  ? () => setPricesId(product.id)
-                  : undefined
-              }
-              onEdit={() => setEditor({ productId: product.id })}
-              onRestore={() => void actions.restoreProduct(product.id)}
-            />
-          ))}
-        </div>
-      )}
+      {/* Switching the view remounts the block: the new one fades in. */}
+      <div key={view} data-late-enter={enterView ? 'fade' : undefined}>
+        {view === 'table' ? (
+          <CatalogTable
+            products={visible}
+            groups={priceGroups}
+            supplierNames={supplierNames}
+            showPrices={Boolean(warehouse)}
+            costOf={canSeeCost ? netCostPerPieceOf : undefined}
+            canManage={canManage}
+            onPrices={canManage ? setPricesId : undefined}
+            onEdit={(productId) => setEditor({ productId })}
+            onRestore={(productId) => void actions.restoreProduct(productId)}
+          />
+        ) : (
+          <div
+            data-stagger
+            className="grid grid-cols-2 gap-2.5 phone:gap-3.5 md:gap-4 tablet:grid-cols-3 wide:gap-5"
+          >
+            {visible.map((product) => (
+              // The wrapper carries the entrance (data-stagger); the card keeps its hover lift.
+              <div key={product.id}>
+                <CatalogCard
+                  product={product}
+                  canManage={canManage}
+                  supplierName={
+                    product.supplierId
+                      ? supplierNames.get(product.supplierId)
+                      : undefined
+                  }
+                  prices={
+                    warehouse ? (
+                      <CardPrices
+                        group={priceGroups.get(product.id)}
+                        warehouseName={warehouse.name}
+                        netCostPerPiece={
+                          canSeeCost ? netCostPerPieceOf(product) : undefined
+                        }
+                      />
+                    ) : undefined
+                  }
+                  onPrices={
+                    canManage &&
+                    warehouse &&
+                    priceGroups.get(product.id)?.rows.length
+                      ? () => setPricesId(product.id)
+                      : undefined
+                  }
+                  onEdit={() => setEditor({ productId: product.id })}
+                  onRestore={() => void actions.restoreProduct(product.id)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       {visible.length === 0 && <CatalogEmpty />}
-      {warehouse && openPrices && openProduct && (
+      {canManage && warehouse && openPrices && openProduct && (
         <ProductPricesDialog
           key={`${warehouse.id}:${openPrices.productId}`}
           product={openProduct}
           group={openPrices}
           warehouseName={warehouse.name}
-          canEdit={warehouse.canManage}
-          canEditCost={canEditCost}
+          canEdit={warehouse.canEditPrices}
+          canEditCost={canManage}
           onSaveCost={(patch) => actions.savePieceCost(openProduct.id, patch)}
           onSavePrices={pricingActions.savePrices}
           onHistory={(row) => {

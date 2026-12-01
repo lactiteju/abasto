@@ -23,7 +23,20 @@ export const assignInput = z.object({
 export const settleInput = z.object({
   assignmentId: id,
   deliveredCents: whole,
-  lines: z.array(z.object({ lineId: id, ...boxesAndUnits })),
+  lines: z.array(
+    z.object({ lineId: id, ...boxesAndUnits, scrap: whole.optional() }),
+  ),
 })
 
 export const cancelAssignmentInput = z.object({ assignmentId: id })
+
+export const rechargeInput = z.object({
+  assignmentId: id,
+  lines: z.array(z.object({ productId: id, ...boxesAndUnits })),
+})
+
+export const editLoadInput = z.object({
+  assignmentId: id,
+  changes: z.array(z.object({ productId: id, ...boxesAndUnits })),
+  add: z.array(z.object({ productId: id, ...boxesAndUnits })),
+})

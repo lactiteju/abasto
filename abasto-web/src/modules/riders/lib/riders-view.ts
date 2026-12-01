@@ -1,5 +1,6 @@
 import type { CashSessionDetail } from '#/modules/cash/services/cash-sessions'
 import type { AssignableProduct } from '#/modules/riders/lib/assign-draft'
+import type { SettledLine } from '#/modules/riders/lib/next-assignment'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
 import type { Rider } from '#/modules/riders/services/riders'
 
@@ -12,8 +13,8 @@ export type RidersOverview = {
   selectedId: string | null
   /** Server time, so dates render the same on server and client. */
   now: Date
-  /** Only the owner and the warehouse's manager edit the riders catalog. */
-  canManage: boolean
+  /** Only the owner sees and edits the riders catalog. */
+  canManageRiders: boolean
   riders: Array<Rider>
   /** The warehouse's open drawer; settling needs it. */
   cash: CashSessionDetail | null
@@ -21,4 +22,10 @@ export type RidersOverview = {
   assignments: Array<AssignmentDetail>
   /** Products with stock to hand out, with the box factor used. */
   products: Array<AssignableProduct>
+  /**
+   * By rider id, what came back from their last settled assignment (only
+   * riders whose newest assignment is settled with something back). «Nuevo
+   * reparto» starts with it.
+   */
+  leftovers: Record<string, Array<SettledLine>>
 }
