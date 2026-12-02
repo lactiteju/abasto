@@ -35,6 +35,8 @@ export async function getCounterOverview(
     now: new Date(),
     reservationHours: await getReservationHours(actor),
     canSetHours: can(actor, 'warehouses.manage'),
+    canEditListPrices: can(actor, 'catalog.manage'),
+    canEditCustomerPrices: can(actor, 'customers.manage'),
     canReopenSales: can(actor, 'sales.reopen'),
   }
   if (!selected) {

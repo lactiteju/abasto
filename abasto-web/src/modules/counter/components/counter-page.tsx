@@ -194,6 +194,8 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
           drawerOpen={overview.cash !== null}
           onClose={() => setComposing(false)}
           onCreated={setOpenId}
+          canEditListPrices={overview.canEditListPrices}
+          canEditCustomerPrices={overview.canEditCustomerPrices}
         />
       )}
       {openId && (
