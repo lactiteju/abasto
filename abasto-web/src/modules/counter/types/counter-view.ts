@@ -9,6 +9,8 @@ export type CounterOverview = {
   /** Warehouses the actor can operate. */
   warehouses: Array<CounterWarehouse>
   selectedId: string | null
+  /** The user's own default warehouse, if any. */
+  preferredId: string | null
   /** Server time, so expiry labels render the same on server and client. */
   now: Date
   reservationHours: number

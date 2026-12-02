@@ -10,6 +10,7 @@ import { listOrders } from '#/modules/orders/services/order-reads'
 import { getReservationHours } from '#/modules/orders/services/reservation-settings'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
+import { getPreferredWarehouseId } from '#/modules/warehouses/services/preferred-warehouse'
 
 /** The selected warehouse (or the first operable one) with its orders and composer data. */
 export async function getCounterOverview(
@@ -19,10 +20,18 @@ export async function getCounterOverview(
   const warehouses = (await listWarehouses(actor)).filter(({ id }) =>
     can(actor, 'warehouse.operate', id),
   )
+  const preferredId = await getPreferredWarehouseId(actor)
+  // URL choice → the user's default → the business default → the first one.
   const selected =
-    warehouses.find(({ id }) => id === warehouseId) ?? warehouses.at(0)
+    warehouses.find(({ id }) => id === warehouseId) ??
+    warehouses.find(({ id }) => id === preferredId) ??
+    warehouses.find(({ isDefault }) => isDefault) ??
+    warehouses.at(0)
   const base = {
     warehouses,
+    preferredId: warehouses.some(({ id }) => id === preferredId)
+      ? preferredId
+      : null,
     now: new Date(),
     reservationHours: await getReservationHours(actor),
     canSetHours: can(actor, 'warehouses.manage'),
