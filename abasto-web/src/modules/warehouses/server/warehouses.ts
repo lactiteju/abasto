@@ -13,6 +13,7 @@ import {
   setDefaultWarehouse,
 } from '#/modules/warehouses/services/warehouses'
 import type { ListedWarehouse } from '#/modules/warehouses/services/warehouses'
+import { setPreferredWarehouse } from '#/modules/warehouses/services/preferred-warehouse'
 
 const createInput = z.object({ name: z.string() })
 const defaultInput = z.object({ id: z.string().min(1) })
@@ -21,6 +22,19 @@ const renameInput = z.object({ id: z.string().min(1), name: z.string() })
 export type WarehouseWithMetrics = ListedWarehouse & {
   metrics: WarehouseMetrics
 }
+
+const preferredInput = z.object({ warehouseId: z.string().min(1).nullable() })
+
+export const setPreferredWarehouseFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      setPreferredWarehouse(
+        actor,
+        parseInput(preferredInput, data).warehouseId,
+      ),
+    ),
+  )
 
 export const listWarehousesFn = createServerFn({ method: 'GET' }).handler(() =>
   runWithActor((actor) => listWarehouses(actor)),

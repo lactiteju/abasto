@@ -9,6 +9,7 @@ import { SupplierSelect } from '#/components/supplier-select'
 import { cn } from '#/lib/utils/cn'
 
 import { ActionButton } from '#/modules/counter/components/action-button'
+import { QuickPriceButton } from '#/modules/counter/components/quick-price-dialog'
 import { CounterDialog } from '#/modules/counter/components/counter-dialog'
 import {
   CellNote,
@@ -59,6 +60,8 @@ type NewOrderDialogProps = {
   onClose: () => void
   /** Called with the new order's id once it is reserved, after closing. */
   onCreated: (orderId: string) => void
+  canEditListPrices?: boolean
+  canEditCustomerPrices?: boolean
 }
 
 export function NewOrderDialog({
@@ -70,6 +73,8 @@ export function NewOrderDialog({
   drawerOpen,
   onClose,
   onCreated,
+  canEditListPrices = false,
+  canEditCustomerPrices = false,
 }: NewOrderDialogProps) {
   const actions = useOrderActions()
   const [customerId, setCustomerId] = useState('')
@@ -364,6 +369,27 @@ export function NewOrderDialog({
                               <span className="text-xs text-[#907e84]">
                                 / {option.presentationName.toLowerCase()}
                               </span>
+                              <QuickPriceButton
+                                warehouseId={warehouseId}
+                                warehouseName={warehouseName}
+                                presentationId={option.presentationId}
+                                label={`${product.productName} · ${option.presentationName}`}
+                                currentCents={
+                                  priced?.unitPriceCents ??
+                                  option.priceCents ??
+                                  0
+                                }
+                                customer={
+                                  customers.find(
+                                    ({ id }) => id === customerId,
+                                  ) ?? null
+                                }
+                                canEditList={canEditListPrices}
+                                canEditCustomer={canEditCustomerPrices}
+                                onSaved={() =>
+                                  setQuoteVersion((current) => current + 1)
+                                }
+                              />
                               <CellNote>
                                 {priced?.unitPriceCents != null
                                   ? quoteRuleLabel(priced.rule)

@@ -171,3 +171,35 @@ export async function resolveCustomerPrice(
   }
   return { unitPriceCents, listPriceCents, rule }
 }
+
+/**
+ * Quick action from a sale: a fixed price for one presentation from quantity 1,
+ * replacing only that tier. The customer's other rules are kept.
+ */
+export async function setCustomerFixedPrice(
+  actor: Actor,
+  input: { customerId: string; presentationId: string; priceCents: number },
+) {
+  authorize(actor, 'customers.manage')
+  if (!inRange(input.priceCents, 1, INT4_MAX)) {
+    throw invalid('Escribe un precio mayor a cero.')
+  }
+  await db
+    .insert(customerCommercialRules)
+    .values({
+      customerId: input.customerId,
+      presentationId: input.presentationId,
+      minQuantity: 1,
+      discountBps: null,
+      priceCents: input.priceCents,
+    })
+    .onConflictDoUpdate({
+      target: [
+        customerCommercialRules.customerId,
+        customerCommercialRules.presentationId,
+        customerCommercialRules.minQuantity,
+      ],
+      set: { discountBps: null, priceCents: input.priceCents },
+    })
+  return { priceCents: input.priceCents }
+}

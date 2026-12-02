@@ -8,6 +8,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
+import { user } from '#/db/auth-schema'
+
 export const warehouses = pgTable(
   'warehouses',
   {
@@ -25,3 +27,15 @@ export const warehouses = pgTable(
       .where(sql`${table.isDefault}`),
   ],
 )
+
+/** Per-user preference: the warehouse a page opens with when none is chosen. */
+export const userWarehousePreferences = pgTable('user_warehouse_preferences', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  defaultWarehouseId: uuid('default_warehouse_id').references(
+    () => warehouses.id,
+    { onDelete: 'set null' },
+  ),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})

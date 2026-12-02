@@ -12,7 +12,10 @@ import {
 import { reopenSale } from '#/modules/orders/services/reopen-sale'
 import { getOrder } from '#/modules/orders/services/order-reads'
 import { createOrder } from '#/modules/orders/services/orders'
-import { setReservationHours } from '#/modules/orders/services/reservation-settings'
+import {
+  getReservationHours,
+  setReservationHours,
+} from '#/modules/orders/services/reservation-settings'
 import {
   addToOrderInput,
   createOrderInput,
@@ -79,6 +82,10 @@ export const reopenSaleFn = createServerFn({ method: 'POST' })
       reopenSale(actor, parseInput(orderIdInput, data).orderId),
     ),
   )
+
+export const getReservationHoursFn = createServerFn({ method: 'GET' }).handler(
+  () => runWithActor((actor) => getReservationHours(actor)),
+)
 
 export const setReservationHoursFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)

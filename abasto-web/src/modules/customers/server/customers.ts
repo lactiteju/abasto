@@ -9,7 +9,11 @@ import {
 } from '#/modules/customers/lib/customer-inputs'
 import { listCustomerOrders } from '#/modules/customers/server/customer-orders'
 import { saveCustomer } from '#/modules/customers/server/save-customer'
-import { listCommercialRules } from '#/modules/customers/services/commercial-rules'
+import { z } from 'zod'
+import {
+  listCommercialRules,
+  setCustomerFixedPrice,
+} from '#/modules/customers/services/commercial-rules'
 import {
   listCustomers,
   setCustomerActive,
@@ -55,6 +59,21 @@ export const customersOverviewFn = createServerFn({ method: 'GET' }).handler(
       }
     }),
 )
+
+const customerPriceInput = z.object({
+  customerId: z.string().min(1),
+  presentationId: z.string().min(1),
+  priceCents: z.number().int(),
+})
+
+/** Quick action from a sale: this customer's fixed price for one presentation. */
+export const setCustomerPriceFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      setCustomerFixedPrice(actor, parseInput(customerPriceInput, data)),
+    ),
+  )
 
 export const saveCustomerFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)

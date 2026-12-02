@@ -1,5 +1,6 @@
-import { Button } from '#/components/ui/button'
-import { PlusIcon } from 'lucide-react'
+import { PlusIcon, StarIcon } from 'lucide-react'
+import { useActionRunner } from '#/hooks/use-action-runner'
+import { setPreferredWarehouseFn } from '#/modules/warehouses/server/warehouses'
 import { useState } from 'react'
 
 import { PageHeading } from '#/components/page-heading'
@@ -9,7 +10,6 @@ import { FieldSelect } from '#/modules/counter/components/form-controls'
 import { NewOrderDialog } from '#/modules/counter/components/new-order-dialog'
 import { OrderList } from '#/modules/counter/components/order-list'
 import { OrderViewDialog } from '#/modules/counter/components/order-view-dialog'
-import { ReservationSetting } from '#/modules/counter/components/reservation-setting'
 import {
   defaultStatusFilter,
   filterOrders,
@@ -34,16 +34,90 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
     ({ id }) => id === overview.selectedId,
   )
 
+  const run = useActionRunner()
+  const isPreferred = selected?.id === overview.preferredId
+  const togglePreferred = () =>
+    selected &&
+    void run(
+      () =>
+        setPreferredWarehouseFn({
+          data: { warehouseId: isPreferred ? null : selected.id },
+        }),
+      {
+        success: isPreferred
+          ? 'Ya no tienes almacén predeterminado.'
+          : `${selected.name} se abrirá por defecto.`,
+      },
+    )
+
+  const warehousePicker =
+    selected &&
+    (hasWarehouseChoice(overview.warehouses) ? (
+      <div className="flex items-center gap-1.5">
+        <label className="flex min-w-[200px] items-center gap-2 text-[13px] font-medium text-[#513f45]">
+          <span className="shrink-0">Almacén</span>
+          <FieldSelect
+            value={selected.id}
+            onChange={(event) => {
+              setFilter(defaultStatusFilter)
+              onSelectWarehouse(event.target.value)
+            }}
+          >
+            {overview.warehouses.map((warehouse) => (
+              <option key={warehouse.id} value={warehouse.id}>
+                {warehouse.name}
+                {warehouse.id === overview.preferredId ? ' ★' : ''}
+              </option>
+            ))}
+          </FieldSelect>
+        </label>
+        <button
+          type="button"
+          disabled={run.pending}
+          aria-pressed={isPreferred}
+          aria-label={
+            isPreferred
+              ? `Quitar ${selected.name} como predeterminado`
+              : `Abrir siempre en ${selected.name}`
+          }
+          title={
+            isPreferred
+              ? 'Almacén predeterminado (clic para quitar)'
+              : 'Fijar como predeterminado'
+          }
+          onClick={togglePreferred}
+          className={cn(
+            'grid size-10 place-items-center rounded-[9px] text-[#9c898f] transition-colors hover:bg-[#f3ede8] hover:text-[#3b2251] disabled:opacity-45',
+            isPreferred && 'text-[#d08a12] hover:text-[#b37306]',
+          )}
+        >
+          <StarIcon
+            size={19}
+            aria-hidden
+            fill={isPreferred ? 'currentColor' : 'none'}
+          />
+        </button>
+      </div>
+    ) : (
+      <p className="text-[13px] font-medium text-[#513f45]">
+        Almacén{' '}
+        <span className="font-[650] text-[#442460]">{selected.name}</span>
+      </p>
+    ))
+
   const heading = (
     <PageHeading
       title="Ventas"
       description="Vende o reserva producto a tus clientes y entrega sus pedidos."
       actions={
         selected && (
-          <ActionButton tone="primary" onClick={() => setComposing(true)}>
-            <PlusIcon size={19} />
-            Nueva venta
-          </ActionButton>
+          <div className="flex flex-wrap items-center gap-3">
+            {warehousePicker}
+            <ActionButton tone="primary" onClick={() => setComposing(true)}>
+              <PlusIcon size={19} />
+              Nueva venta
+            </ActionButton>
+          </div>
         )
       }
     />
@@ -65,67 +139,43 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
   return (
     <>
       {heading}
-      <div className="mb-5 flex flex-wrap items-end gap-4">
-        {hasWarehouseChoice(overview.warehouses) ? (
-          <label className="flex min-w-[220px] flex-col gap-[7px] text-[13px] font-medium text-[#513f45]">
-            Almacén
-            <FieldSelect
-              value={selected.id}
-              onChange={(event) => {
-                setFilter(defaultStatusFilter)
-                onSelectWarehouse(event.target.value)
-              }}
-            >
-              {overview.warehouses.map((warehouse) => (
-                <option key={warehouse.id} value={warehouse.id}>
-                  {warehouse.name}
-                </option>
-              ))}
-            </FieldSelect>
-          </label>
-        ) : (
-          <p className="flex min-w-[220px] flex-col gap-[7px] text-[13px] font-medium text-[#513f45]">
-            Almacén
-            <span className="text-sm font-[650] text-[#442460]">
-              {selected.name}
-            </span>
-          </p>
-        )}
-        <div
-          role="group"
-          aria-label="Filtrar por estado"
-          className="flex flex-wrap gap-2"
-        >
-          {orderStatusFilters.map((status) => (
-            <Button
-              key={status}
-              type="button"
-              variant="outline"
-              aria-pressed={filter === status}
-              onClick={() => setFilter(status)}
-              className={cn(
-                'h-auto rounded-full border-[#e8e1e3] bg-white px-3.5 py-2 text-[13px] font-normal text-[#866a73]',
-                filter === status &&
-                  'border-transparent bg-primary font-[650] text-brand-ink hover:bg-primary',
-              )}
-            >
-              {status} ({counts[status]})
-            </Button>
-          ))}
-        </div>
-      </div>
       <CashPanel
         warehouseId={selected.id}
         warehouseName={selected.name}
         cash={overview.cash}
         canViewHistory={overview.canViewCashHistory}
       />
-      {overview.canSetHours && (
-        <ReservationSetting
-          key={overview.reservationHours}
-          hours={overview.reservationHours}
-        />
-      )}
+      <div
+        role="group"
+        aria-label="Filtrar por estado"
+        className="mb-4 flex flex-wrap gap-1 border-b border-[#ece4df]"
+      >
+        {orderStatusFilters.map((status) => {
+          const active = filter === status
+          return (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFilter(status)}
+              className={cn(
+                '-mb-px inline-flex min-h-[40px] items-center gap-2 border-b-2 border-transparent px-3 text-sm text-[#7d656d] transition-colors hover:text-[#3b2251] focus-visible:outline-2 focus-visible:outline-primary',
+                active && 'border-primary font-[650] text-[#3b2251]',
+              )}
+            >
+              {status}
+              <span
+                className={cn(
+                  'min-w-[22px] rounded-full bg-[#f3ede8] px-1.5 py-0.5 text-center text-xs tabular-nums',
+                  active && 'bg-primary text-brand-ink',
+                )}
+              >
+                {counts[status]}
+              </span>
+            </button>
+          )
+        })}
+      </div>
       <OrderList
         orders={orders}
         now={overview.now}
@@ -144,6 +194,8 @@ export function CounterPage({ overview, onSelectWarehouse }: CounterPageProps) {
           drawerOpen={overview.cash !== null}
           onClose={() => setComposing(false)}
           onCreated={setOpenId}
+          canEditListPrices={overview.canEditListPrices}
+          canEditCustomerPrices={overview.canEditCustomerPrices}
         />
       )}
       {openId && (
