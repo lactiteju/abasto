@@ -65,7 +65,12 @@ export function CashPanel({
   return (
     <section
       aria-label="Caja"
-      className="mb-5 rounded-xl border border-[#f0eae3] bg-white p-4 md:p-5"
+      className={cn(
+        'mb-5 rounded-xl border p-4 md:p-5',
+        cash
+          ? 'border-[#f0eae3] bg-white'
+          : 'border-[#f1d9a8] bg-[#fdf5e4]',
+      )}
     >
       {summary && (
         <div className="flex items-center justify-between gap-3 md:hidden">
@@ -84,10 +89,17 @@ export function CashPanel({
       <div className={cn(summary && !expanded && 'max-md:hidden')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[17px] font-[650]">
+            <h2 className="flex items-center gap-2 text-[17px] font-[650]">
+              <span
+                aria-hidden
+                className={cn(
+                  'size-2.5 rounded-full',
+                  cash ? 'bg-[#2f9e5b]' : 'bg-[#d08a12]',
+                )}
+              />
               Caja · {cash ? 'abierta' : 'cerrada'}
             </h2>
-            <p className="mt-1 text-xs text-[#9c898f]">
+            <p className="mt-1 text-[13px] text-[#7d656d]">
               {cash
                 ? 'Todo el efectivo de los pedidos entra a esta caja.'
                 : 'Ábrela para poder cobrar pedidos.'}

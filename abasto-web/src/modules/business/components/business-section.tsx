@@ -29,7 +29,7 @@ export function BusinessSection() {
   }
 
   return (
-    <section aria-labelledby="business-heading" className="mb-8">
+    <section aria-labelledby="business-heading" >
       <h2 id="business-heading" className="mb-3 text-xl font-[650]">
         Negocio
       </h2>
@@ -37,7 +37,7 @@ export function BusinessSection() {
         // Remount when the saved value changes so the fields show it.
         key={`${business.name}|${business.location}`}
         onSubmit={(event) => void submit(event)}
-        className="grid max-w-[640px] gap-4 rounded-xl border border-[#f0eae3] bg-white p-5"
+        className="grid gap-4 rounded-xl border border-[#f0eae3] bg-white p-5"
       >
         <p className="text-sm text-[#947f86]">
           Aparece en el menú, las notas, los reportes y la tienda.

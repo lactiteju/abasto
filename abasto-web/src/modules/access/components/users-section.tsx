@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
@@ -24,10 +25,11 @@ import type { Warehouse } from '#/modules/warehouses/services/warehouses'
 type UsersSectionProps = {
   users: Array<ManagedUser>
   warehouses: Array<Warehouse>
+  action?: ReactNode
 }
 
 const head =
-  'h-auto bg-[#fcfaf8] px-[11px] py-[13px] text-[11px] font-semibold tracking-[0.35px] text-[#947f86] md:px-3.5 md:py-[15px]'
+  'h-auto bg-[#fcfaf8] px-[11px] py-[13px] text-xs font-semibold tracking-[0.35px] text-[#7d656d] md:px-3.5 md:py-[15px]'
 const cell = 'border-t border-row-border px-[11px] py-[13px] md:px-3.5 md:py-4'
 
 const rowButton =
@@ -40,7 +42,11 @@ type UserDialog =
   | { kind: 'delete'; user: ManagedUser }
   | { kind: 'issued'; name: string; username: string; password: string }
 
-export function UsersSection({ users, warehouses }: UsersSectionProps) {
+export function UsersSection({
+  users,
+  warehouses,
+  action,
+}: UsersSectionProps) {
   const { unassign, updateUser, resetPassword, setDisabled, remove, pending } =
     useUserActions()
   const [dialog, setDialog] = useState<UserDialog | null>(null)
@@ -89,9 +95,12 @@ export function UsersSection({ users, warehouses }: UsersSectionProps) {
 
   return (
     <section aria-labelledby="users-heading">
-      <h2 id="users-heading" className="mb-3 text-xl font-[650]">
-        Usuarios
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="users-heading" className="text-xl font-[650]">
+          Usuarios
+        </h2>
+        {action}
+      </div>
       <div className="w-full overflow-x-auto rounded-xl border border-[#f0eae3] bg-white">
         <Table className="text-[13px]">
           <TableHeader>
@@ -201,7 +210,7 @@ export function UsersSection({ users, warehouses }: UsersSectionProps) {
                       <Button
                         type="button"
                         variant="ghost"
-                        className={`${rowButton} text-[#a1372e]`}
+                        className={`${rowButton} border-transparent text-[#a1372e] hover:bg-[#f3e3e0]`}
                         onClick={() =>
                           setDialog({ kind: 'delete', user: member })
                         }

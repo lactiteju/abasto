@@ -5,6 +5,7 @@ import {
   Td,
   Th,
 } from '#/modules/counter/components/data-table'
+import { InboxIcon } from 'lucide-react'
 import { EmptyState } from '#/modules/counter/components/empty-state'
 import { OrderRowActions } from '#/modules/counter/components/order-row-actions'
 import { StatusBadge } from '#/modules/counter/components/status-badge'
@@ -31,7 +32,12 @@ export function OrderList({
   onOpen,
 }: OrderListProps) {
   if (orders.length === 0) {
-    return <EmptyState>No hay pedidos con este filtro.</EmptyState>
+    return (
+      <EmptyState icon={<InboxIcon size={28} aria-hidden />}>
+        No hay pedidos aquí. Las ventas y reservas nuevas aparecen en esta
+        lista.
+      </EmptyState>
+    )
   }
   return (
     <>

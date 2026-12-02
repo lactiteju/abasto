@@ -22,7 +22,7 @@ export function ReservationSetting({ hours }: { hours: number }) {
   }
 
   return (
-    <div className="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-[#f0eae3] bg-white p-4">
+    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#f0eae3] bg-white p-5">
       <label className="flex flex-col gap-[7px] text-[13px] font-medium text-[#513f45]">
         Duración de la reserva (horas)
         <FieldInput
@@ -38,9 +38,8 @@ export function ReservationSetting({ hours }: { hours: number }) {
       <ActionButton disabled={actions.pending} onClick={save}>
         Guardar
       </ActionButton>
-      <p className="basis-full text-xs text-[#9c898f]">
-        Un pedido sin recoger libera su producto al vencer la reserva. Solo el
-        dueño puede cambiarla.
+      <p className="basis-full text-[13px] text-[#7d656d]">
+        Un pedido sin recoger libera su producto al vencer la reserva.
       </p>
     </div>
   )
