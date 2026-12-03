@@ -4,6 +4,7 @@ import {
   expiryLabel,
   hasCustomerRule,
   orderCode,
+  orderDateLabel,
   quoteRuleLabel,
 } from '#/modules/counter/lib/order-format'
 
@@ -60,5 +61,24 @@ describe('hasCustomerRule', () => {
 
   test('true as soon as one line has a customer rule', () => {
     expect(hasCustomerRule([{ rule: null }, { rule }])).toBe(true)
+  })
+})
+
+describe('orderDateLabel', () => {
+  const now = new Date('2026-12-03T20:00:00Z') // 14:00 in Mexico City
+
+  test('today and yesterday are relative', () => {
+    expect(orderDateLabel(new Date('2026-12-03T20:48:00Z'), now)).toMatch(
+      /^Hoy 2:48 p\.\s?m\.$/,
+    )
+    expect(orderDateLabel(new Date('2026-12-02T15:05:00Z'), now)).toMatch(
+      /^Ayer 9:05 a\.\s?m\.$/,
+    )
+  })
+
+  test('older orders show the full date', () => {
+    expect(orderDateLabel(new Date('2026-11-20T20:48:00Z'), now)).toMatch(
+      /^20 nov 2026 2:48 p\.\s?m\.$/,
+    )
   })
 })

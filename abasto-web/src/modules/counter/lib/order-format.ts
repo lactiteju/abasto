@@ -1,3 +1,4 @@
+import { businessDate } from '#/lib/utils/format'
 import { formatBps, formatCents } from '#/modules/pricing/lib/money'
 
 type Rule = {
@@ -35,4 +36,27 @@ export function expiryLabel(expiresAt: Date, now: Date): string {
   const rest = minutes % 60
   if (!hours) return `Vence en ${rest} min`
   return rest ? `Vence en ${hours} h ${rest} min` : `Vence en ${hours} h`
+}
+
+const timeFormat = new Intl.DateTimeFormat('es-MX', {
+  timeZone: 'America/Mexico_City',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
+const dayFormat = new Intl.DateTimeFormat('es-MX', {
+  timeZone: 'America/Mexico_City',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+})
+
+/** "Hoy 2:48 p. m.", "Ayer 9:05 a. m." or "02 dic 2026 2:48 p. m." (Mexico City). */
+export function orderDateLabel(createdAt: Date, now: Date): string {
+  const day = businessDate(createdAt)
+  const time = timeFormat.format(createdAt).replace(/\s/g, ' ')
+  if (day === businessDate(now)) return `Hoy ${time}`
+  const yesterday = businessDate(new Date(now.getTime() - 86_400_000))
+  if (day === yesterday) return `Ayer ${time}`
+  return `${dayFormat.format(createdAt).replace(/\./g, '')} ${time}`
 }
