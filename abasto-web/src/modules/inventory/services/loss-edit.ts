@@ -1,9 +1,13 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray, or, sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
-import { lossCategories, stockMovements } from '#/modules/inventory/db/schema'
+import {
+  lossCategories,
+  lots,
+  stockMovements,
+} from '#/modules/inventory/db/schema'
 import type { LossCategory } from '#/modules/inventory/db/schema'
 import {
   editedLossReference,
@@ -139,5 +143,51 @@ export async function voidLoss(
     const loss = await openLoss(tx, actor, input.movementId)
     await giveBack(tx, actor, loss, 'Merma anulada')
     return { pieces: -loss.movement.quantity }
+  })
+}
+
+/**
+ * Owner «Eliminar merma»: erases the merma for good. Every ledger row of its
+ * chain (first registration, corrections and give-backs) is deleted and the
+ * net pieces return to the lot, as if it had never been registered.
+ */
+export async function deleteLoss(
+  actor: Actor,
+  input: { movementId: string },
+): Promise<{ pieces: number }> {
+  return db.transaction(async (tx) => {
+    const loss = await openLoss(tx, actor, input.movementId)
+    const rootId = lossRootId(loss.movement)
+    const chain = await tx
+      .select({ id: stockMovements.id, quantity: stockMovements.quantity })
+      .from(stockMovements)
+      .where(
+        and(
+          eq(stockMovements.type, 'loss'),
+          eq(stockMovements.lotId, loss.lot.id),
+          or(
+            eq(stockMovements.id, rootId),
+            eq(stockMovements.reference, editedLossReference(rootId)),
+          ),
+        ),
+      )
+    const ids = chain.map((row) => row.id)
+    const voids = await tx
+      .select({ id: stockMovements.id, quantity: stockMovements.quantity })
+      .from(stockMovements)
+      .where(inArray(stockMovements.reference, ids.map(voidedLossReference)))
+    const rows = [...chain, ...voids]
+    const net = rows.reduce((sum, row) => sum + row.quantity, 0)
+    await tx.delete(stockMovements).where(
+      inArray(
+        stockMovements.id,
+        rows.map((row) => row.id),
+      ),
+    )
+    await tx
+      .update(lots)
+      .set({ onHand: sql`${lots.onHand} - ${net}` })
+      .where(eq(lots.id, loss.lot.id))
+    return { pieces: -net }
   })
 }

@@ -239,1749 +239,249 @@
   "name": "Nutriyoghurt Bebible Piña-Coco 450ml",
   "pieceCents": 2075
  },
- "CD20": {
+ "CR93": {
   "brand": "ALPURA",
-  "name": "CREMA PASTEURIZADA DESLACTOSADA 900 ML",
-  "pieceCents": 7139
- },
- "CD21": {
-  "brand": "ALPURA",
-  "name": "CREMA PASTEURIZADA DESLACTOSADA 900 ML CEDIS",
-  "pieceCents": 7139
- },
- "CD22": {
-  "brand": "ALPURA",
-  "name": "CREMA PASTEURIZADA DESLACTOSADA 900ML ENFARDADO CHEP",
-  "pieceCents": 7139
- },
- "CD10": {
-  "brand": "ALPURA",
-  "name": "CREMA PASTEURIZADA DESLACTOSADA 426 ML",
-  "pieceCents": 3791
- },
- "CD11": {
-  "brand": "ALPURA",
-  "name": "CREMA PASTEURIZADA DESLACTOSADA 426 ML CEDIS",
-  "pieceCents": 3791
- },
- "CB10": {
-  "brand": "ALPURA",
-  "name": "CREMA REDUCIDA PASTEURIZADA ACIDIFICADA 426 ML",
-  "pieceCents": 3747
- },
- "CB11": {
-  "brand": "ALPURA",
-  "name": "CREMA REDUCIDA PASTEURIZADA ACIDIFICADA 426 ML CEDIS",
-  "pieceCents": 3747
- },
- "CR21": {
-  "brand": "ALPURA",
-  "name": "CREMA REDUCIDA PASTEURIZADA ACIDIFICADA 900ML",
-  "pieceCents": 6919
- },
- "CR76": {
-  "brand": "ALPURA",
-  "name": "CREMA REDUCIDA PASTEURIZADA ACIDIFICADA 900ML CEDIS",
-  "pieceCents": 6919
+  "name": "CREMA ENT PAST ACIDA /24 PZAS 190ML",
+  "pieceCents": 2012,
+  "boxCents": 48300,
+  "perBox": 24
  },
  "CA10": {
   "brand": "ALPURA",
   "name": "CREMA ENTERA PASTEURIZADA ACIDIFICADA 426 ML",
-  "pieceCents": 3501
- },
- "CA11": {
-  "brand": "ALPURA",
-  "name": "CREMA ENTERA PASTEURIZADA ACIDIFICADA 426 ML CH",
-  "pieceCents": 3501
+  "pieceCents": 3629,
+  "boxCents": 87090,
+  "perBox": 24
  },
  "CR18": {
   "brand": "ALPURA",
   "name": "CREMA ENTERA PASTEURIZADA ACIDIFICADA 900ML",
-  "pieceCents": 6616
- },
- "CR87": {
-  "brand": "ALPURA",
-  "name": "CREMA ENTERA PASTEURIZADA ACIDIFICADA 900ML CEDIS",
-  "pieceCents": 6616
- },
- "CR41": {
-  "brand": "ALPURA",
-  "name": "CREMA ENTERA PASTEURIZADA ACIDIFICADA 900ML ENFARDADO CHEP",
-  "pieceCents": 6616
- },
- "CR19": {
-  "brand": "ALPURA",
-  "name": "CREMA ENTERA PASTEURIZADA ACIDIFICADA 4L",
-  "pieceCents": 5236
+  "pieceCents": 7167,
+  "boxCents": 86000,
+  "perBox": 12
  },
  "CR39": {
   "brand": "ALPURA",
   "name": "CREMA ENTERA PASTEURIZADA ACIDIFICADA 1 PIEZA 4L",
-  "pieceCents": 20944
- },
- "CS10": {
-  "brand": "ALPURA",
-  "name": "CREMA ACIDIFICADA SELECTA 426 ML",
-  "pieceCents": 3884
- },
- "CS11": {
-  "brand": "ALPURA",
-  "name": "CREMA ACIDIFICADA SELECTA 426 ML CEDIS",
-  "pieceCents": 3884
- },
- "CR27": {
-  "brand": "ALPURA",
-  "name": "CREMA SELECTA ACIDIFICADA 900ML",
-  "pieceCents": 7278
- },
- "CR81": {
-  "brand": "ALPURA",
-  "name": "CREMA SELECTA ACIDIFICADA 900ML CEDIS",
-  "pieceCents": 7278
- },
- "CR93": {
-  "brand": "ALPURA",
-  "name": "CREMA ENT PAST ACIDA /24 PZAS 190ML",
-  "pieceCents": 1681
- },
- "CR94": {
-  "brand": "ALPURA",
-  "name": "CREMA ENT PAST ACIDA /24 PZAS 190ML CEDIS",
-  "pieceCents": 1681
- },
- "CB01": {
-  "brand": "ALPURA",
-  "name": "CREMA REDUCIDA PAST ACIDA /12 PZAS 190ML",
-  "pieceCents": 1681
- },
- "CB02": {
-  "brand": "ALPURA",
-  "name": "CREMA REDUCIDA PAST ACIDA /24 PZAS 190ML",
-  "pieceCents": 1681
- },
- "CD03": {
-  "brand": "ALPURA",
-  "name": "CREMA PAST DESL /12 PZAS 190ML",
-  "pieceCents": 1681
- },
- "CD04": {
-  "brand": "ALPURA",
-  "name": "CREMA PAST DESL /24 PZAS 190ML",
-  "pieceCents": 1681
- },
- "CR30": {
-  "brand": "ALPURA",
-  "name": "CREMA PREMIUM PASTEURIZADA BATIR TTOP CB 1L",
-  "pieceCents": 7292
- },
- "LED4": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA UHT DESLACTOSADA ECOLEAN 125ML CHEP",
-  "pieceCents": 1056
- },
- "LED6": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA DESLACTOSADA CON SELLO ECOLEAN 125ML",
-  "pieceCents": 1056
- },
- "LED2": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA EVAPORADA UHT DESLACTOSADA COMPACT 356ML CHEP",
-  "pieceCents": 2059
- },
- "LED5": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA DESLACTOSADA CON SELLO COMBIBLOC 356ML",
-  "pieceCents": 2059
- },
- "LED7": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA DESLACTOSADA COMBIBLOC 340ML",
-  "pieceCents": 2059
- },
- "LER5": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA UHT REGULAR ECOLEAN 125ML CHEP",
-  "pieceCents": 962
- },
- "LER8": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA REGULAR CON SELLO ECOLEAN 125ML",
-  "pieceCents": 962
- },
- "LER3": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA REGULAR COMPACT 356ML CHEP",
-  "pieceCents": 1957
- },
- "LER7": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPORADA REGULAR CON SELLO COMBIBLOC 356ML",
-  "pieceCents": 1957
- },
- "LER9": {
-  "brand": "ALPURA",
-  "name": "LECHE EVAPAPORADA REGULAR COMBIBLOC 340ML CHEP",
-  "pieceCents": 1957
- },
- "MA09": {
-  "brand": "ALPURA",
-  "name": "MANTEQUILLA ENTERA SIN SAL PASTEURIZADA ALPURA /24 PZAS 90 G",
-  "pieceCents": 1816
- },
- "MA11": {
-  "brand": "ALPURA",
-  "name": "MANTEQUILLA ENTERA SIN SAL PASTEURIZADA ALPURA 220 G",
-  "pieceCents": 3981
- },
- "MA12": {
-  "brand": "ALPURA",
-  "name": "MANTEQUILLA ENTERA SIN SAL PASTEURIZADA ALPURA /4 PZAS 90 G",
-  "pieceCents": 7200
- },
- "MA03": {
-  "brand": "ALPURA",
-  "name": "MANTEQUILLA ENTERA SIN SAL PASTEURIZADA 5KG",
-  "pieceCents": 17262
- },
- "CR34": {
-  "brand": "ALPURA",
-  "name": "MEDIA CREMA UHT ECOLEAN 125ML CHEP",
-  "pieceCents": 764
- },
- "CR37": {
-  "brand": "ALPURA",
-  "name": "MEDIA CREMA UHT ECOLEAN 200ML CHEP",
-  "pieceCents": 1083
- },
- "CR35": {
-  "brand": "ALPURA",
-  "name": "MEDIA CREMA UHT BASE 250ML CHEP",
-  "pieceCents": 1311
- },
- "MCP5": {
-  "brand": "ALPURA",
-  "name": "MEDIA CREMA UHT BASE PAQ C/3 250ML",
-  "pieceCents": 3816
- },
- "CR29": {
-  "brand": "ALPURA",
-  "name": "MEDIA CREMA UHT DESLACTOSADA 250ML",
-  "pieceCents": 1448
- },
- "CR01": {
-  "brand": "ALPURA",
-  "name": "MED CREMA REG UHT 450ML",
-  "pieceCents": 2480
- },
- "QU43": {
-  "brand": "ALPURA",
-  "name": "QUESO OAXACA PASTEURIZADO 360G",
-  "pieceCents": 7213
- },
- "QU38": {
-  "brand": "ALPURA",
-  "name": "QUESO AMERICANO 144G",
-  "pieceCents": 2587
- },
- "QU39": {
-  "brand": "ALPURA",
-  "name": "QUESO AMERICANO 288G",
-  "pieceCents": 4861
- },
- "FT02": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PASTEURIZADO TTOP NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT09": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PASTEURIZADO NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT01": {
-  "brand": "ALPURA",
-  "name": "FRUTAL DURAZNO PASTEURIZADO TTOP NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT10": {
-  "brand": "ALPURA",
-  "name": "FRUTAL DURAZNO PASTEURIZADO NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT04": {
-  "brand": "ALPURA",
-  "name": "FRUTAL PIÑA COCO PASTEURIZADO TTOP NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT13": {
-  "brand": "ALPURA",
-  "name": "FRUTAL PIÑA COCO PASTEURIZADO NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT06": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRUTOS DEL BOSQUE PASTEURIZADO TTOP NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT12": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRUTOS DEL BOSQUE PASTEURIZADO NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT08": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PLATANO PASTEURIZADO TTOP NALLO 250ML",
-  "pieceCents": 1074
- },
- "FT11": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PLATANO PASTEURIZADO NALLO 250ML",
-  "pieceCents": 1074
- },
- "LC82": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PASTEURIZADO TTOP 900ML",
-  "pieceCents": 2901
- },
- "LC87": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PASTEURIZADO TTOP 900ML CEDIS",
-  "pieceCents": 2901
- },
- "LC83": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PLATANO PASTEURIZADO TTOP 900ML",
-  "pieceCents": 2901
- },
- "LC88": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PLATANO PASTEURIZADO TTOP 900ML CEDIS",
-  "pieceCents": 2901
- },
- "LC19": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRESA PLATANO PASTEURIZADO TETRA TOP 900ML",
-  "pieceCents": 2901
- },
- "LC84": {
-  "brand": "ALPURA",
-  "name": "FRUTAL DURAZNO PASTEURIZADO TTOP 900ML",
-  "pieceCents": 2901
- },
- "LC89": {
-  "brand": "ALPURA",
-  "name": "FRUTAL DURAZNO PASTEURIZADO TTOP 900ML CEDIS",
-  "pieceCents": 2901
- },
- "LC85": {
-  "brand": "ALPURA",
-  "name": "FRUTAL MANGO PASTEURIZADO TTOP 900ML",
-  "pieceCents": 2901
- },
- "LC90": {
-  "brand": "ALPURA",
-  "name": "FRUTAL MANGO PASTEURIZADO TTOP 900ML CEDIS",
-  "pieceCents": 2901
- },
- "LC86": {
-  "brand": "ALPURA",
-  "name": "FRUTAL PIÑA COCO PASTEURIZADO TTOP 900ML",
-  "pieceCents": 2901
- },
- "LC91": {
-  "brand": "ALPURA",
-  "name": "FRUTAL PIÑA COCO PASTEURIZADO TTOP 900ML CEDIS",
-  "pieceCents": 2901
- },
- "LC92": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRUTOS DEL BOSQUE PASTEURIZADO TTOP 900ML CEDIS",
-  "pieceCents": 2901
- },
- "LC29": {
-  "brand": "ALPURA",
-  "name": "FRUTAL FRUTOS DEL BOSQUE PASTEURIZADO TETRA TOP 900ML",
-  "pieceCents": 2901
- },
- "LC27": {
-  "brand": "ALPURA",
-  "name": "FRUTAL GUANABANA PASTEURIZADO TTOP 900ML",
-  "pieceCents": 2901
- },
- "FF02": {
-  "brand": "ALPURA",
-  "name": "FRUTAL CEREZA, FRESA, ARANDANO Y QUINOA PASTEURIZADO 900ML CHEP",
-  "pieceCents": 2958
- },
- "YG25": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 614
- },
- "YO59": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 630
- },
- "YG27": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 614
- },
- "YO81": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 610
- },
- "YG28": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 614
- },
- "YO82": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 610
- },
- "YG26": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 614
- },
- "YG24": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 614
- },
- "YO58": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 630
- },
- "YG30": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YG48": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO09": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YO24": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YB55": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YB56": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 125G ENFARDADO CHEP",
-  "pieceCents": 622
- },
- "YG31": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YG41": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO16": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YO29": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YB57": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YB58": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 125G ENFARDADO CHEP",
-  "pieceCents": 622
- },
- "YG33": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YG43": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO18": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YO36": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YB61": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YB62": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 125G ENFARDADO CHEP",
-  "pieceCents": 622
- },
- "YG32": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YG42": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO17": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YO32": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YB59": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YB60": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 125G ENFARDADO CHEP",
-  "pieceCents": 622
- },
- "YG34": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YG44": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO19": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YO37": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YB63": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YB64": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO ZARZAMORA PASTEURIZADO 125G ENFARDADO CHEP",
-  "pieceCents": 622
- },
- "YG38": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO GUAYABA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YG47": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO GUAYABA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO23": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO GUAYABA PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YO38": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO GUAYABA PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO93": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO BONUS 140G",
-  "pieceCents": 622
- },
- "YO94": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO BONUS 140G",
-  "pieceCents": 622
- },
- "YO95": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO BONUS 140G",
-  "pieceCents": 622
- },
- "YO96": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO BONUS 140G",
-  "pieceCents": 622
- },
- "YG23": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 4KG CHEP",
-  "pieceCents": 3648
- },
- "YG92": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO PASTEURIZADO FRESA CUBETA 4KG",
-  "pieceCents": 3648
- },
- "YG93": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO PASTEURIZADO FRESA CUBETA 4KG CHEP",
-  "pieceCents": 3648
- },
- "YG94": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 1 PIEZA 4KG",
-  "pieceCents": 14592
- },
- "YG95": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 1 PIEZA 4KG CHEP",
-  "pieceCents": 14592
- },
- "YG96": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 1 PIEZA 4KG",
-  "pieceCents": 14592
- },
- "YG74": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG81": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YG87": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG19": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YG75": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG82": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YG20": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG88": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YG76": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG83": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YG78": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG79": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YG77": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG84": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YG59": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 900G",
-  "pieceCents": 3767
- },
- "YG69": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3767
- },
- "YP07": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MULTISABOR PASTEURIZADO PAQ C/12 120G",
-  "pieceCents": 7036
- },
- "YGP9": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO MULTISABOR CON GUAYABA PASTEURIZADO PAQ C/12 125G CHEP",
-  "pieceCents": 7279
- },
- "YN02": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL ENDULZADO PASTEURIZADO ENFARDADO 125G CHEP",
-  "pieceCents": 646
- },
- "YG37": {
-  "brand": "ALPURA",
-  "name": "YOGHURT NATURAL PASTEURIZADO 125G",
-  "pieceCents": 622
- },
- "YG40": {
-  "brand": "ALPURA",
-  "name": "YOGHURT NATURAL PASTEURIZADO 125G CEDIS",
-  "pieceCents": 622
- },
- "YO33": {
-  "brand": "ALPURA",
-  "name": "YOGHURT NATURAL PASTEURIZADO 900G",
-  "pieceCents": 3727
- },
- "YO34": {
-  "brand": "ALPURA",
-  "name": "YOGHURT NATURAL PASTEURIZADO 900G CEDIS",
-  "pieceCents": 3727
- },
- "YG29": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL PASTEURIZADO ENFARDADO 120G CEDIS",
-  "pieceCents": 614
- },
- "YC23": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL CON CEREALES PASTEURIZADO 125G",
-  "pieceCents": 683
- },
- "YC25": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL CON CEREALES PASTEURIZADO ENFARDADO 125G CEDIS",
-  "pieceCents": 683
- },
- "YC24": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA CON CEREALES PASTEURIZADO 125G",
-  "pieceCents": 683
- },
- "YC26": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA CON CEREALES PASTEURIZADO ENFARDADO 125G CEDIS",
-  "pieceCents": 683
- },
- "YC15": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL CON CEREALES PASTEURIZADO 900G",
-  "pieceCents": 3951
- },
- "YC17": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL CON CEREALES PASTEURIZADO /6 PZAS 900G CEDIS",
-  "pieceCents": 3951
- },
- "YC16": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA CON CEREALES PASTEURIZADO 900G",
-  "pieceCents": 3951
- },
- "YC18": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA CON CEREALES PASTEURIZADO /6 PZAS 900G CEDIS",
-  "pieceCents": 3951
- },
- "YD14": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL PASTEURIZADO SIN GRASA DESLACTOSADO 125G",
-  "pieceCents": 718
- },
- "YD15": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL PASTEURIZADO SIN GRASA DESLACTOSADO 125G CEDIS",
-  "pieceCents": 718
- },
- "YD16": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL PASTEURIZADO SIN GRASA DESLACTOSADO 900G",
-  "pieceCents": 4108
- },
- "YD17": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO NATURAL PASTEURIZADO SIN GRASA DESLACTOSADO 900G CEDIS",
-  "pieceCents": 4108
- },
- "YN50": {
-  "brand": "ALPURA",
-  "name": "YOGHURT GRIEGO NATURAL ENDULZADO PASTEURIZADO 750G",
-  "pieceCents": 6080
- },
- "YN51": {
-  "brand": "ALPURA",
-  "name": "YOGHURT GRIEGO NATURAL ENDULZADO PASTEURIZADO 125G",
-  "pieceCents": 1216
- },
- "YN52": {
-  "brand": "ALPURA",
-  "name": "YOGHURT GRIEGO NATURAL SIN AZUCAR PASTEURIZADO 750G",
-  "pieceCents": 6460
- },
- "YN53": {
-  "brand": "ALPURA",
-  "name": "YOGHURT GRIEGO NATURAL SIN AZUCAR PASTEURIZADO 125G",
-  "pieceCents": 1254
- },
- "YC30": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON AROS SABORIZADOS 125G",
-  "pieceCents": 1063
- },
- "YC31": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON ARROZ INFLADO DE CHOCOLATE 125G",
-  "pieceCents": 1063
- },
- "YC32": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON HOJUELAS AZUCARADAS 125G",
-  "pieceCents": 1063
- },
- "YC33": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON AROS SABORIZADOS SIN DOMO 125G",
-  "pieceCents": 1063
- },
- "YC34": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON ARROZ INFLADO DE CHOCOLATE SIN DOMO 125G",
-  "pieceCents": 1063
- },
- "YC35": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON HOJUELAS AZUCARADAS SIN DOMO 125G",
-  "pieceCents": 1063
- },
- "YC36": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON AROS SABORIZADOS 125G",
-  "pieceCents": 1063
- },
- "YC37": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON AROS SABORIZADOS SIN DOMO 125G",
-  "pieceCents": 1063
- },
- "YC38": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON ARROZ INFLADO DE CHOCOLATE 125G",
-  "pieceCents": 1063
- },
- "YC39": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON ARROZ INFLADO DE CHOCOLATE SIN DOMO 125G",
-  "pieceCents": 1063
- },
- "YC40": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON HOJUELAS AZUCARADAS 125G",
-  "pieceCents": 1063
- },
- "YC41": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON HOJUELAS AZUCARADAS SIN DOMO 125G ",
-  "pieceCents": 1063
- },
- "YO87": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO FRESA PASTEURIZADO TOYS CON JUGUETE 125G",
-  "pieceCents": 1867
- },
- "YO88": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BATIDO PIÑA PASTEURIZADO TOYS CON JUGUETE 125G",
-  "pieceCents": 1867
- },
- "YF67": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA 220G",
-  "pieceCents": 1066
- },
- "YF74": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA /12 PZAS 220G CEDIS",
-  "pieceCents": 1066
- },
- "BP06": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA PASTEURIZADO 220G",
-  "pieceCents": 1066
- },
- "BP16": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA PASTEURIZADO 220G CEDIS",
-  "pieceCents": 1066
- },
- "YF62": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA COCO 220G",
-  "pieceCents": 1066
- },
- "YF69": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA COCO /12 PZAS 220G CEDIS",
-  "pieceCents": 1066
- },
- "BP05": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA COCO PASTEURIZADO 220G",
-  "pieceCents": 1066
- },
- "BP15": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA COCO PASTEURIZADO 220G CEDIS",
-  "pieceCents": 1066
- },
- "YF66": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE PIÑA COCO 220G",
-  "pieceCents": 1066
- },
- "YF73": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE PIÑA COCO /12 PZAS 220G CEDIS",
-  "pieceCents": 1066
- },
- "BP07": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE PIÑA COCO PASTEURIZADO 220G",
-  "pieceCents": 1066
- },
- "BP17": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE PIÑA COCO PASTEURIZADO 220G CEDIS",
-  "pieceCents": 1066
- },
- "YF65": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA 220G",
-  "pieceCents": 1066
- },
- "YF72": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA /12 PZAS 220G CEDIS",
-  "pieceCents": 1066
- },
- "BP04": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA PASTEURIZADO 220G",
-  "pieceCents": 1066
- },
- "BP14": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA PASTEURIZADO 220G CEDIS",
-  "pieceCents": 1066
- },
- "YF63": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE DURAZNO 220G",
-  "pieceCents": 1066
- },
- "YF70": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE DURAZNO /12 PZAS 220G CEDIS",
-  "pieceCents": 1066
- },
- "BP02": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE DURAZNO PASTEURIZADO 220G",
-  "pieceCents": 1066
- },
- "BP12": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE DURAZNO PASTEURIZADO 220G CEDIS",
-  "pieceCents": 1066
- },
- "YF61": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA 220G",
-  "pieceCents": 1066
- },
- "YF68": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA /12 PZAS 220G CEDIS",
-  "pieceCents": 1066
- },
- "BP01": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA PASTEURIZADO 220G",
-  "pieceCents": 1066
- },
- "BP11": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA PASTEURIZADO 220G CEDIS",
-  "pieceCents": 1066
- },
- "YF64": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANGO 220G",
-  "pieceCents": 1066
- },
- "YF71": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANGO /12 PZAS 220G CEDIS",
-  "pieceCents": 1066
- },
- "BP03": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANGO PASTEURIZADO 220G",
-  "pieceCents": 1066
- },
- "BP13": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANGO PASTEURIZADO 220G CEDIS",
-  "pieceCents": 1066
- },
- "YBP5": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA PAQ C/6 220G",
-  "pieceCents": 6397
- },
- "BP24": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA PASTEURIZADO PAQ C/6 220G",
-  "pieceCents": 6397
- },
- "YBP4": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA PAQ C/6 220G",
-  "pieceCents": 6397
- },
- "BP23": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA PASTEURIZADO PAQ C/6 220G",
-  "pieceCents": 6397
- },
- "YBP2": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MULTISABOR PAQ C/10 220G CEDIS",
-  "pieceCents": 8440
- },
- "YBP7": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MULTISABOR PAQ C/10 220G CEDIS",
-  "pieceCents": 8440
- },
- "YO89": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA BONUS 245G",
-  "pieceCents": 1066
- },
- "YO97": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE DURAZNO BONUS 245G",
-  "pieceCents": 1066
- },
- "YO98": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA BONUS 245G",
-  "pieceCents": 1066
- },
- "YO99": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE PIÑA COCO BONUS 245G",
-  "pieceCents": 1066
- },
- "YF77": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA DESLACTOSADO /12 PZAS 220G CEDIS",
-  "pieceCents": 1259
- },
- "YF75": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA DESLACTOSADO 220G",
-  "pieceCents": 1259
- },
- "BP08": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA DESLACTOSADO 220G",
-  "pieceCents": 1259
- },
- "BP18": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA DESLACTOSADO 220G CEDIS",
-  "pieceCents": 1259
- },
- "YF76": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA DESLACTOSADO 220G",
-  "pieceCents": 1259
- },
- "YF78": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA DESLACTOSADO /12 PZAS 220G CEDIS",
-  "pieceCents": 1259
- },
- "BP10": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA DESLACTOSADO 220G",
-  "pieceCents": 1259
- },
- "BP20": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE MANZANA DESLACTOSADO 220G CEDIS",
-  "pieceCents": 1259
- },
- "YF79": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA DESLACTOSADO 220G CHEP",
-  "pieceCents": 1259
- },
- "BP09": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA MORA DESLACTOSADO 220G CHEP",
-  "pieceCents": 1259
- },
- "YBP6": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA DESLACTOSADO PAQ C/6 220G",
-  "pieceCents": 7551
- },
- "BP25": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA DESLACTOSADO PAQ C/6 220G",
-  "pieceCents": 7551
- },
- "VY34": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE DETOX PASTEURIZADO 220G",
-  "pieceCents": 1288
- },
- "VY35": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE ANTIOX PASTEURIZADO 220G",
-  "pieceCents": 1288
- },
- "VY37": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE DETOX PIÑA-APIO-NOPAL PASTEURIZADO 220G",
-  "pieceCents": 1357
- },
- "VY38": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE ANTIOX MORA AZUL-ARANDANO PASTEURIZADO 220G",
-  "pieceCents": 1357
- },
- "VY39": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE COLAGENO FRAMBUESA-GRANADA PASTEURIZADO 220G",
-  "pieceCents": 1400
- },
- "YC07": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE NATURAL CON CEREALES 220G",
-  "pieceCents": 1177
- },
- "YC08": {
-  "brand": "ALPURA",
-  "name": "YOGHURT BEBIBLE FRESA CON CEREALES 220G",
-  "pieceCents": 1177
- },
- "LE96": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA PASTEURIZADA CLASICA TTOP CB 1L",
-  "pieceCents": 2504
- },
- "LB02": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA PASTEURIZADA CLASICA TTOP CB 1L CEDIS",
-  "pieceCents": 2504
- },
- "LG01": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA PASTEURIZADA CLASICA MEDIO GALON 1.89L",
-  "pieceCents": 4267
- },
- "LG05": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA PASTEURIZADA C/CARTON MEDIO GALON 1.89L",
-  "pieceCents": 4267
- },
- "LG11": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA PASTEURIZADA CLASICA 3.78L",
-  "pieceCents": 8350
- },
- "LG04": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA PASTEURIZADA C/CARTON GALON 3.78L",
-  "pieceCents": 8350
- },
- "LU22": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA LIGHT UHT DESLACTOSADA 5 G GRASA EDGE 1L CHEP",
-  "pieceCents": 2772
- },
- "LU23": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA LIGHT UHT DESLACTOSADA MAGNUM 1.5L CHEP",
-  "pieceCents": 3824
- },
- "UC79": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI UHT DESLACTOSADA SLIM LEAF 200 ML CHEP",
-  "pieceCents": 898
- },
- "UC49": {
-  "brand": "ALPURA",
-  "name": "LECHE DESLACTOSADA UHT COMBISMILE 315ML",
-  "pieceCents": 1290
- },
- "LU11": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI UHT DESLACTOSADA EDGE 1L CHEP",
-  "pieceCents": 2772
- },
- "LU13": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI UHT DESLACTOSADA EDGE 1L 5C CHEP",
-  "pieceCents": 2772
- },
- "LU15": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI UHT DESLACTOSADA MIDI 1L CHEP",
-  "pieceCents": 2772
- },
- "LS33": {
-  "brand": "ALPURA",
-  "name": "LECHE DESLACTOSADA UHT SLIM 1L MAQUILA",
-  "pieceCents": 2772
- },
- "LS27": {
-  "brand": "ALPURA",
-  "name": "LECHE DESLACTOSADA UHT IN&OUT DE TEMPORADA EDGE 1L",
-  "pieceCents": 2772
- },
- "LU16": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA UHT DESLACTOSADA 0% GRASA ULTRA EDGE 1L CHEP",
-  "pieceCents": 2859
- },
- "LU12": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI UHT DESLACTOSADA MAGNUM 1.5L CHEP",
-  "pieceCents": 3824
- },
- "LU43": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA SELECTA UHT DESLACTOSADA ULTRA EDGE 1L CHEP",
-  "pieceCents": 2868
- },
- "LU45": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA SELECTA UHT DESLACTOSADA ULTRA EDGE 1L SAMS",
-  "pieceCents": 2868
- },
- "LU62": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI UHT DESLACTOSADA LAC DEL EDGE 1L CHEP",
-  "pieceCents": 2171
- },
- "LS48": {
-  "brand": "ALPURA",
-  "name": "LECHE DESLACTOSADA UHT LAC DEL PLUS EDGE 1L",
-  "pieceCents": 2171
- },
- "LU88": {
-  "brand": "ALPURA",
-  "name": "LECHE DESLACTOSADA UHT REHIDRATADA LAC DEL PLUS EDGE 1L",
-  "pieceCents": 2171
- },
- "LU48": {
-  "brand": "ALPURA",
-  "name": "LECHE DESLACTOSADA UHT REHIDRATADA LAC DEL EDGE 1L CHEP",
-  "pieceCents": 2171
- },
- "LU81": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA DESLACTOSADA LAC DEL UHT EDGE 1 L",
-  "pieceCents": 2171
- },
- "LU85": {
-  "brand": "ALPURA",
-  "name": "LECHE DESLACTOSADA UHT REHIDRATADA LAC DEL EDGE 1L",
-  "pieceCents": 2171
- },
- "LU65": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA UHT ULTRA EDGE 1L CHEP",
-  "pieceCents": 3252
- },
- "LU64": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA UHT ULTRA EDGE 1L CHEP",
-  "pieceCents": 3252
- },
- "LU66": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA UHT DESLACTOSADA ULTRA EDGE 1L CHEP",
-  "pieceCents": 3252
- },
- "LU68": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA UHT DESLACTOSADA ULTRA EDGE 1L SAMS",
-  "pieceCents": 3252
- },
- "LU79": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA UHT DESLACTOSADA ULTRA EDGE 1L",
-  "pieceCents": 3252
- },
- "LU77": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA UHT DESLACTOSADA ULTRA EDGE 1L CHEP",
-  "pieceCents": 3252
- },
- "LS87": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA CON FIBRA UHT DESLACTOSADA ULTRA EDGE 1L",
-  "pieceCents": 3252
- },
- "LS88": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA CON FIBRA UHT DESLACTOSADA ULTRA EDGE 1L CHEP",
-  "pieceCents": 3252
- },
- "FP04": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS UHT DESLACTOSADA MIDI SIN TAPA 1L CHEP",
-  "pieceCents": 1937
- },
- "FP14": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS UHT DESLACTOSADA MIDI SIN TAPA 1L CHEP",
-  "pieceCents": 1937
- },
- "FP17": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS DESLACTOSADO UHT MIDI 1L CHEP",
-  "pieceCents": 1937
- },
- "FP06": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS UHT DESLACTOSADA MAGNUM1.5L CHEP",
-  "pieceCents": 2676
- },
- "FP19": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS DESLACTOSADO UHT COMBI MAGNUM 1.5L CHEP",
-  "pieceCents": 2676
- },
- "FP03": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS UHT MIDI SIN TAPA 1L CHEP",
-  "pieceCents": 1845
- },
- "FP11": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS UHT MIDI SIN TAPA 1L 5C CHEP",
-  "pieceCents": 1845
- },
- "FP12": {
-  "brand": "ALPURA",
-  "name": "LECHE FORTI PLUS UHT MIDI SIN TAPA 1L",
-  "pieceCents": 1845
- },
- "FP13": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI REGULAR UHT BOLSA 900ML CHEP MAQUILA",
-  "pieceCents": 1437
- },
- "FP16": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS REGULAR UHT MIDI 1L CHEP",
-  "pieceCents": 1845
- },
- "FP05": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS UHT MAGNUM 1.5L CHEP",
-  "pieceCents": 2583
- },
- "FP18": {
-  "brand": "ALPURA",
-  "name": "PRODUCTO LACTEO COMBINADO FORTI PLUS REGULAR UHT COMBI MAGNUM 1.5L CHEP",
-  "pieceCents": 2583
- },
- "UC78": {
-  "brand": "ALPURA",
-  "name": "LECHE UHT CLASICA SLIM LEAF 200 ML CHEP",
-  "pieceCents": 861
- },
- "UC48": {
-  "brand": "ALPURA",
-  "name": "LECHE CLASICA UHT COMBISMILE 315ML",
-  "pieceCents": 1290
- },
- "LU55": {
-  "brand": "ALPURA",
-  "name": "LECHE UHT CLASICA EDGE 1L CHEP",
-  "pieceCents": 2573
- },
- "LU59": {
-  "brand": "ALPURA",
-  "name": "LECHE UHT CLASICA MIDI 1L CHEP",
-  "pieceCents": 2573
- },
- "LU56": {
-  "brand": "ALPURA",
-  "name": "LECHE UHT CLASICA COMBI MAGNUM 1.5L CHEP",
-  "pieceCents": 3610
- },
- "LU42": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA SELECTA UHT ULTRA EDGE 1L CHEP",
-  "pieceCents": 2665
- },
- "LU44": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA SELECTA UHT ULTRA EDGE 1L SAMS",
-  "pieceCents": 2665
- },
- "LU60": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA UHT LAC DEL EDGE 1L CHEP",
-  "pieceCents": 2126
- },
- "LS46": {
-  "brand": "ALPURA",
-  "name": "LECHE REGULAR UHT LAC DEL PLUS EDGE 1L",
-  "pieceCents": 2126
- },
- "LU86": {
-  "brand": "ALPURA",
-  "name": "LECHE REGULAR UHT REHIDRATADA LAC DEL PLUS EDGE 1L",
-  "pieceCents": 2126
- },
- "LU47": {
-  "brand": "ALPURA",
-  "name": "LECHE REGULAR UHT REHIDRATADA LAC DEL EDGE 1L CHEP",
-  "pieceCents": 2126
- },
- "LU80": {
-  "brand": "ALPURA",
-  "name": "LECHE PARCIALMENTE DESCREMADA LAC DEL UHT EDGE 1 L",
-  "pieceCents": 2126
- },
- "LS31": {
-  "brand": "ALPURA",
-  "name": "LECHE CLASICA UHT SLIM 1L MAQUILA",
-  "pieceCents": 2573
- },
- "LS25": {
-  "brand": "ALPURA",
-  "name": "LECHE CLASICA UHT IN&OUT DE TEMPORADA EDGE 1L",
-  "pieceCents": 2573
- },
- "LS51": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI UHT EDGE 1L",
-  "pieceCents": 2573
+  "pieceCents": 23700,
+  "boxCents": 23700,
+  "perBox": 1
  },
  "LU53": {
   "brand": "ALPURA",
   "name": "LECHE SEMI UHT ULTRA EDGE 1L CHEP",
-  "pieceCents": 2573
+  "pieceCents": 2908,
+  "boxCents": 34900,
+  "perBox": 12
  },
- "LU54": {
+ "LU11": {
   "brand": "ALPURA",
-  "name": "LECHE SEMI UHT ULTRA EDGE 1L SAMS",
-  "pieceCents": 2573
+  "name": "LECHE SEMI UHT DESLACTOSADA EDGE 1L CHEP",
+  "pieceCents": 2850,
+  "boxCents": 34200,
+  "perBox": 12
  },
- "LU61": {
+ "LU22": {
   "brand": "ALPURA",
-  "name": "LECHE SEMI REHIDRATADA UHT LAC DEL EDGE 1L CHEP",
-  "pieceCents": 2126
+  "name": "LECHE DESCREMADA LIGHT UHT DESLACTOSADA 5 G GRASA EDGE 1L CHEP",
+  "pieceCents": 3125,
+  "boxCents": 37500,
+  "perBox": 12
  },
- "LS47": {
+ "LU55": {
   "brand": "ALPURA",
-  "name": "LECHE SEMI UHT LAC DEL PLUS EDGE 1L",
-  "pieceCents": 2126
- },
- "LU87": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMIDESCREMADA UHT REHIDRATADA LAC DEL PLUS EDGE 1L",
-  "pieceCents": 2126
- },
- "LU84": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMIDESCREMADA UHT REHIDRATADA LAC DEL EDGE 1L",
-  "pieceCents": 2126
- },
- "LU03": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCR LIGHT UHT EDGE 1L 5C CHEP",
-  "pieceCents": 2573
+  "name": "LECHE UHT CLASICA EDGE 1L CHEP",
+  "pieceCents": 2908,
+  "boxCents": 34900,
+  "perBox": 12
  },
  "LU02": {
   "brand": "ALPURA",
   "name": "LECHE DESCREMADA LIGHT UHT EDGE 1L CHEP",
-  "pieceCents": 2573
+  "pieceCents": 2975,
+  "boxCents": 35700,
+  "perBox": 12
  },
- "SA41": {
+ "FP16": {
   "brand": "ALPURA",
-  "name": "LECHE SEMI CAFÉ LECHERO UHT SIN SELLO DESLACTOSADA COMBISMILE 315ML",
-  "pieceCents": 1723
+  "name": "LECHE FORTI PLUS UHT MIDI SIN TAPA 1L",
+  "pieceCents": 2100,
+  "boxCents": 25200,
+  "perBox": 12
  },
  "SA43": {
   "brand": "ALPURA",
   "name": "SABORIZADA CAFÉ LECHERO UHT SIN SELLO DESLACTOSADA COMBISMILE 315ML CHEP",
-  "pieceCents": 1723
+  "pieceCents": 2100,
+  "boxCents": 16800,
+  "perBox": 8
  },
- "SA40": {
+ "LU56": {
   "brand": "ALPURA",
-  "name": "LECHE SEMI CAFE LECHERO UHT SIN SELLO DESLACTOSADA ULTRA EDGE 1L CHEP",
-  "pieceCents": 3084
+  "name": "LECHE UHT CLASICA COMBI MAGNUM 1.5L CHEP",
+  "pieceCents": 4317,
+  "boxCents": 25900,
+  "perBox": 6
  },
- "SA42": {
+ "LU12": {
   "brand": "ALPURA",
-  "name": "SABORIZADA CAFÉ LECHERO UHT SIN SELLO DESLACTOSADA ULTRA EDGE 1L CHEP",
-  "pieceCents": 3084
+  "name": "LECHE SEMI UHT DESLACTOSADA MAGNUM 1.5L CHEP",
+  "pieceCents": 4083,
+  "boxCents": 24500,
+  "perBox": 6
  },
- "SA44": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA CAFÉ LECHERO MOKA UHT SIN SELLO DESLACTOSADA ULTRA EDGE 1L CHEP",
-  "pieceCents": 3360
- },
- "LU69": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA FRESA UHT COMBISMILE 315ML CHEP",
-  "pieceCents": 1795
- },
- "LU72": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA FRESA UHT COMBISMILE 315ML CHEP",
-  "pieceCents": 1795
- },
- "SA72": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA FRESA UHT COMBISMILE 315ML CHEP",
-  "pieceCents": 1795
- },
- "LU70": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA CACAO UHT COMBISMILE 315ML CHEP",
-  "pieceCents": 1795
- },
- "LU71": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA CACAO UHT COMBISMILE 315ML CHEP",
-  "pieceCents": 1795
- },
- "SA73": {
-  "brand": "ALPURA",
-  "name": "LECHE DESCREMADA EXTRA PROTEINA CACAO UHT COMBISMILE 315ML CHEP",
-  "pieceCents": 1795
- },
- "SA61": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA CHOCOLATE UHT SIN SELLO ECOLEAN 125ML CHEP",
-  "pieceCents": 588
- },
- "SA60": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA FRESA UHT SIN SELLO ECOLEAN 125ML CHEP",
-  "pieceCents": 588
- },
- "SA23": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI VAINILLA UHT SIN SELLO DESLACTOSADA ECOLEAN 125ML",
-  "pieceCents": 588
- },
- "SA59": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA VAINILLA UHT SIN SELLO ECOLEAN 125ML CHEP",
-  "pieceCents": 588
- },
- "SA36": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI CHOCOLATE UHT SIN SELLO SLIM LEAF 180ML CHEP",
-  "pieceCents": 729
- },
- "SA37": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI FRESA UHT SIN SELLO SLIM LEAF 180ML CHEP",
-  "pieceCents": 729
- },
- "SA39": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI SIRENA MORAS UHT SLIM LEAF 180ML CHEP",
-  "pieceCents": 763
- },
- "SA33": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI CHOCOLATE UHT SIN SELLO SLIM LEAF 200ML CHEP",
-  "pieceCents": 806
- },
- "SA55": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA CHOCOLATE UHT SIN SELLO SLIM LEAF 200ML CHEP",
-  "pieceCents": 806
- },
- "SA34": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI FRESA UHT SIN SELLO SLIM LEAF 200ML CHEP",
-  "pieceCents": 806
- },
- "SA54": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA FRESA UHT SIN SELLO SLIM LEAF 200ML CHEP",
-  "pieceCents": 806
- },
- "SA35": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI VAINILLA UHT SIN SELLO SLIM LEAF 200ML CHEP",
-  "pieceCents": 806
- },
- "SA53": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA VAINILLA UHT SIN SELLO SLIM LEAF 200ML CHEP",
-  "pieceCents": 806
- },
- "SA68": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA TRIPLE CHOCOLATE UHT SLIM LEAF 200ML CHEP",
-  "pieceCents": 806
- },
- "SA46": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA SEMI CHOCOLATE UHT SIN SELLO DESLACTOSADA CRYSTAL 250ML CHEP",
-  "pieceCents": 879
- },
- "SA47": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA SEMI FRESA UHT SIN SELLO DESLACTOSADA CRYSTAL 250ML CHEP",
-  "pieceCents": 879
- },
- "SA48": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA SEMI VAINILLA UHT SIN SELLO DESLACTOSADA CRYSTAL 250ML CHEP",
-  "pieceCents": 879
- },
- "LS83": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI CHOCOLATE UHT SIN ESTABILIZANTE DESLACTOSADA EDGE 1L CHEP",
-  "pieceCents": 2689
- },
- "SA52": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA CHOCOLATE UHT SIN SELLO EDGE 1L CHEP",
-  "pieceCents": 2689
- },
- "LS84": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI FRESA UHT SIN ESTABILIZANTE DESLACTOSADA EDGE 1L CHEP",
-  "pieceCents": 2689
- },
- "SA51": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA FRESA UHT SIN SELLO EDGE 1L CHEP",
-  "pieceCents": 2689
- },
- "LS85": {
-  "brand": "ALPURA",
-  "name": "LECHE SEMI VAINILLA UHT SIN ESTABILIZADOR DESLACTOSADA EDGE 1L CHEP",
-  "pieceCents": 2689
- },
- "SA50": {
+ "SA81": {
   "brand": "ALPURA",
   "name": "SABORIZADA VAINILLA UHT SIN SELLO EDGE 1L CHEP",
-  "pieceCents": 2689
+  "pieceCents": 3500,
+  "boxCents": 42000,
+  "perBox": 12
  },
- "UC77": {
+ "SA82": {
   "brand": "ALPURA",
-  "name": "LECHE ENTERA SELECTA CARAMELO UHT DESLACTOSADA COMBISMILE 315ML",
-  "pieceCents": 1530
+  "name": "SABORIZADA FRESA UHT SIN SELLO EDGE 1L CHEP",
+  "pieceCents": 3500,
+  "boxCents": 42000,
+  "perBox": 12
  },
- "UC75": {
+ "SA83": {
   "brand": "ALPURA",
-  "name": "LECHE ENTERA SELECTA BROWNIE DE CHOCOLATE UHT DESLACTOSADA COMBISMILE 315ML",
-  "pieceCents": 1530
- },
- "UC45": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA SELECTA BROWNIE UHT CON SELLO COMBISMILE 315ML",
-  "pieceCents": 1530
- },
- "UC76": {
-  "brand": "ALPURA",
-  "name": "LECHE ENTERA SELECTA CREMA BATIDA CON FRESA UHT DESLACTOSADA COMBISMILE 315ML",
-  "pieceCents": 1530
- },
- "SA71": {
-  "brand": "ALPURA",
-  "name": "SABORIZADA SELECTA CREMA CON FRESAS UHT CON SELLO COMBISMILE 315ML",
-  "pieceCents": 1530
+  "name": "SABORIZADA CHOCOLATE UHT SIN SELLO EDGE 1L CHEP",
+  "pieceCents": 3500,
+  "boxCents": 42000,
+  "perBox": 12
  },
  "SA78": {
   "brand": "ALPURA",
   "name": "LECHE SABORIZADA UHT VAQUITAS VAINILLA SLIM 180 ML",
-  "pieceCents": 795
+  "pieceCents": 1135,
+  "boxCents": 27230,
+  "perBox": 24
  },
  "SA79": {
   "brand": "ALPURA",
   "name": "LECHE SABORIZADA UHT VAQUITAS FRESA SLIM 180 ML",
-  "pieceCents": 795
+  "pieceCents": 1135,
+  "boxCents": 27230,
+  "perBox": 24
  },
  "SA80": {
   "brand": "ALPURA",
   "name": "LECHE SABORIZADA UHT VAQUITAS CHOCOLATE SLIM 180 ML",
-  "pieceCents": 795
+  "pieceCents": 1135,
+  "boxCents": 27230,
+  "perBox": 24
+ },
+ "YB55": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 125G",
+  "pieceCents": 917,
+  "boxCents": 22000,
+  "perBox": 24
+ },
+ "YB57": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 125G",
+  "pieceCents": 917,
+  "boxCents": 22000,
+  "perBox": 24
+ },
+ "YB61": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 125G",
+  "pieceCents": 917,
+  "boxCents": 22000,
+  "perBox": 24
+ },
+ "YB59": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO MANGO PASTEURIZADO 125G",
+  "pieceCents": 917,
+  "boxCents": 22000,
+  "perBox": 24
+ },
+ "BP01": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BEBIBLE FRESA PASTEURIZADO 220G",
+  "pieceCents": 1377,
+  "boxCents": 33040,
+  "perBox": 24
+ },
+ "BP05": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BEBIBLE FRESA COCO PASTEURIZADO 220G",
+  "pieceCents": 1377,
+  "boxCents": 33040,
+  "perBox": 24
+ },
+ "BP02": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BEBIBLE DURAZNO PASTEURIZADO 220G",
+  "pieceCents": 1377,
+  "boxCents": 33040,
+  "perBox": 24
+ },
+ "BP03": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BEBIBLE MANGO PASTEURIZADO 220G",
+  "pieceCents": 1377,
+  "boxCents": 33040,
+  "perBox": 24
+ },
+ "BP04": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BEBIBLE MANZANA PASTEURIZADO 220G",
+  "pieceCents": 1377,
+  "boxCents": 33040,
+  "perBox": 24
+ },
+ "BP07": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BEBIBLE PIÑA COCO PASTEURIZADO 220G",
+  "pieceCents": 1377,
+  "boxCents": 33040,
+  "perBox": 24
+ },
+ "YC36": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON AROS SABORIZADOS 125G",
+  "pieceCents": 1367,
+  "boxCents": 16400,
+  "perBox": 12
+ },
+ "YC38": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON ARROZ INFLADO DE CHOCOLATE 125G",
+  "pieceCents": 1367,
+  "boxCents": 16400,
+  "perBox": 12
+ },
+ "YC40": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO FRESA PASTEURIZADO CON HOJUELAS AZUCARADAS 125G",
+  "pieceCents": 1367,
+  "boxCents": 16400,
+  "perBox": 12
+ },
+ "YG20": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO DURAZNO PASTEURIZADO 900G",
+  "pieceCents": 4133,
+  "boxCents": 49600,
+  "perBox": 12
+ },
+ "YG78": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO MANZANA PASTEURIZADO 900G",
+  "pieceCents": 4133,
+  "boxCents": 49600,
+  "perBox": 12
+ },
+ "YG87": {
+  "brand": "ALPURA",
+  "name": "YOGHURT BATIDO FRESA PASTEURIZADO 900G",
+  "pieceCents": 4133,
+  "boxCents": 49600,
+  "perBox": 12
  }
 }

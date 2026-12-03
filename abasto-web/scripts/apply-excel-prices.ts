@@ -18,7 +18,14 @@ import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
 import { setPrices } from '#/modules/pricing/services/prices'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
-type Entry = { brand: string; name: string; pieceCents: number }
+type Entry = {
+  brand: string
+  name: string
+  pieceCents: number
+  /** Exact box price; used when the presentation holds `perBox` pieces. */
+  boxCents?: number
+  perBox?: number
+}
 
 const [file] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
 const apply = process.argv.includes('--apply')
@@ -42,7 +49,10 @@ const presentationRows = await db
   .where(eq(presentations.active, true))
 
 // Product → piece price from its codes (highest when codes disagree).
-const pieceByProduct = new Map<string, { cents: number; codes: Array<string> }>()
+const pieceByProduct = new Map<
+  string,
+  { cents: number; codes: Array<string>; entry: Entry }
+>()
 const conflicts: Array<string> = []
 for (const product of productRows) {
   const codes = new Set(
@@ -58,14 +68,24 @@ for (const product of productRows) {
       `${product.name}: ${hits.map((c) => `${c}=$${excel[c].pieceCents / 100}`).join(', ')}`,
     )
   }
-  pieceByProduct.set(product.id, { cents: Math.max(...prices), codes: hits })
+  const top = hits.find((c) => excel[c].pieceCents === Math.max(...prices))!
+  pieceByProduct.set(product.id, {
+    cents: Math.max(...prices),
+    codes: hits,
+    entry: excel[top],
+  })
 }
 
 const updates = presentationRows
   .filter((p) => pieceByProduct.has(p.productId))
   .map((p) => ({
     presentationId: p.id,
-    priceCents: pieceByProduct.get(p.productId)!.cents * p.factor,
+    priceCents: (() => {
+      const { cents, entry } = pieceByProduct.get(p.productId)!
+      return entry.boxCents && entry.perBox === p.factor
+        ? entry.boxCents
+        : cents * p.factor
+    })(),
     label: `${productRows.find(({ id }) => id === p.productId)!.name} · ${p.name}`,
   }))
 

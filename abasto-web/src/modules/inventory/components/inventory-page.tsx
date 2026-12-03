@@ -31,6 +31,7 @@ import { CountDialog } from '#/modules/inventory/forms/count-dialog'
 import { LotsDialog } from '#/modules/inventory/forms/lots-dialog'
 import {
   LossEditDialog,
+  LossDeleteDialog,
   LossVoidDialog,
 } from '#/modules/inventory/forms/loss-edit-dialog'
 import type { LossTarget } from '#/modules/inventory/forms/loss-edit-dialog'
@@ -119,6 +120,7 @@ type Dialog =
   | { kind: 'merma'; productId: string }
   | { kind: 'editLoss'; loss: LossTarget }
   | { kind: 'voidLoss'; loss: LossTarget }
+  | { kind: 'deleteLoss'; loss: LossTarget }
   | { kind: 'transfer' }
   | { kind: 'receive'; transfer: TransferListItem }
   | { kind: 'cancel'; transfer: TransferListItem }
@@ -412,6 +414,7 @@ export function InventoryPage({
             canEdit={selected.canAdjustStock}
             onEdit={(loss) => setDialog({ kind: 'editLoss', loss })}
             onVoid={(loss) => setDialog({ kind: 'voidLoss', loss })}
+            onDelete={(loss) => setDialog({ kind: 'deleteLoss', loss })}
           />
         </TabsContent>
         <TabsContent value="Conteos" className="text-base">
@@ -442,6 +445,9 @@ export function InventoryPage({
 
       {dialog?.kind === 'editLoss' && (
         <LossEditDialog loss={dialog.loss} onClose={closeDialog} />
+      )}
+      {dialog?.kind === 'deleteLoss' && (
+        <LossDeleteDialog loss={dialog.loss} onClose={closeDialog} />
       )}
       {dialog?.kind === 'voidLoss' && (
         <LossVoidDialog loss={dialog.loss} onClose={closeDialog} />
