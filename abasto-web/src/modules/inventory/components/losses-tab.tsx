@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ProductImage } from '#/components/product-image'
 import { RowActionsMenu } from '#/components/row-actions-menu'
 import { SearchBox } from '#/components/search-box'
+import { ActionButton } from '#/modules/inventory/components/action-button'
 import { EmptyPanel } from '#/modules/inventory/components/empty-panel'
 import {
   ListBody,
@@ -39,6 +40,7 @@ type LossesTabProps = {
   canEdit: boolean
   onEdit: (loss: LossTarget) => void
   onVoid: (loss: LossTarget) => void
+  onClear: () => void
 }
 
 type Entry = LossRow & { imageUrl: string | null; row: LossMovementRow }
@@ -54,6 +56,7 @@ export function LossesTab({
   canEdit,
   onEdit,
   onVoid,
+  onClear,
 }: LossesTabProps) {
   const [query, setQuery] = useState('')
   const [motive, setMotive] = useState('Todos')
@@ -82,6 +85,13 @@ export function LossesTab({
       <SectionRow
         title="Mermas del almacén"
         description="Piezas dañadas, caducadas o dañadas en reparto que salieron del inventario."
+        action={
+          canEdit && rows.length ? (
+            <ActionButton type="button" onClick={onClear}>
+              Limpiar mermas
+            </ActionButton>
+          ) : undefined
+        }
       />
       <div className="mb-[15px] flex flex-wrap items-center gap-2.5 md:mb-[18px] md:flex-nowrap md:gap-3">
         <SearchBox

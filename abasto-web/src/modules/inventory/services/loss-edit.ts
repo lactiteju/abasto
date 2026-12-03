@@ -1,9 +1,14 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, lt, notExists, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
-import { lossCategories, stockMovements } from '#/modules/inventory/db/schema'
+import {
+  clearedLosses,
+  lossCategories,
+  stockMovements,
+} from '#/modules/inventory/db/schema'
 import type { LossCategory } from '#/modules/inventory/db/schema'
 import {
   editedLossReference,
@@ -140,4 +145,51 @@ export async function voidLoss(
     await giveBack(tx, actor, loss, 'Merma anulada')
     return { pieces: -loss.movement.quantity }
   })
+}
+
+/**
+ * Owner «Limpiar mermas»: hides every merma now listed in the warehouse.
+ * Only `cleared_losses` rows are added: no movement changes, so lots and the
+ * ledger stay as they are and reports keep counting these losses.
+ */
+export async function clearLosses(
+  actor: Actor,
+  input: { warehouseId: string },
+): Promise<{ cleared: number }> {
+  authorize(actor, 'stock.adjust', input.warehouseId)
+  const voids = alias(stockMovements, 'loss_void')
+  const cleared = await db
+    .insert(clearedLosses)
+    .select(
+      db
+        .select({
+          movementId: stockMovements.id,
+          clearedAt: sql<Date>`now()`.as('cleared_at'),
+          clearedBy: sql<string>`${actor.userId}`.as('cleared_by'),
+        })
+        .from(stockMovements)
+        .where(
+          and(
+            eq(stockMovements.warehouseId, input.warehouseId),
+            eq(stockMovements.type, 'loss'),
+            lt(stockMovements.quantity, 0),
+            notExists(
+              db
+                .select({ id: clearedLosses.movementId })
+                .from(clearedLosses)
+                .where(eq(clearedLosses.movementId, stockMovements.id)),
+            ),
+            notExists(
+              db
+                .select({ id: voids.id })
+                .from(voids)
+                .where(
+                  sql`${voids.reference} = ${voidedLossReference('')} || ${stockMovements.id}::text`,
+                ),
+            ),
+          ),
+        ),
+    )
+    .returning({ id: clearedLosses.movementId })
+  return { cleared: cleared.length }
 }

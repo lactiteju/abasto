@@ -261,6 +261,19 @@ export const stockMovements = pgTable(
   ],
 )
 
+/**
+ * Owner «Limpiar mermas»: loss movements hidden from the Mermas list. Kept
+ * apart because `stock_movements` is append-only; reports ignore this table.
+ */
+export const clearedLosses = pgTable('cleared_losses', {
+  /** No foreign key: the ledger may be truncated on its own in tests. */
+  movementId: uuid('movement_id').primaryKey(),
+  clearedAt: timestamp('cleared_at').defaultNow().notNull(),
+  clearedBy: text('cleared_by')
+    .notNull()
+    .references(() => user.id),
+})
+
 export const stockCounts = pgTable('stock_counts', {
   id: uuid('id').primaryKey().defaultRandom(),
   productId: uuid('product_id')
