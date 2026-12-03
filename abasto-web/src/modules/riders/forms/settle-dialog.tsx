@@ -52,6 +52,8 @@ export function SettleDialog({
   const [typedDelivered, setDelivered] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  // Second step: the owner confirms before the settlement is saved.
+  const [confirming, setConfirming] = useState(false)
 
   const leftoverOf = (lineId: string) =>
     typed[lineId] ?? { boxes: '', units: '', scrap: '' }
@@ -68,6 +70,10 @@ export function SettleDialog({
   const preview = previewSettlement(previewLines, delivered)
 
   const business = useBusiness()
+  const noReturns = assignment.lines.every((line) => {
+    const { boxes, units, scrap } = leftoverOf(line.id)
+    return !Number(boxes || 0) && !Number(units || 0) && !Number(scrap || 0)
+  })
 
   async function submit() {
     if (!preview.valid || preview.deliveredCents === null) {
@@ -77,6 +83,7 @@ export function SettleDialog({
       )
     }
     setError(null)
+    if (!confirming) return setConfirming(true)
     setPending(true)
     const result = await actions.settle({
       assignmentId: assignment.id,
@@ -267,16 +274,29 @@ export function SettleDialog({
           </p>
         )}
         {error && <FormError>{error}</FormError>}
+        {confirming && (
+          <WarningInline>
+            {noReturns
+              ? 'No escribiste regresos ni merma de ningún producto: todo se cobrará como vendido. '
+              : ''}
+            ¿Confirmas liquidar el reparto con estos regresos y{' '}
+            {formatCents(preview.deliveredCents ?? 0)} entregados? Ya no se
+            podrá cambiar.
+          </WarningInline>
+        )}
         <DialogActions>
-          <ActionButton type="button" onClick={onClose}>
-            Cancelar
+          <ActionButton
+            type="button"
+            onClick={confirming ? () => setConfirming(false) : onClose}
+          >
+            {confirming ? 'Volver a revisar' : 'Cancelar'}
           </ActionButton>
           <ActionButton
             tone="primary"
             type="submit"
             disabled={pending || !cashOpen}
           >
-            Liquidar reparto
+            {confirming ? 'Sí, liquidar reparto' : 'Liquidar reparto'}
           </ActionButton>
         </DialogActions>
       </form>
