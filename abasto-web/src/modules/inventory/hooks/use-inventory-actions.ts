@@ -6,6 +6,7 @@ import {
   adjustLotFn,
   countStockFn,
   purchaseStandardPricesFn,
+  clearLossesFn,
   editLossFn,
   registerProductLossFn,
   voidLossFn,
@@ -185,6 +186,14 @@ export function useInventoryActions() {
         onSuccess: ({ pieces }) =>
           toast.success(
             `Merma anulada: ${pieces} ${pieces === 1 ? 'pieza regresó' : 'piezas regresaron'} al inventario.`,
+          ),
+      }),
+    /** «Limpiar mermas»: hides the warehouse's mermas from the list; stock is unchanged. */
+    clearLosses: (warehouseId: string) =>
+      run(() => clearLossesFn({ data: { warehouseId } }), {
+        onSuccess: ({ cleared }) =>
+          toast.success(
+            `Lista limpiada: ${cleared} ${cleared === 1 ? 'merma oculta' : 'mermas ocultas'}.`,
           ),
       }),
     /** "Quitar existencias" for another reason: a negative adjustment in the ledger. */

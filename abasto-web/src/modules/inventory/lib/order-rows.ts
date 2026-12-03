@@ -49,13 +49,16 @@ export function sortBelowMinimumFirst<T extends { id: string }>(
   return [...products].sort((a, b) => rank(a) - rank(b))
 }
 
-/** Rows with at least one box typed. */
+/** Rows with at least one box or loose piece typed. */
 export function onlyWithBoxes<T extends { id: string }>(
   products: ReadonlyArray<T>,
   boxes: Readonly<Record<string, string | undefined>>,
+  pieces: Readonly<Record<string, string | undefined>> = {},
 ): Array<T> {
   return products.filter((product) => {
-    const parsed = parseBoxCount(boxes[product.id] ?? '')
-    return parsed.ok && parsed.value > 0
+    const typed = [boxes[product.id], pieces[product.id]].map((text) =>
+      parseBoxCount(text ?? ''),
+    )
+    return typed.some((parsed) => parsed.ok && parsed.value > 0)
   })
 }

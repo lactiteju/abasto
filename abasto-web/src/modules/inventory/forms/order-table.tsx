@@ -34,11 +34,14 @@ type OrderTableProps = {
   /** Products of the chosen supplier, already filtered and sorted. */
   products: ReadonlyArray<CatalogProduct>
   boxes: OrderDraft['boxes']
+  /** Loose pieces typed by product id; absent means none. */
+  pieces?: OrderDraft['pieces']
   /** Standard price per box by product id; undefined while loading. It only drives the warnings. */
   standardByProductId: Readonly<Partial<Record<string, number>>> | undefined
   /** Stock and minimum of the receiving warehouse; undefined while loading. */
   stockByProductId: OrderStockByProduct | undefined
   onBoxes: (productId: string, boxes: string) => void
+  onPieces: (productId: string, pieces: string) => void
   /** Opens the prices dialog (cost and sale prices) of a product; absent for users who cannot edit products. */
   onEdit?: (productId: string) => void
   /** Row the last save failed on: highlighted, scrolled into view and its boxes focused on every new `request`. */
@@ -63,9 +66,11 @@ const codesOf = (product: CatalogProduct) =>
 export function OrderTable({
   products,
   boxes,
+  pieces,
   standardByProductId,
   stockByProductId,
   onBoxes,
+  onPieces,
   onEdit,
   failed,
 }: OrderTableProps) {
@@ -99,7 +104,7 @@ export function OrderTable({
         <ListBody>
           {products.map((product) => {
             const factor = boxFactorOf(product)
-            const row = rowOf(product, boxes[product.id])
+            const row = rowOf(product, boxes[product.id], pieces?.[product.id])
             const unit = unitCostOf(product)
             const warnings = rowWarnings(
               { ...row, netPerBoxCents: unit.netPerBoxCents },
@@ -169,7 +174,7 @@ export function OrderTable({
                     <span aria-label="Cargando existencias">—</span>
                   )}
                 </ListCell>
-                <ListCell>
+                <ListCell className="whitespace-nowrap">
                   <FieldInput
                     inputMode="numeric"
                     data-boxes-for={product.id}
@@ -182,6 +187,18 @@ export function OrderTable({
                       onBoxes(product.id, digitsOnly(event.target.value))
                     }
                   />
+                  {factor >= 2 && (
+                    <FieldInput
+                      inputMode="numeric"
+                      aria-label={`Piezas sueltas de ${product.name}`}
+                      className={`${compact} ml-2 w-[76px]`}
+                      placeholder="Piezas"
+                      value={pieces?.[product.id] ?? ''}
+                      onChange={(event) =>
+                        onPieces(product.id, digitsOnly(event.target.value))
+                      }
+                    />
+                  )}
                 </ListCell>
                 <ListCell className="whitespace-nowrap">
                   {formatCents(unit.netPerBoxCents)}
@@ -197,7 +214,7 @@ export function OrderTable({
                 <ListCell className="whitespace-nowrap">
                   {formatCents(row.netLineCents)}
                   <small className="block text-[#907e84]">
-                    {row.boxes * factor} pz
+                    {row.quantity} pz
                   </small>
                 </ListCell>
               </ListRow>

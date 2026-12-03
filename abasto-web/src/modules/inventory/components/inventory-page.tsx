@@ -3,6 +3,7 @@ import {
   LayoutGridIcon,
   ClockIcon,
   PlusIcon,
+  DownloadIcon,
   PrinterIcon,
   RotateCcwIcon,
   ScaleIcon,
@@ -29,6 +30,7 @@ import { SupplierPendingsTab } from '#/modules/inventory/components/supplier-pen
 import { WarehouseSummary } from '#/modules/inventory/components/warehouse-summary'
 import { CountDialog } from '#/modules/inventory/forms/count-dialog'
 import { LotsDialog } from '#/modules/inventory/forms/lots-dialog'
+import { LossClearDialog } from '#/modules/inventory/forms/loss-clear-dialog'
 import {
   LossEditDialog,
   LossVoidDialog,
@@ -119,6 +121,7 @@ type Dialog =
   | { kind: 'merma'; productId: string }
   | { kind: 'editLoss'; loss: LossTarget }
   | { kind: 'voidLoss'; loss: LossTarget }
+  | { kind: 'clearLosses' }
   | { kind: 'transfer' }
   | { kind: 'receive'; transfer: TransferListItem }
   | { kind: 'cancel'; transfer: TransferListItem }
@@ -242,6 +245,21 @@ export function InventoryPage({
       await import('#/modules/reports/lib/pdf-render')
     await downloadPdfReport(document)
   }
+  const exportCountXlsx = async () => {
+    const { downloadInventoryCountXlsx } =
+      await import('#/modules/inventory/lib/inventory-count-xlsx')
+    await downloadInventoryCountXlsx(
+      buildInventoryCountPdf({
+        rows: stock,
+        packs,
+        business: business.name,
+        warehouseName: selected.name,
+        today: overview.today,
+        supplierId,
+      }),
+      business.name,
+    )
+  }
   const lossProducts = new Map(
     stock.map((row) => [
       row.productId,
@@ -267,6 +285,14 @@ export function InventoryPage({
               >
                 <PrinterIcon size={18} />
                 Imprimir inventario
+              </ActionButton>
+              <ActionButton
+                className={headingButton}
+                disabled={!hasCountableStock(stock, supplierId)}
+                onClick={exportCountXlsx}
+              >
+                <DownloadIcon size={18} />
+                Exportar Excel
               </ActionButton>
               <ActionButton
                 tone="primary"
@@ -412,6 +438,7 @@ export function InventoryPage({
             canEdit={selected.canAdjustStock}
             onEdit={(loss) => setDialog({ kind: 'editLoss', loss })}
             onVoid={(loss) => setDialog({ kind: 'voidLoss', loss })}
+            onClear={() => setDialog({ kind: 'clearLosses' })}
           />
         </TabsContent>
         <TabsContent value="Conteos" className="text-base">
@@ -442,6 +469,13 @@ export function InventoryPage({
 
       {dialog?.kind === 'editLoss' && (
         <LossEditDialog loss={dialog.loss} onClose={closeDialog} />
+      )}
+      {dialog?.kind === 'clearLosses' && (
+        <LossClearDialog
+          warehouseId={selected.id}
+          count={overview.losses.length}
+          onClose={closeDialog}
+        />
       )}
       {dialog?.kind === 'voidLoss' && (
         <LossVoidDialog loss={dialog.loss} onClose={closeDialog} />

@@ -151,8 +151,10 @@ export type SupplierOrderLine = {
   productName: string
   sku: string
   boxFactor: number
-  /** Ordered boxes. */
+  /** Ordered whole boxes. */
   boxes: number
+  /** Ordered loose pieces on top of the boxes (less than a box). */
+  pieces: number
   /** Ordered base units. */
   quantity: number
   /** Quantity × list price in cents, before the fixed discount and promotion. */
@@ -243,9 +245,10 @@ export async function getSupplierOrder(
     return {
       ...row,
       boxes,
+      pieces: row.quantity - boxes * row.boxFactor,
       costPerBoxCents: divideHalfUp(
-        BigInt(row.totalCostCents),
-        BigInt(Math.max(boxes, 1)),
+        BigInt(row.totalCostCents) * BigInt(row.boxFactor),
+        BigInt(Math.max(row.quantity, 1)),
       ),
       missingQuantity: received
         ? row.quantity - row.goodQuantity! - row.damagedQuantity!

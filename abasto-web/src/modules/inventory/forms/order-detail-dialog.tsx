@@ -57,8 +57,13 @@ export function OrderDetailDialog({
 
   const notes = detail ? orderDetailNotes(detail) : null
   const received = detail?.status === 'Recibido'
-  const count = (boxes: number | null, factor: number) =>
-    boxes === null ? '—' : boxCountLabel(boxes, factor)
+  const count = (boxes: number | null, factor: number, pieces = 0) => {
+    if (boxes === null) return '—'
+    if (!pieces) return boxCountLabel(boxes, factor)
+    return boxes
+      ? `${boxCountLabel(boxes, factor)} + ${pieces} pz`
+      : `${pieces} pz`
+  }
 
   return (
     <InventoryDialog
@@ -102,10 +107,12 @@ export function OrderDetailDialog({
                           </small>
                         )}
                       </ListCell>
-                      <ListCell>{count(row.orderedBoxes, factor)}</ListCell>
-                      <ListCell>{count(row.goodBoxes, factor)}</ListCell>
-                      <ListCell>{count(row.missingBoxes, factor)}</ListCell>
-                      <ListCell>{count(row.damagedBoxes, factor)}</ListCell>
+                      <ListCell>
+                        {count(row.orderedBoxes, factor, row.orderedPieces)}
+                      </ListCell>
+                      <ListCell>{row.goodText}</ListCell>
+                      <ListCell>{row.missingText}</ListCell>
+                      <ListCell>{row.damagedText}</ListCell>
                       <ListCell>
                         <strong
                           className={

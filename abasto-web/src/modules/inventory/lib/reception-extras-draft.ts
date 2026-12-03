@@ -1,4 +1,5 @@
 import { parseBoxCount } from '#/modules/inventory/lib/box-count'
+import { parseWholeNumber } from '#/modules/inventory/lib/quantity'
 import { fail } from '#/modules/inventory/lib/parsed'
 import type { Parsed } from '#/modules/inventory/lib/parsed'
 import {
@@ -25,6 +26,8 @@ export type ExtraLine = {
 /** Typed values of one added product. */
 export type ExtraDraft = {
   boxes: string
+  /** Loose pieces on top of the boxes; blank means none. */
+  pieces?: string
   /** Typed list price per piece; undefined keeps the catalog price. */
   price?: string
   expiresOn: string
@@ -64,9 +67,15 @@ const boxesOf = (text: string) => {
   return parsed.ok ? parsed.value : 0
 }
 
-/** The added product as a priced line of its typed boxes. */
+const piecesOf = (text: string | undefined) => {
+  const parsed = parseWholeNumber(text ?? '')
+  return parsed.ok ? parsed.value : 0
+}
+
+/** The added product as a priced line of its typed boxes and loose pieces. */
 const pricedOf = (line: ExtraLine, entry: ExtraDraft) => ({
   orderedBoxes: boxesOf(entry.boxes),
+  orderedPieces: piecesOf(entry.pieces),
   boxFactor: line.boxFactor,
   price: line.price,
 })
@@ -85,10 +94,13 @@ export function extraIssues(
     const entry = extras[line.productId]
     if (!entry) continue
     const boxes = parseBoxCount(entry.boxes)
+    const pieces = parseWholeNumber(entry.pieces ?? '')
     const price = piecePriceIssue(pricedOf(line, entry), entry.price)
     if (!boxes.ok) issues[line.productId] = boxes.message
-    else if (boxes.value === 0) issues[line.productId] = missingExtraBoxes
-    else if (price) issues[line.productId] = price
+    else if (!pieces.ok) issues[line.productId] = pieces.message
+    else if (boxes.value + pieces.value === 0) {
+      issues[line.productId] = missingExtraBoxes
+    } else if (price) issues[line.productId] = price
     else if (!entry.expiresOn && !entry.noExpiry) {
       issues[line.productId] = missingExpiry
     }
@@ -121,6 +133,7 @@ export function extrasInput(
     return {
       productId: line.productId,
       boxes: boxesOf(entry.boxes),
+      ...(piecesOf(entry.pieces) > 0 ? { pieces: piecesOf(entry.pieces) } : {}),
       ...(entry.expiresOn
         ? { expiresOn: entry.expiresOn }
         : { noExpiry: true }),

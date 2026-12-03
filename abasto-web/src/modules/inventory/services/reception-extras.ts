@@ -14,6 +14,8 @@ export type ReceptionExtraInput = {
   productId: string
   /** Whole boxes (default presentation) that arrived; all of them enter stock. */
   boxes: number
+  /** Loose pieces that arrived on top of the boxes (default 0). */
+  pieces?: number
   /** List price per piece charged (ten-thousandths); omitted takes the catalog one. */
   listPricePerPiece?: number
   /** YYYY-MM-DD; required unless `noExpiry`. */
@@ -27,10 +29,23 @@ export function validateExtraShapes(
 ) {
   const seen = new Set<string>()
   for (const extra of extras) {
-    if (!Number.isSafeInteger(extra.boxes) || extra.boxes <= 0) {
+    const pieces = extra.pieces ?? 0
+    if (!Number.isSafeInteger(pieces) || pieces < 0) {
       throw new AppError(
         'invalid',
-        'Las cajas de productos no pedidos deben ser un número entero mayor que cero.',
+        'Las piezas de productos no pedidos deben ser enteros de cero o más.',
+      )
+    }
+    if (
+      !Number.isSafeInteger(extra.boxes) ||
+      extra.boxes < 0 ||
+      extra.boxes + pieces <= 0
+    ) {
+      throw new AppError(
+        'invalid',
+        pieces > 0
+          ? 'Las cajas de productos no pedidos deben ser enteros de cero o más.'
+          : 'Las cajas de productos no pedidos deben ser un número entero mayor que cero.',
       )
     }
     if (seen.has(extra.productId)) {
@@ -77,7 +92,7 @@ export async function insertExtraLines(
         'Ese producto ya está en el pedido; captura su recepción en su línea.',
       )
     }
-    const quantity = extra.boxes * product.factor
+    const quantity = extra.boxes * product.factor + (extra.pieces ?? 0)
     if (!fitsInt4(quantity)) {
       throw new AppError('invalid', 'El pedido es demasiado grande.')
     }

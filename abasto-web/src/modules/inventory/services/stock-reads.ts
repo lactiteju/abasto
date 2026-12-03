@@ -6,6 +6,7 @@ import type { Actor } from '#/modules/access/lib/policy'
 import { user } from '#/db/auth-schema'
 import { products, suppliers } from '#/modules/catalog/db/schema'
 import {
+  clearedLosses,
   lots,
   stockMinimums,
   stockMovements,
@@ -297,6 +298,12 @@ export async function listLossMovements(
         eq(stockMovements.warehouseId, input.warehouseId),
         eq(stockMovements.type, 'loss'),
         lt(stockMovements.quantity, 0),
+        notExists(
+          db
+            .select({ id: clearedLosses.movementId })
+            .from(clearedLosses)
+            .where(eq(clearedLosses.movementId, stockMovements.id)),
+        ),
         notExists(
           db
             .select({ id: voids.id })

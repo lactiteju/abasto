@@ -8,6 +8,8 @@ export type PriceInfo = {
   presentationName: string
   factor: number
   priceCents: number | null
+  /** Presentation barcode, when the catalog has one. */
+  barcode?: string | null
 }
 
 export type SellableOption = {
@@ -31,6 +33,8 @@ export type SellableOption = {
   imageUrl: string | null
   supplierId: string | null
   supplierName: string | null
+  /** Presentation barcodes (alternate codes the search also matches). */
+  barcode?: string | null
 }
 
 /** Product facts the stock read carries beyond availability. */
@@ -73,6 +77,7 @@ export function buildSellable(
             imageUrl: product?.imageUrl ?? null,
             supplierId: product?.supplierId ?? null,
             supplierName: product?.supplierName ?? null,
+            ...(price.barcode ? { barcode: price.barcode } : {}),
           },
         ]
   })
@@ -86,6 +91,8 @@ export type SellableProduct = {
   imageUrl: string | null
   supplierId: string | null
   supplierName: string | null
+  /** Barcodes of the product's presentations. */
+  codes: Array<string>
   /** Base unit in plural ("piezas"). */
   unit: string
   /** Base units still available, shared by every presentation. */
@@ -109,11 +116,13 @@ export function groupSellable(
       imageUrl: option.imageUrl,
       supplierId: option.supplierId,
       supplierName: option.supplierName,
+      codes: [],
       unit: option.unit,
       availableBase: option.availableBase,
       box: null,
       piece: null,
     }
+    if (option.barcode) group.codes.push(option.barcode)
     if (option.factor === 1) group.piece ??= option
     else if (!group.box || option.factor > group.box.factor) group.box = option
     byProduct.set(option.productId, group)
@@ -122,7 +131,7 @@ export function groupSellable(
 }
 
 export type SellableFilter = {
-  /** Name or SKU, case- and accent-insensitive. */
+  /** Name, SKU or barcode, case- and accent-insensitive. */
   query: string
   /** Supplier id; empty means every supplier. */
   supplierId: string
@@ -135,6 +144,8 @@ type Filterable = {
   productName: string
   sku: string
   supplierId: string | null
+  /** Alternate codes (presentation barcodes) the search also matches. */
+  codes?: ReadonlyArray<string>
 }
 
 /** Rows the new-order table shows for the current search and filters. */
@@ -149,7 +160,8 @@ export function filterSellable<T extends Filterable>(
       (!onlyIds || onlyIds.has(option.productId)) &&
       (!needle ||
         normalize(option.productName).includes(needle) ||
-        normalize(option.sku).includes(needle)),
+        normalize(option.sku).includes(needle) ||
+        (option.codes ?? []).some((code) => normalize(code).includes(needle))),
   )
 }
 

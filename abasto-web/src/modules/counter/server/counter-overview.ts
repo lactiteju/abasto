@@ -1,5 +1,9 @@
+import { inArray } from 'drizzle-orm'
+
+import { db } from '#/db'
 import { can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
+import { presentations } from '#/modules/catalog/db/schema'
 import { archivedProductIds } from '#/modules/catalog/services/product-reads'
 import { getOpenCashSession } from '#/modules/cash/services/cash-sessions'
 import { buildSellable } from '#/modules/counter/lib/sellable'
@@ -58,6 +62,7 @@ export async function getCounterOverview(
     getOpenCashSession(actor, selected.id),
     archivedProductIds(),
   ])
+  const barcodes = await readBarcodes(prices.map((p) => p.presentationId))
   return {
     ...base,
     selectedId: selected.id,
@@ -66,8 +71,27 @@ export async function getCounterOverview(
     orders,
     customers: customers.map(({ id, name }) => ({ id, name })),
     sellable: buildSellable(
-      prices.filter((price) => !archived.has(price.productId)),
+      prices
+        .filter((price) => !archived.has(price.productId))
+        .map((price) => ({
+          ...price,
+          barcode: barcodes.get(price.presentationId) ?? null,
+        })),
       stock,
     ),
   }
+}
+
+/** Barcodes of the given presentations, so the counter search finds alternate codes. */
+async function readBarcodes(ids: Array<string>) {
+  if (!ids.length) return new Map<string, string>()
+  const rows = await db
+    .select({ id: presentations.id, barcode: presentations.barcode })
+    .from(presentations)
+    .where(inArray(presentations.id, ids))
+  return new Map(
+    rows.flatMap((row) =>
+      row.barcode ? [[row.id, row.barcode] as const] : [],
+    ),
+  )
 }

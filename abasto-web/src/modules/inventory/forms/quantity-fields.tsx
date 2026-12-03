@@ -16,6 +16,8 @@ type QuantityFieldsProps = {
     patch: Partial<{ presentationId: string; packs: string; loose: string }>,
   ) => void
   label?: string
+  /** Inside a table cell: the label is only for screen readers and no total is shown. */
+  compact?: boolean
 }
 
 /** Quantity typed as packs of a presentation plus loose base units. */
@@ -27,6 +29,7 @@ export function QuantityFields({
   loose,
   onChange,
   label = 'Cantidad',
+  compact = false,
 }: QuantityFieldsProps) {
   const presentation = presentations.find(({ id }) => id === presentationId)
   const total = presentation
@@ -37,11 +40,21 @@ export function QuantityFields({
     : null
   return (
     <div className="grid gap-1.5">
-      <span className="text-[13px] font-medium text-[#513f45]">{label}</span>
-      <div className="grid grid-cols-[1fr_1.2fr_1fr] gap-2">
+      <span
+        className={
+          compact ? 'sr-only' : 'text-[13px] font-medium text-[#513f45]'
+        }
+      >
+        {label}
+      </span>
+      <div
+        className={`grid gap-2 ${
+          compact ? 'grid-cols-[64px_auto_72px]' : 'grid-cols-[1fr_1.2fr_1fr]'
+        }`}
+      >
         <FieldInput
           inputMode="numeric"
-          aria-label={`${label} en presentación`}
+          aria-label={compact ? label : `${label} en presentación`}
           placeholder="0"
           value={packs}
           onChange={(event) => onChange({ packs: event.target.value })}
@@ -60,13 +73,15 @@ export function QuantityFields({
         </FieldSelect>
         <FieldInput
           inputMode="numeric"
-          aria-label={`${unit} sueltas`}
+          aria-label={
+            compact ? `${unit} sueltas de ${label}` : `${unit} sueltas`
+          }
           placeholder={`${unit} sueltas`}
           value={loose}
           onChange={(event) => onChange({ loose: event.target.value })}
         />
       </div>
-      {total?.ok && total.value > 0 && (
+      {!compact && total?.ok && total.value > 0 && (
         <small className="text-[11px] text-[#9c888f]">
           Total: {total.value} {unit}
         </small>

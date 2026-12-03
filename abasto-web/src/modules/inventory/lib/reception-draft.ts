@@ -1,4 +1,8 @@
 import { parseBoxCount } from '#/modules/inventory/lib/box-count'
+import {
+  parseWholeNumber,
+  splitBaseUnits,
+} from '#/modules/inventory/lib/quantity'
 import { fail } from '#/modules/inventory/lib/parsed'
 import type { Parsed } from '#/modules/inventory/lib/parsed'
 import {
@@ -14,6 +18,8 @@ export type ReceptionLine = {
   lineId: string
   productId: string
   orderedBoxes: number
+  /** Loose ordered pieces on top of the boxes. */
+  orderedPieces?: number
   /** Base units per box; 1 means the product is ordered by the piece. */
   boxFactor?: number
   /** Ordered supplier amounts; when present the price per piece is editable. */
@@ -23,7 +29,11 @@ export type ReceptionLine = {
 /** The boxes that arrived (defaulting to the ordered ones) and the damaged ones are typed; the good boxes are derived. */
 export type ReceptionLineDraft = {
   received: string
+  /** Loose pieces received on top of the boxes; blank means none. */
+  receivedPieces?: string
   damaged: string
+  /** Loose pieces damaged on top of the boxes; blank means none. */
+  damagedPieces?: string
   expiresOn: string
   /** Checked when the good boxes carry no expiry date. */
   noExpiry?: boolean
@@ -33,6 +43,8 @@ export type ReceptionLineDraft = {
 
 export type ReplacementDraft = {
   boxes: string
+  /** Loose pieces on top of the boxes; blank means none. */
+  pieces?: string
   expiresOn: string
   /** Checked when the replaced boxes carry no expiry date. */
   noExpiry?: boolean
@@ -61,14 +73,28 @@ export type ReceptionDraft = {
   replacements: Readonly<Record<string, ReplacementDraft | undefined>>
 }
 
-/** Open "Por reponer" boxes by pending id for the order's supplier. */
-export type OwedBoxes = Readonly<Record<string, number | undefined>>
+/**
+ * What the supplier owes on one balance: whole boxes, or open pieces with the
+ * balance's pieces per box (to allow loose pieces).
+ */
+export type OwedAmount = number | { units: number; boxFactor: number }
+
+/** Open "Por reponer" amounts by pending id for the order's supplier. */
+export type OwedBoxes = Readonly<Record<string, OwedAmount | undefined>>
+
+const owedUnits = (owed: OwedAmount | undefined) =>
+  typeof owed === 'object' ? owed.units : (owed ?? 0)
+
+const owedFactor = (owed: OwedAmount | undefined) =>
+  typeof owed === 'object' ? Math.max(owed.boxFactor, 1) : 1
 
 /** A line as it starts: everything ordered arrived, nothing damaged. */
 export const emptyLine = (line: {
   orderedBoxes: number
+  orderedPieces?: number
 }): ReceptionLineDraft => ({
   received: String(line.orderedBoxes),
+  ...(line.orderedPieces ? { receivedPieces: String(line.orderedPieces) } : {}),
   damaged: '0',
   expiresOn: '',
   noExpiry: false,
@@ -95,6 +121,35 @@ const count = (text: string) => {
 export const goodBoxes = (received: string, damaged: string) =>
   Math.max(count(received) - count(damaged), 0)
 
+const pieceCount = (text: string | undefined) => {
+  const parsed = parseWholeNumber(text ?? '')
+  return parsed.ok ? parsed.value : 0
+}
+
+const factorOf = (line: { boxFactor?: number }) =>
+  Math.max(line.boxFactor ?? 1, 1)
+
+/** Pieces of the received (or damaged) amount typed: boxes × factor + loose pieces. */
+export const typedUnits = (
+  line: { boxFactor?: number },
+  boxes: string,
+  pieces: string | undefined,
+) => count(boxes) * factorOf(line) + pieceCount(pieces)
+
+/** Pieces ordered on a line: boxes × factor + loose pieces. */
+export const orderedUnits = (line: ReceptionLine) =>
+  line.orderedBoxes * factorOf(line) + (line.orderedPieces ?? 0)
+
+const receivedUnitsOf = (line: ReceptionLine, entry: ReceptionLineDraft) =>
+  typedUnits(line, entry.received, entry.receivedPieces)
+
+const damagedUnitsOf = (line: ReceptionLine, entry: ReceptionLineDraft) =>
+  typedUnits(line, entry.damaged, entry.damagedPieces)
+
+/** Good pieces of a line: received − damaged, never below zero. */
+export const goodUnits = (line: ReceptionLine, entry: ReceptionLineDraft) =>
+  Math.max(receivedUnitsOf(line, entry) - damagedUnitsOf(line, entry), 0)
+
 /** Problems by line id (and by pending id for replacements); empty when valid. */
 export function receptionIssues(
   lines: ReadonlyArray<ReceptionLine>,
@@ -106,27 +161,35 @@ export function receptionIssues(
     const entry = draft.lines[line.lineId] ?? emptyLine(line)
     const received = parseBoxCount(entry.received)
     const damaged = parseBoxCount(entry.damaged)
+    const receivedPieces = parseWholeNumber(entry.receivedPieces ?? '')
+    const damagedPieces = parseWholeNumber(entry.damagedPieces ?? '')
     const priceIssue = piecePriceIssue(line, entry.price)
     if (!received.ok) issues[line.lineId] = received.message
     else if (!damaged.ok) issues[line.lineId] = damaged.message
-    else if (damaged.value > received.value) {
+    else if (!receivedPieces.ok) issues[line.lineId] = receivedPieces.message
+    else if (!damagedPieces.ok) issues[line.lineId] = damagedPieces.message
+    else if (damagedUnitsOf(line, entry) > receivedUnitsOf(line, entry)) {
       issues[line.lineId] =
         `Las dañadas no pueden superar las ${line.boxFactor === 1 ? 'piezas' : 'cajas'} recibidas.`
     } else if (priceIssue) {
       issues[line.lineId] = priceIssue
-    } else if (received.value - damaged.value > 0 && !declaresExpiry(entry)) {
+    } else if (goodUnits(line, entry) > 0 && !declaresExpiry(entry)) {
       issues[line.lineId] = missingExpiry
     }
   }
   for (const [pendingId, item] of Object.entries(draft.replacements)) {
     if (!item) continue
     const boxes = parseBoxCount(item.boxes)
-    const limit = owed[pendingId] ?? 0
+    const pieces = parseWholeNumber(item.pieces ?? '')
+    const factor = owedFactor(owed[pendingId])
+    const limit = owedUnits(owed[pendingId])
     if (!boxes.ok) issues[pendingId] = boxes.message
-    else if (boxes.value > limit) {
+    else if (!pieces.ok) issues[pendingId] = pieces.message
+    else if (boxes.value * factor + pieces.value > limit) {
+      const split = splitBaseUnits(limit, factor)
       issues[pendingId] =
-        `El proveedor debe ${limit} ${limit === 1 ? 'caja' : 'cajas'}.`
-    } else if (boxes.value > 0 && !declaresExpiry(item)) {
+        `El proveedor debe ${amountText(split.packs, split.loose, 'caja', 'cajas')}.`
+    } else if (boxes.value + pieces.value > 0 && !declaresExpiry(item)) {
       issues[pendingId] = missingExpiry
     }
   }
@@ -141,25 +204,39 @@ export const missingBoxes = (ordered: number, received: string) =>
 export const surplusBoxes = (ordered: number, received: string) =>
   Math.max(count(received) - ordered, 0)
 
-/** What the confirmation will record: totals across lines. */
+/** What the confirmation will record: totals across lines, as boxes plus loose pieces. */
 export function receptionSummary(
   lines: ReadonlyArray<ReceptionLine>,
   draft: ReceptionDraft,
 ) {
-  return lines.reduce(
-    (total, line) => {
-      const entry = draft.lines[line.lineId] ?? emptyLine(line)
-      return {
-        good: total.good + goodBoxes(entry.received, entry.damaged),
-        damaged: total.damaged + count(entry.damaged),
-        missing:
-          total.missing + missingBoxes(line.orderedBoxes, entry.received),
-        surplus:
-          total.surplus + surplusBoxes(line.orderedBoxes, entry.received),
-      }
-    },
-    { good: 0, damaged: 0, missing: 0, surplus: 0 },
-  )
+  const sum = { good: 0, damaged: 0, missing: 0, surplus: 0 }
+  const loose = {
+    goodPieces: 0,
+    damagedPieces: 0,
+    missingPieces: 0,
+    surplusPieces: 0,
+  }
+  const add = (
+    key: keyof typeof sum,
+    pieceKey: keyof typeof loose,
+    units: number,
+    factor: number,
+  ) => {
+    const split = splitBaseUnits(units, factor)
+    sum[key] += split.packs
+    loose[pieceKey] += split.loose
+  }
+  for (const line of lines) {
+    const entry = draft.lines[line.lineId] ?? emptyLine(line)
+    const factor = factorOf(line)
+    const received = receivedUnitsOf(line, entry)
+    const ordered = orderedUnits(line)
+    add('good', 'goodPieces', goodUnits(line, entry), factor)
+    add('damaged', 'damagedPieces', damagedUnitsOf(line, entry), factor)
+    add('missing', 'missingPieces', Math.max(ordered - received, 0), factor)
+    add('surplus', 'surplusPieces', Math.max(received - ordered, 0), factor)
+  }
+  return { ...sum, ...loose }
 }
 
 /** Shown when stock that enters is already past its expiry and not yet confirmed. */
@@ -179,13 +256,15 @@ export function expiredEntries(
   for (const line of lines) {
     const entry = draft.lines[line.lineId]
     if (!entry?.expiresOn || entry.expiresOn >= today) continue
-    if (goodBoxes(entry.received, entry.damaged) > 0) {
+    if (goodUnits(line, entry) > 0) {
       expired.push(line.lineId)
     }
   }
   for (const [pendingId, item] of Object.entries(draft.replacements)) {
     if (!item?.expiresOn || item.expiresOn >= today) continue
-    if (count(item.boxes) > 0) expired.push(pendingId)
+    if (count(item.boxes) + pieceCount(item.pieces) > 0) {
+      expired.push(pendingId)
+    }
   }
   return expired
 }
@@ -220,10 +299,14 @@ export function receptionInputFromDraft(
   const entries = lines.map((line) => {
     const entry = draft.lines[line.lineId] ?? emptyLine(line)
     const price = changedPiecePrice(line, entry.price)
+    const receivedPieces = pieceCount(entry.receivedPieces)
+    const damagedPieces = pieceCount(entry.damagedPieces)
     return {
       lineId: line.lineId,
       receivedBoxes: count(entry.received),
+      ...(receivedPieces > 0 ? { receivedPieces } : {}),
       damagedBoxes: count(entry.damaged),
+      ...(damagedPieces > 0 ? { damagedPieces } : {}),
       ...expiryFields(entry),
       ...(price === undefined ? {} : { listPricePerPiece: price }),
     }
@@ -232,11 +315,13 @@ export function receptionInputFromDraft(
   const replacements = Object.entries(draft.replacements).flatMap(
     ([pendingId, item]) => {
       const boxes = item ? count(item.boxes) : 0
-      if (!item || boxes === 0) return []
+      const pieces = item ? pieceCount(item.pieces) : 0
+      if (!item || boxes + pieces === 0) return []
       return [
         {
           pendingId,
           boxes,
+          ...(pieces > 0 ? { pieces } : {}),
           ...expiryFields(item),
         },
       ]
@@ -285,6 +370,23 @@ export const replacementBoxes = (draft: ReceptionDraft) =>
     0,
   )
 
+/** Loose pieces typed across all replacements; invalid text counts as zero. */
+export const replacementPieces = (draft: ReceptionDraft) =>
+  Object.values(draft.replacements).reduce(
+    (total, item) => total + (item ? pieceCount(item.pieces) : 0),
+    0,
+  )
+
+/** Whether the replacement typed is exactly everything owed (`owedPieces` loose on top of the boxes). */
+export const receivedAllOwed = (
+  entry: ReplacementDraft | undefined,
+  owedBoxes: number,
+  owedPieces = 0,
+) =>
+  entry !== undefined &&
+  entry.boxes.trim() === String(owedBoxes) &&
+  pieceCount(entry.pieces) === owedPieces
+
 /**
  * "Recibido" on an owed balance: everything owed arrived. Marking it again
  * undoes it. Any expiry date or "no expiry" mark already set stays.
@@ -293,15 +395,20 @@ export function toggleReceived(
   replacements: ReceptionDraft['replacements'],
   pendingId: string,
   owedBoxes: number,
+  owedPieces = 0,
 ): ReceptionDraft['replacements'] {
   const current = replacements[pendingId]
-  const all = String(owedBoxes)
+  const undo = receivedAllOwed(current, owedBoxes, owedPieces)
   return {
     ...replacements,
     [pendingId]: {
       ...current,
       expiresOn: current?.expiresOn ?? '',
-      boxes: current?.boxes.trim() === all ? '' : all,
+      boxes: undo ? '' : String(owedBoxes),
+      // Pieces appear in the draft only when there are some to fill or clear.
+      ...(owedPieces > 0 || current?.pieces
+        ? { pieces: undo ? '' : String(owedPieces || '') }
+        : {}),
     },
   }
 }
@@ -309,36 +416,72 @@ export function toggleReceived(
 const plural = (amount: number, one: string, many: string) =>
   `${amount} ${amount === 1 ? one : many}`
 
+/** "5 cajas + 3 pz": boxes and loose pieces, either may be zero but not both unless nothing. */
+const amountText = (
+  boxes: number,
+  pieces: number,
+  one: string,
+  many: string,
+) => {
+  const parts = []
+  if (boxes > 0 || pieces === 0) parts.push(plural(boxes, one, many))
+  if (pieces > 0) parts.push(`${pieces} pz`)
+  return parts.join(' + ')
+}
+
 /** One line for the confirmation: what enters stock and what stays with the supplier. */
 export function receptionSummaryText(totals: {
   good: number
   replaced: number
+  /** Loose pieces replaced on top of `replaced` boxes. */
+  replacedPieces?: number
   missing: number
   damaged: number
   /** Boxes received above the ordered ones: they enter without cost. */
   surplus?: number
+  /** Loose pieces on top of each amount's boxes. */
+  goodPieces?: number
+  missingPieces?: number
+  damagedPieces?: number
+  surplusPieces?: number
   /** Every ordered product is sold by the piece: count pieces, not boxes. */
   piecesOnly?: boolean
 }) {
   const [one, many] = totals.piecesOnly
     ? ['pieza', 'piezas']
     : ['caja', 'cajas']
+  const goodPieces = totals.goodPieces ?? 0
+  const missingPieces = totals.missingPieces ?? 0
+  const damagedPieces = totals.damagedPieces ?? 0
+  const surplusPieces = totals.surplusPieces ?? 0
+  const replacedPieces = totals.replacedPieces ?? 0
+  const replaced =
+    totals.replaced > 0 && replacedPieces > 0
+      ? `${totals.replaced} + ${replacedPieces} pz`
+      : replacedPieces > 0
+        ? `${replacedPieces} pz`
+        : String(totals.replaced)
   const entering =
-    totals.good === 0 && totals.replaced === 0
+    totals.good === 0 &&
+    goodPieces === 0 &&
+    totals.replaced === 0 &&
+    replacedPieces === 0
       ? `No entra ninguna ${one}`
-      : `${totals.good === 1 ? 'Entra' : 'Entran'} ${plural(totals.good, one, many)}`
+      : `${totals.good === 1 && goodPieces === 0 ? 'Entra' : 'Entran'} ${amountText(totals.good, goodPieces, one, many)}`
   return [
-    totals.replaced > 0
-      ? `${entering} + ${totals.replaced} de reposición`
+    totals.replaced > 0 || replacedPieces > 0
+      ? `${entering} + ${replaced} de reposición`
       : entering,
-    totals.missing > 0
-      ? plural(totals.missing, 'faltante nuevo', 'faltantes nuevos')
+    totals.missing > 0 || missingPieces > 0
+      ? totals.missing > 0
+        ? `${plural(totals.missing, 'faltante nuevo', 'faltantes nuevos')}${missingPieces > 0 ? ` + ${missingPieces} pz` : ''}`
+        : `${missingPieces} pz de faltante nuevo`
       : null,
-    totals.surplus
-      ? `${plural(totals.surplus, one, many)} de más sin costo`
+    totals.surplus || surplusPieces
+      ? `${amountText(totals.surplus ?? 0, surplusPieces, one, many)} de más sin costo`
       : null,
-    totals.damaged > 0
-      ? `${totals.damaged} ${totals.damaged === 1 ? 'dañada' : 'dañadas'} por devolver`
+    totals.damaged > 0 || damagedPieces > 0
+      ? `${amountText(totals.damaged, damagedPieces, 'dañada', 'dañadas')} por devolver`
       : null,
   ]
     .filter(Boolean)
@@ -368,6 +511,7 @@ export function receptionOutcome(
     summary: receptionSummaryText({
       ...receptionSummary(lines, draft),
       replaced: replacementBoxes(draft),
+      replacedPieces: replacementPieces(draft),
       piecesOnly:
         lines.length > 0 && lines.every((line) => line.boxFactor === 1),
     }),
