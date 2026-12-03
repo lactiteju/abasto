@@ -6,11 +6,7 @@ import type { Actor } from '#/modules/access/lib/policy'
 import { resolveCustomerPrice } from '#/modules/customers/services/commercial-rules'
 import type { CommercialRule } from '#/modules/customers/services/commercial-rules'
 import { presentations } from '#/modules/catalog/db/schema'
-import {
-  fifoPlanner,
-  lineListPrice,
-  readSellableLots,
-} from '#/modules/orders/services/order-allocation'
+import { lineListPrice } from '#/modules/orders/services/order-allocation'
 import { validateLines } from '#/modules/orders/services/order-quotes'
 import type { OrderLineInput } from '#/modules/orders/services/order-quotes'
 import { readWarehousePrices } from '#/modules/pricing/services/price-reads'
@@ -78,24 +74,11 @@ export async function computeQuotePreview(input: {
       ),
     )
   const byId = new Map(found.map((row) => [row.id, row]))
-  const plan = fifoPlanner(
-    await readSellableLots(
-      db,
-      input.warehouseId,
-      found.map((row) => row.productId),
-      { lock: false },
-    ),
-  )
   const lines: Array<QuotePreviewLine> = []
   for (const line of input.lines) {
     const presentation = byId.get(line.presentationId)
     const listPriceCents = presentation
       ? lineListPrice({
-          isDefault: presentation.isDefault,
-          firstLot: plan(
-            presentation.productId,
-            line.quantity * presentation.factor,
-          ).firstLot,
           standardPriceCents: prices.get(line.presentationId),
         })
       : null

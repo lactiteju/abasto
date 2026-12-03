@@ -46,7 +46,7 @@ async function rejects(
 }
 
 describe('transferBoxes', () => {
-  test('takes boxes FEFO across lots and keeps expiry, code, cost and price', async () => {
+  test('takes boxes FEFO across lots and keeps expiry, code and cost', async () => {
     const fx = await setupTransfers()
     const late = await receive(fx, {
       productId: fx.water.id,
@@ -54,7 +54,6 @@ describe('transferBoxes', () => {
       totalCostCents: 2400,
       lotCode: 'LATE',
       expiresOn: '2099-06-01',
-      salePriceCents: 3000,
     })
     const early = await receive(fx, {
       productId: fx.water.id,
@@ -62,7 +61,6 @@ describe('transferBoxes', () => {
       totalCostCents: 1800,
       lotCode: 'EARLY',
       expiresOn: '2099-01-01',
-      salePriceCents: 2000,
     })
     const { id } = await transferBoxes(fx.owner, move(fx, 2))
     // 24 units: 18 from EARLY, 6 from LATE.
@@ -79,12 +77,11 @@ describe('transferBoxes', () => {
         lot.expiresOn,
         lot.onHand,
         lot.sourceLotId,
-        lot.salePriceCents,
         lot.receivedCostCents,
       ]),
     ).toEqual([
-      ['EARLY', '2099-01-01', 18, early.id, 2000, 1800],
-      ['LATE', '2099-06-01', 6, late.id, 3000, 600],
+      ['EARLY', '2099-01-01', 18, early.id, 1800],
+      ['LATE', '2099-06-01', 6, late.id, 600],
     ])
     for (const lot of destination)
       expect(await ledgerSum(lot.id)).toBe(lot.onHand)

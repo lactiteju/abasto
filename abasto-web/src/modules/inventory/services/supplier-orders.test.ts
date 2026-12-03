@@ -428,10 +428,10 @@ describe('receiveSupplierOrder', () => {
       expiresOn: '2026-12-01',
       receivedQuantity: 120,
       receivedCostCents: 13440,
-      salePriceCents: 2000,
+      salePriceCents: null,
       onHand: 120,
     })
-    // Standard 1500 is below the 2016 cost per box: the lot follows the standard.
+    // Lots carry only their cost.
     expect(sodaLot).toMatchObject({
       receivedQuantity: 48,
       receivedCostCents: 4032,

@@ -198,7 +198,7 @@ describe('replacements at reception', () => {
       code: result.order.code,
       receivedQuantity: 24,
       receivedCostCents: 2688,
-      salePriceCents: 2000,
+      salePriceCents: null,
       onHand: 24,
     })
     const movements = await db

@@ -22,11 +22,7 @@ import {
   applyReceivedPrices,
   saveCatalogPrices,
 } from '#/modules/inventory/services/reception-prices'
-import {
-  lotSalePrice,
-  receiveLot,
-  standardBoxPrices,
-} from '#/modules/inventory/services/reception-lots'
+import { receiveLot } from '#/modules/inventory/services/reception-lots'
 import { orderNotFound } from '#/modules/inventory/services/supplier-order-reads'
 import {
   loadSupplierBalances,
@@ -330,11 +326,6 @@ export async function receiveSupplierOrder(
         boxProducts,
       )
     }
-    const prices = await standardBoxPrices(
-      tx,
-      order.warehouseId,
-      boxProducts.values(),
-    )
     const replacementLots: Array<Lot> = []
     for (const [index, item] of replacements.entries()) {
       const balance = balances[index]
@@ -364,12 +355,6 @@ export async function receiveSupplierOrder(
           expiresOn: item.expiresOn || null,
           units,
           costCents,
-          // Compared per piece, so loose pieces need no fractional boxes.
-          salePriceCents: lotSalePrice(
-            prices.get(balance.productId),
-            costCents * balance.boxFactor,
-            units,
-          ),
           reason: 'Reposición del proveedor',
           actorId: actor.userId,
         }),
@@ -420,12 +405,6 @@ export async function receiveSupplierOrder(
           paidGoodUnits,
           line.quantity,
         )
-        // The sale price follows the ordered cost per piece, so free boxes never cheapen it.
-        const orderedCostCents = lineShareCents(
-          line.totalCostCents,
-          goodUnits,
-          line.quantity,
-        )
         lots.push(
           await receiveLot(tx, {
             productId: line.productId,
@@ -436,12 +415,6 @@ export async function receiveSupplierOrder(
             expiresOn,
             units: goodUnits,
             costCents,
-            // Compared per piece: price × pieces ≥ cost per box × pieces, so loose pieces need no fractional boxes.
-            salePriceCents: lotSalePrice(
-              prices.get(line.productId),
-              orderedCostCents * line.boxFactor,
-              goodUnits,
-            ),
             reason: 'Compra',
             actorId: actor.userId,
           }),
@@ -484,11 +457,6 @@ export async function receiveSupplierOrder(
           expiresOn: line.expiresOn,
           units: line.quantity,
           costCents: line.totalCostCents,
-          salePriceCents: lotSalePrice(
-            prices.get(line.productId),
-            line.totalCostCents * line.boxFactor,
-            line.quantity,
-          ),
           reason: 'Compra sin pedido',
           actorId: actor.userId,
         }),

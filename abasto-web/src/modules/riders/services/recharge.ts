@@ -86,7 +86,6 @@ export async function addToAssignment(
   const sellable = await readSellableLots(tx, warehouseId, productIds, {
     lock: true,
   })
-  const lotById = new Map(sellable.map((lot) => [lot.id, lot]))
   const pricing = await readPricing(tx, warehouseId)
   const plan = fifoPlanner(sellable)
   const plans = wanted.map((line) => ({
@@ -128,7 +127,6 @@ export async function addToAssignment(
       lineId,
       line.product,
       allocations[index],
-      lotById,
       pricing,
     )
     const held = current

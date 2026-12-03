@@ -260,7 +260,6 @@ export async function transferBoxes(
           sourceLotId: lot.id,
           code: lot.code,
           expiresOn: lot.expiresOn,
-          salePriceCents: lot.salePriceCents,
           receivedQuantity: units,
           receivedCostCents: transferredCostCents(
             lot.receivedCostCents,

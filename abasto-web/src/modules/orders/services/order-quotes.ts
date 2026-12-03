@@ -121,8 +121,6 @@ export async function quoteLines(
     const baseQuantity = line.quantity * presentation.factor
     const linePlan = plan(presentation.productId, baseQuantity)
     const listPriceCents = lineListPrice({
-      isDefault: presentation.isDefault,
-      firstLot: linePlan.firstLot,
       standardPriceCents: prices.get(line.presentationId),
     })
     if (listPriceCents == null) {

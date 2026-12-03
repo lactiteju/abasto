@@ -55,13 +55,12 @@ async function rejects(
 }
 
 describe('receiveTransfer', () => {
-  test('the destination lot keeps the source lot sale price', async () => {
+  test('lots carry no sale price of their own', async () => {
     const fx = await setupTransfers()
     const source = await receive(fx, {
       productId: fx.milkBox.id,
       quantity: 10,
       totalCostCents: 1000,
-      salePriceCents: 150,
     })
     const { id } = await dispatchTransfer(fx.managerA, {
       fromWarehouseId: fx.a.id,
@@ -80,8 +79,8 @@ describe('receiveTransfer', () => {
       .select()
       .from(lots)
       .where(eq(lots.warehouseId, fx.b.id))
-    expect(source.salePriceCents).toBe(150)
-    expect(created.salePriceCents).toBe(150)
+    expect(source.salePriceCents).toBeNull()
+    expect(created.salePriceCents).toBeNull()
   })
 
   test('full receipt creates a lot in B with the same code, expiry and prorated cost', async () => {

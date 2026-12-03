@@ -169,15 +169,11 @@ describe('getStoreCatalog', () => {
     ).toBe('Pocas')
   })
 
-  test('the default presentation shows the sale price of the lot an order would take', async () => {
+  test('the default presentation shows the catalog price whatever the lot', async () => {
     const fx = await setupOrders()
-    await receive(fx, {
-      productId: fx.milkBox.id,
-      quantity: 30,
-      salePriceCents: 950,
-    })
+    await receive(fx, { productId: fx.milkBox.id, quantity: 30 })
     const [milk] = await getStoreCatalog(fx.a.id)
-    expect(milk.presentations.map((p) => p.priceCents)).toEqual([950, 12000])
+    expect(milk.presentations.map((p) => p.priceCents)).toEqual([1000, 12000])
   })
 
   test('hides unpublished products and other warehouses prices', async () => {

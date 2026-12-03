@@ -9,7 +9,11 @@ import { InboxIcon } from 'lucide-react'
 import { EmptyState } from '#/modules/counter/components/empty-state'
 import { OrderRowActions } from '#/modules/counter/components/order-row-actions'
 import { StatusBadge } from '#/modules/counter/components/status-badge'
-import { expiryLabel, orderCode } from '#/modules/counter/lib/order-format'
+import {
+  expiryLabel,
+  orderCode,
+  orderDateLabel,
+} from '#/modules/counter/lib/order-format'
 import { openOnRowKey } from '#/modules/counter/lib/order-row-menu'
 import { formatCents } from '#/modules/pricing/lib/money'
 import type { OrderSummary } from '#/modules/orders/services/order-reads'
@@ -56,6 +60,9 @@ export function OrderList({
                 <span className="block truncate text-[13px] text-[#785e67]">
                   {order.customerName}
                 </span>
+                <span className="block text-xs text-[#785e67]">
+                  {orderDateLabel(order.createdAt, now)}
+                </span>
               </div>
               <StatusBadge status={order.status} />
             </div>
@@ -83,6 +90,7 @@ export function OrderList({
           <thead>
             <tr>
               <Th>Pedido</Th>
+              <Th>Fecha</Th>
               <Th>Cliente</Th>
               <Th>Estado</Th>
               <Th className="text-right">Total</Th>
@@ -107,6 +115,9 @@ export function OrderList({
                       ? expiryLabel(order.expiresAt, now)
                       : ''}
                   </CellNote>
+                </Td>
+                <Td className="whitespace-nowrap">
+                  {orderDateLabel(order.createdAt, now)}
                 </Td>
                 <Td>{order.customerName}</Td>
                 <Td>

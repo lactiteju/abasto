@@ -39,3 +39,18 @@
 ## T6 — Saldos con el proveedor en cajas + piezas en todas las vistas
 
 - `components/supplier-pendings-tab.tsx`, `forms/order-dialog.tsx`, `forms/return-dialog.tsx`, `forms/scrap-dialog.tsx`, `lib/pending-return.ts`: mostrar lo que se debe como «N cajas + M pz» usando `owedQuantity` (ya expuesto por `services/supplier-pendings.ts`) en lugar de `owedBoxes` redondeado.
+
+## T7 — Fecha del pedido en la lista de mostrador
+
+- En Ventas/mostrador, la lista de pedidos (`abasto-web/src/modules/counter/components/order-list.tsx` y relacionados) agrega una columna «Fecha» con la fecha y hora en que se creó el pedido (p.ej. «Hoy 2:48 p. m.», «Ayer …» o «02 dic 2026 …», según el helper de fechas que ya use la app), para distinguir a simple vista los de hoy.
+- Si el dato no llega al cliente, exponerlo desde el servidor del mostrador. Pruebas bun del formato si aplica.
+
+## T8 — El precio de venta siempre viene del catálogo
+
+Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el precio de venta siempre se toma del catálogo vigente (precio estándar del almacén y reglas de precio por cliente/ruta que ya existan).
+
+- Dejar de leer `lots.sale_price_cents` en todos los cálculos de precio: repartos (`modules/riders/services/assignments.ts` `allocationRows`, `recharge.ts`), pedidos/mostrador (`modules/orders/services/order-allocation.ts` y quien use `salePriceCents`), traspasos y cualquier otro lector. El precio sale del catálogo vigente en el momento de la operación.
+- Dejar de escribirlo en recepción, compras, traspasos (`lotSalePrice` en `inventory/services/reception-lots.ts`, `supplier-reception.ts`, `reception-extras.ts`, etc.). Mantener la columna (nullable o sin uso) para no romper datos; no hace falta migración salvo que la columna sea NOT NULL — en ese caso, migración que la haga nullable.
+- Precios ya congelados donde corresponde (asignación de reparto `rider_allocations.priceCents`, líneas de pedido reservado) siguen igual: se fijan al asignar/reservar, no al recibir.
+- Quitar avisos/UI que muestren o comparen el precio del lote, si existen.
+- Actualizar pruebas bun afectadas y agregar: cambiar el precio estándar después de recibir un lote ⇒ el siguiente reparto y el siguiente pedido usan el precio nuevo.
