@@ -172,36 +172,3 @@ export function LossVoidDialog({ loss, onClose }: LossDialogProps) {
     </InventoryDialog>
   )
 }
-
-/** Owner «Eliminar merma»: erases the merma and its history for good. */
-export function LossDeleteDialog({ loss, onClose }: LossDialogProps) {
-  const actions = useInventoryActions()
-
-  async function confirm() {
-    const result = await actions.deleteLoss(loss.movementId)
-    if (result) onClose()
-  }
-
-  return (
-    <InventoryDialog
-      title="Eliminar merma"
-      description="La merma se borra para siempre, sin dejar historial, y sus piezas regresan al inventario. Esta acción no se puede deshacer."
-      onClose={onClose}
-    >
-      <LossProduct loss={loss} />
-      <DialogActions>
-        <ActionButton type="button" onClick={onClose}>
-          Conservar merma
-        </ActionButton>
-        <ActionButton
-          tone="primary"
-          type="button"
-          disabled={actions.pending}
-          onClick={() => void confirm()}
-        >
-          Eliminar para siempre
-        </ActionButton>
-      </DialogActions>
-    </InventoryDialog>
-  )
-}

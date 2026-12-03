@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
-import { deleteLoss, editLoss, voidLoss } from '#/modules/inventory/services/loss-edit'
+import { editLoss, voidLoss } from '#/modules/inventory/services/loss-edit'
 import { registerProductLoss } from '#/modules/inventory/services/product-loss'
 import { appendMovement } from '#/modules/inventory/services/stock-ledger'
 import { listLossMovements } from '#/modules/inventory/services/stock-reads'
@@ -183,15 +183,5 @@ describe('voidLoss', () => {
       voidLoss(fx.owner, { movementId: loss.id }),
     )
     expect(again.code).toBe('conflict')
-  })
-})
-
-describe('deleteLoss', () => {
-  test('erases the merma and its history; pieces go back', async () => {
-    const { fx, lot, loss } = await setup()
-    await deleteLoss(fx.owner, { movementId: loss.id })
-    expect(await onHandOf(lot.id)).toBe(10)
-    expect(await ledgerSum(lot.id)).toBe(10)
-    expect(await losses(fx)).toEqual([])
   })
 })

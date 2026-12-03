@@ -39,7 +39,6 @@ type LossesTabProps = {
   canEdit: boolean
   onEdit: (loss: LossTarget) => void
   onVoid: (loss: LossTarget) => void
-  onDelete: (loss: LossTarget) => void
 }
 
 type Entry = LossRow & { imageUrl: string | null; row: LossMovementRow }
@@ -55,7 +54,6 @@ export function LossesTab({
   canEdit,
   onEdit,
   onVoid,
-  onDelete,
 }: LossesTabProps) {
   const [query, setQuery] = useState('')
   const [motive, setMotive] = useState('Todos')
@@ -249,13 +247,6 @@ export function LossesTab({
                                         icon: <Undo2Icon size={16} />,
                                         destructive: true,
                                         onSelect: () => onVoid(target),
-                                      },
-                                      {
-                                        key: 'delete',
-                                        label: 'Eliminar merma',
-                                        icon: <Trash2Icon size={16} />,
-                                        destructive: true,
-                                        onSelect: () => onDelete(target),
                                       },
                                     ]
                               }

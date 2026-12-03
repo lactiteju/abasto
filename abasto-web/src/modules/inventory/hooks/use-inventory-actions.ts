@@ -9,7 +9,6 @@ import {
   editLossFn,
   registerProductLossFn,
   voidLossFn,
-  deleteLossFn,
   registerLossFn,
   setMinimumFn,
   warehouseStockFn,
@@ -188,9 +187,6 @@ export function useInventoryActions() {
             `Merma anulada: ${pieces} ${pieces === 1 ? 'pieza regresó' : 'piezas regresaron'} al inventario.`,
           ),
       }),
-    /** «Eliminar merma»: erased for good; its pieces go back to the lot. */
-    deleteLoss: (movementId: string) =>
-      run(() => deleteLossFn({ data: { movementId } }), 'Merma eliminada.'),
     /** "Quitar existencias" for another reason: a negative adjustment in the ledger. */
     adjustLot: (input: { lotId: string; quantity: number; reason: string }) =>
       run(() => adjustLotFn({ data: input }), 'Existencias quitadas.'),
