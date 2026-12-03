@@ -19,11 +19,7 @@ import {
   adjustLot,
   registerLoss,
 } from '#/modules/inventory/services/stock-adjustments'
-import {
-  deleteLoss,
-  editLoss,
-  voidLoss,
-} from '#/modules/inventory/services/loss-edit'
+import { editLoss, voidLoss } from '#/modules/inventory/services/loss-edit'
 import { registerProductLoss } from '#/modules/inventory/services/product-loss'
 import { countStock } from '#/modules/inventory/services/stock-counts'
 import { setMinimumStock } from '#/modules/inventory/services/stock-minimums'
@@ -155,12 +151,6 @@ export const voidLossFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
     runWithActor((actor) => voidLoss(actor, parseInput(lossVoidInput, data))),
-  )
-
-export const deleteLossFn = createServerFn({ method: 'POST' })
-  .validator((data: unknown) => data)
-  .handler(({ data }) =>
-    runWithActor((actor) => deleteLoss(actor, parseInput(lossVoidInput, data))),
   )
 
 export const countStockFn = createServerFn({ method: 'POST' })
