@@ -13,7 +13,6 @@ import { orders } from '#/modules/orders/db/schema'
 import type { OrderSource, OrderStatus } from '#/modules/orders/db/schema'
 import { now } from '#/modules/orders/services/clock'
 import {
-  fifoPlanner,
   lineListPrice,
   readSellableLots,
 } from '#/modules/orders/services/order-allocation'
@@ -144,7 +143,6 @@ export async function getStoreCatalog(
   const lots = await readSellableLots(db, warehouseId, [...details.keys()], {
     lock: false,
   })
-  const plan = fifoPlanner(lots)
   const freeOf = (productId: string) =>
     lots
       .filter((lot) => lot.productId === productId)
@@ -164,8 +162,6 @@ export async function getStoreCatalog(
     }
     const priceCents = row.isDefault
       ? lineListPrice({
-          isDefault: true,
-          firstLot: plan(row.productId, row.factor).firstLot,
           standardPriceCents: row.priceCents,
         })
       : row.priceCents

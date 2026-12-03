@@ -58,33 +58,34 @@ async function sell(
 }
 
 describe('selling from lots created by receiveSupplierOrder', () => {
-  test('FIFO takes the oldest received lot and charges its frozen price', async () => {
+  test('FIFO takes the oldest received lot and charges the current catalog price', async () => {
     const fx = await setupSupplierOrders()
     const customer = await createCustomer(fx.owner, { name: 'Cliente' })
-    const oldest = await arrive(fx, fx.milk, 4) // standard 2000 ≥ cost 1344: frozen at 2000
+    const oldest = await arrive(fx, fx.milk, 4) // standard 2000
     await setPrices(fx.owner, {
       warehouseId: fx.a.id,
       prices: [{ presentationId: boxOf(fx.milk).id, priceCents: 2500 }],
     })
-    const newer = await arrive(fx, fx.milk, 10) // frozen at 2500
-    expect([oldest.salePriceCents, newer.salePriceCents]).toEqual([2000, 2500])
+    const newer = await arrive(fx, fx.milk, 10)
+    expect([oldest.salePriceCents, newer.salePriceCents]).toEqual([null, null])
 
+    // The standard changed after receiving: the sale uses the new price for every lot.
     const placed = await sell(fx, customer.id, fx.milk, 6)
     expect(placed.lines[0]).toMatchObject({
-      unitPriceCents: 2000,
-      lineTotalCents: 12000,
+      unitPriceCents: 2500,
+      lineTotalCents: 15000,
     })
     const taken = Object.fromEntries(
       placed.lines[0].allocations.map((row) => [row.lotId, row.quantity]),
     )
     expect(taken).toEqual({ [oldest.id]: 48, [newer.id]: 24 })
 
-    // The oldest lot is gone: the next sale is charged the newer lot's price.
+    // The oldest lot is gone: the price is still the catalog one.
     const next = await sell(fx, customer.id, fx.milk, 1)
     expect(next.lines[0].unitPriceCents).toBe(2500)
   })
 
-  test('a lot whose cost exceeds the standard follows the standard price', async () => {
+  test('a lot whose cost exceeds the standard is still sold at the standard price', async () => {
     const fx = await setupSupplierOrders()
     const customer = await createCustomer(fx.owner, { name: 'Cliente' })
     // Soda costs 2016 per box and the standard is 1500: the lot has no own price.

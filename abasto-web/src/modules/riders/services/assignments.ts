@@ -164,15 +164,12 @@ export function allocationRows(
   lineId: string,
   product: ProductInfo,
   allocation: ReadonlyArray<{ lotId: string; quantity: number }>,
-  lotById: Map<string, { salePriceCents: number | null }>,
   { standard, ownPiece }: Pricing,
 ) {
   return allocation.map(({ lotId, quantity }) => {
-    const priceCents =
-      lotById.get(lotId)?.salePriceCents ??
-      (product.defaultPresentationId
-        ? standard.get(product.defaultPresentationId)
-        : null)
+    const priceCents = product.defaultPresentationId
+      ? standard.get(product.defaultPresentationId)
+      : null
     if (priceCents == null) {
       throw new AppError(
         'conflict',
@@ -263,7 +260,6 @@ export async function assignRider(
     const sellable = await readSellableLots(tx, warehouseId, productIds, {
       lock: true,
     })
-    const lotById = new Map(sellable.map((lot) => [lot.id, lot]))
     const pricing = await readPricing(tx, warehouseId)
     const plan = fifoPlanner(sellable)
     const plans = wanted.map((line) => ({
@@ -295,13 +291,7 @@ export async function assignRider(
       await tx
         .insert(riderAllocations)
         .values(
-          allocationRows(
-            stored.id,
-            line.product,
-            allocations[index],
-            lotById,
-            pricing,
-          ),
+          allocationRows(stored.id, line.product, allocations[index], pricing),
         )
     }
     return readAssignment(tx, assignment.id)

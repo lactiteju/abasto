@@ -230,13 +230,16 @@ describe('settleAssignment', () => {
     expect(await ledgerSum(second.id)).toBe(130)
   })
 
-  test('uses each lot price frozen at assignment', async () => {
+  test('charges the catalog price at assignment whatever lot it takes, and a later change uses the new price', async () => {
     const fx = await setupRiders()
     await receive(fx, { productId: fx.milkBox.id, quantity: 100 }) // standard 1000
-    await receive(fx, {
-      productId: fx.milkBox.id,
-      quantity: 100,
-      salePriceCents: 900,
+    await receive(fx, { productId: fx.milkBox.id, quantity: 100 })
+    await setPrices(fx.owner, {
+      warehouseId: fx.a.id,
+      prices: [
+        { presentationId: fx.piece(fx.milkBox).id, priceCents: 1100 },
+        { presentationId: fx.box(fx.milkBox).id, priceCents: 13_200 },
+      ],
     })
     const detail = await assignRider(fx.staffA, {
       riderId: fx.rider.id,
@@ -244,10 +247,11 @@ describe('settleAssignment', () => {
     })
     const settled = await settleAssignment(fx.staffA, {
       assignmentId: detail.id,
-      deliveredCents: 145_000,
+      deliveredCents: 165_000,
       lines: [{ lineId: detail.lines[0].id, boxes: 0, units: 0 }],
     })
-    expect(settled.expectedCents).toBe(100 * 1000 + 50 * 900)
+    // 12 boxes at 132.00 + 6 loose pieces at 11.00.
+    expect(settled.expectedCents).toBe(12 * 13_200 + 6 * 1100)
     expect(settled.differenceCents).toBe(0)
   })
 
@@ -546,9 +550,7 @@ describe('settleAssignment with a piece price', () => {
     const assign = (
       boxes: number,
       units: number,
-      lotsToReceive: Array<{ quantity: number; salePriceCents?: number }> = [
-        { quantity: 100 },
-      ],
+      lotsToReceive: Array<{ quantity: number }> = [{ quantity: 100 }],
     ) =>
       (async () => {
         for (const lot of lotsToReceive) {
@@ -617,23 +619,18 @@ describe('settleAssignment with a piece price', () => {
         ).text(),
       ),
     )
-    const detail = await assign(2, 5, [
-      { quantity: 100, salePriceCents: 48_000 },
-    ])
-    // 2 boxes at the lot price, 5 loose pieces at the piece price, not 480 / 12.
+    const detail = await assign(2, 5, [{ quantity: 100 }])
+    // 2 boxes at the box price, 5 loose pieces at the piece price, not 440 / 12.
     expect((await settle(detail, 0, 0)).expectedCents).toBe(
-      2 * 48_000 + 5 * 3667,
+      2 * 44_000 + 5 * 3667,
     )
   })
 
-  test('a box that spans two lots is prorated per lot; the loose pieces are the newest', async () => {
+  test('a box that spans two lots is priced from the catalog; the loose pieces at the piece price', async () => {
     const { assign, settle } = await setupWater()
-    const detail = await assign(2, 6, [
-      { quantity: 20 },
-      { quantity: 20, salePriceCents: 48_000 },
-    ]) // 30 pieces: 20 in the first lot, 10 in the second
+    const detail = await assign(2, 6, [{ quantity: 20 }, { quantity: 20 }]) // 30 pieces: 20 in the first lot, 10 in the second
     const settled = await settle(detail, 0, 0)
-    // First 24 pieces are boxes: 20 at 440/12 + 4 at 480/12; last 6 are loose.
-    expect(settled.expectedCents).toBe(73_333 + 16_000 + 6 * 3800)
+    // First 24 pieces are boxes at 440/12; last 6 are loose.
+    expect(settled.expectedCents).toBe(88_000 + 6 * 3800)
   })
 })

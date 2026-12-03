@@ -36,7 +36,6 @@ describe('sales report with rider deliveries', () => {
       productId: fx.milkBox.id,
       quantity: 100,
       totalCostCents: 2000,
-      salePriceCents: 900,
     })
     await fx.sell({ at: '2026-11-02T18:00:00Z', quantity: 3 })
     const rider = await createRider(fx.owner, {
@@ -51,7 +50,7 @@ describe('sales report with rider deliveries', () => {
     // 5 come back: 145 sold, 97 from the oldest lot and 48 from the next.
     const settled = await settleAssignment(fx.staffA, {
       assignmentId: assignment.id,
-      deliveredCents: 97 * 1000 + 48 * 900,
+      deliveredCents: 145 * 1000,
       lines: [{ lineId: assignment.lines[0].id, boxes: 0, units: 5 }],
     })
     expect(settled.differenceCents).toBe(0)
@@ -98,7 +97,6 @@ describe('sales report with rider deliveries', () => {
       productId: fx.milkBox.id,
       quantity: 100,
       totalCostCents: 2000,
-      salePriceCents: 900,
     })
     const rider = await createRider(fx.owner, {
       warehouseId: fx.a.id,
@@ -112,12 +110,12 @@ describe('sales report with rider deliveries', () => {
     // 5 back and 10 damaged: 135 sold, 100 from the oldest lot and 35 from the next.
     const settled = await settleAssignment(fx.staffA, {
       assignmentId: assignment.id,
-      deliveredCents: 100 * 1000 + 35 * 900,
+      deliveredCents: 135 * 1000,
       lines: [
         { lineId: assignment.lines[0].id, boxes: 0, units: 5, scrap: 10 },
       ],
     })
-    expect(settled.expectedCents).toBe(100 * 1000 + 35 * 900)
+    expect(settled.expectedCents).toBe(135 * 1000)
     const report = await getSalesReport(fx.owner, wide)
     expect(report.summary.units).toBe(135)
     expect(report.summary.revenueCents).toBe(settled.expectedCents!)
@@ -130,7 +128,6 @@ describe('sales report with rider deliveries', () => {
     await receive(fx, {
       productId: fx.milkBox.id,
       quantity: 100,
-      salePriceCents: 900,
     })
     const rider = await createRider(fx.owner, {
       warehouseId: fx.a.id,

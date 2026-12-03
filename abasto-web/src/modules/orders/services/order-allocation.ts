@@ -8,7 +8,7 @@ import { businessDate } from '#/modules/orders/services/clock'
 export type LineAllocation = Array<{ lotId: string; quantity: number }>
 export type SellableLot = Pick<
   Lot,
-  'id' | 'productId' | 'receivedAt' | 'onHand' | 'reserved' | 'salePriceCents'
+  'id' | 'productId' | 'receivedAt' | 'onHand' | 'reserved'
 >
 
 /** Oldest received first; ties by id so the order is total. */
@@ -41,7 +41,6 @@ export async function readSellableLots(
       receivedAt: lots.receivedAt,
       onHand: lots.onHand,
       reserved: lots.reserved,
-      salePriceCents: lots.salePriceCents,
     })
     .from(lots)
     .where(
@@ -122,12 +121,9 @@ export async function reserveAllocations(
   return lines.map((line) => line.allocation)
 }
 
-/** List price of a line: the oldest lot's own price for the default presentation, else the standard. */
+/** List price of a line: always the current catalog standard, never a lot's own price. */
 export function lineListPrice(input: {
-  isDefault: boolean
-  firstLot: SellableLot | null
   standardPriceCents: number | null | undefined
 }): number | null {
-  const lotPrice = input.isDefault ? input.firstLot?.salePriceCents : null
-  return lotPrice ?? input.standardPriceCents ?? null
+  return input.standardPriceCents ?? null
 }

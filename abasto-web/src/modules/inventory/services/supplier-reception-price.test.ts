@@ -94,7 +94,7 @@ describe('receiveSupplierOrder: list price per piece at reception', () => {
       productId: fx.milk.id,
       receivedQuantity: 120,
       receivedCostCents: 14640,
-      salePriceCents: 2000,
+      salePriceCents: null,
     })
     expect(result.lots[1]).toMatchObject({ receivedCostCents: 4032 })
     const stored = await getSupplierOrder(fx.owner, order.id)
