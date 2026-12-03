@@ -15,6 +15,8 @@ export type LinePrice = {
 /** What price editing needs of a reception line; lines without `price` are not priced. */
 type PricedLine = {
   orderedBoxes: number
+  /** Loose ordered pieces on top of the boxes. */
+  orderedPieces?: number
   boxFactor?: number
   price?: LinePrice
 }
@@ -69,7 +71,8 @@ export function lineTotalCents(line: PricedLine, text: string | undefined) {
   if (!line.price) return null
   const parsed = parsePiecePrice(line, text)
   if (!parsed.ok) return null
-  const quantity = line.orderedBoxes * (line.boxFactor ?? 1)
+  const quantity =
+    line.orderedBoxes * (line.boxFactor ?? 1) + (line.orderedPieces ?? 0)
   return netLineCents(
     grossLineCents(quantity, parsed.value),
     quantity,

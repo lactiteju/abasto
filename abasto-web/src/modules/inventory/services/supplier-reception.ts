@@ -34,7 +34,7 @@ import {
   settleBalance,
 } from '#/modules/inventory/services/supplier-balance'
 import type { Balance } from '#/modules/inventory/services/supplier-balance'
-import { isIsoDate } from '#/modules/inventory/services/stock-ledger'
+import { fitsInt4, isIsoDate } from '#/modules/inventory/services/stock-ledger'
 import type { Lot } from '#/modules/inventory/services/stock-ledger'
 
 export type ReceptionLineInput = {
@@ -45,8 +45,12 @@ export type ReceptionLineInput = {
    * without raising what is owed to the supplier.
    */
   receivedBoxes: number
+  /** Loose pieces that arrived on top of the received boxes (default 0). */
+  receivedPieces?: number
   /** Whole boxes, of the received ones, that arrived damaged or expired: a "Por devolver" balance, never stock. */
   damagedBoxes: number
+  /** Loose pieces, of the received ones, that arrived damaged or expired (default 0). */
+  damagedPieces?: number
   /** YYYY-MM-DD. Required when good boxes enter, unless `noExpiry` says the product has none. */
   expiresOn?: string
   /** Explicit statement that the good boxes carry no expiry date. */
@@ -70,6 +74,8 @@ export type ReceptionInput = {
   replacements?: Array<{
     pendingId: string
     boxes: number
+    /** Loose pieces on top of the replacement boxes (default 0). */
+    pieces?: number
     expiresOn?: string
     noExpiry?: boolean
   }>
@@ -95,6 +101,13 @@ const declaresExpiry = (item: { expiresOn?: string; noExpiry?: boolean }) =>
 
 const isCount = (value: number) => Number.isSafeInteger(value) && value >= 0
 
+/** Pieces of a reception amount: boxes × pieces per box + loose pieces. */
+export const receptionUnits = (
+  boxes: number,
+  pieces: number | undefined,
+  boxFactor: number,
+) => boxes * boxFactor + (pieces ?? 0)
+
 function validateLines(
   stored: Array<{ id: string; quantity: number; boxFactor: number }>,
   input: ReceptionInput,
@@ -118,16 +131,41 @@ function validateLines(
         'Las cajas recibidas y dañadas deben ser enteros de cero o más.',
       )
     }
-    if (line.damagedBoxes > line.receivedBoxes) {
+    if (
+      !isCount(line.receivedPieces ?? 0) ||
+      !isCount(line.damagedPieces ?? 0)
+    ) {
       throw new AppError(
         'invalid',
-        'Las cajas dañadas no pueden superar las cajas recibidas.',
+        'Las piezas recibidas y dañadas deben ser enteros de cero o más.',
+      )
+    }
+    const factor = stored.find((item) => item.id === line.lineId)!.boxFactor
+    const received = receptionUnits(
+      line.receivedBoxes,
+      line.receivedPieces,
+      factor,
+    )
+    const damaged = receptionUnits(
+      line.damagedBoxes,
+      line.damagedPieces,
+      factor,
+    )
+    if (!fitsInt4(received)) {
+      throw new AppError('invalid', 'La cantidad recibida es demasiado grande.')
+    }
+    if (damaged > received) {
+      throw new AppError(
+        'invalid',
+        line.receivedPieces || line.damagedPieces
+          ? 'Lo dañado no puede superar lo recibido.'
+          : 'Las cajas dañadas no pueden superar las cajas recibidas.',
       )
     }
     if (line.expiresOn && !isIsoDate(line.expiresOn)) {
       throw new AppError('invalid', 'La fecha de caducidad no es válida.')
     }
-    const good = line.receivedBoxes - line.damagedBoxes
+    const good = received - damaged
     if (good > 0 && !declaresExpiry(line)) throw missingExpiry()
     if (good > 0 && isExpired(line, today) && !input.confirmExpired) {
       throw expiredNotConfirmed()
@@ -156,10 +194,19 @@ function validateExtras(input: ReceptionInput, today: string) {
 function validateReplacements(input: ReceptionInput, today: string) {
   const seen = new Set<string>()
   for (const item of input.replacements ?? []) {
-    if (!Number.isSafeInteger(item.boxes) || item.boxes <= 0) {
+    const pieces = item.pieces ?? 0
+    if (!isCount(pieces)) {
       throw new AppError(
         'invalid',
-        'Las cajas de reposición deben ser un número entero mayor que cero.',
+        'Las piezas de reposición deben ser enteros de cero o más.',
+      )
+    }
+    if (!isCount(item.boxes) || item.boxes + pieces <= 0) {
+      throw new AppError(
+        'invalid',
+        pieces > 0
+          ? 'Las cajas de reposición deben ser enteros de cero o más.'
+          : 'Las cajas de reposición deben ser un número entero mayor que cero.',
       )
     }
     if (seen.has(item.pendingId)) {
@@ -296,6 +343,7 @@ export async function receiveSupplierOrder(
         {
           balance,
           boxes: item.boxes,
+          pieces: item.pieces,
           type: 'replaced',
           purchaseId: order.id,
           actorId: actor.userId,
@@ -316,10 +364,11 @@ export async function receiveSupplierOrder(
           expiresOn: item.expiresOn || null,
           units,
           costCents,
+          // Compared per piece, so loose pieces need no fractional boxes.
           salePriceCents: lotSalePrice(
             prices.get(balance.productId),
-            costCents,
-            item.boxes,
+            costCents * balance.boxFactor,
+            units,
           ),
           reason: 'Reposición del proveedor',
           actorId: actor.userId,
@@ -336,16 +385,23 @@ export async function receiveSupplierOrder(
     }> = []
     for (const entry of input.lines) {
       const line = stored.find((item) => item.id === entry.lineId)!
-      const receivedUnits = entry.receivedBoxes * line.boxFactor
+      const receivedUnits = receptionUnits(
+        entry.receivedBoxes,
+        entry.receivedPieces,
+        line.boxFactor,
+      )
       const missingUnits = Math.max(0, line.quantity - receivedUnits)
       // Boxes above the ordered ones come free; damaged boxes fall on them first,
       // so only paid boxes are ever owed back.
       const freeUnits = Math.max(0, receivedUnits - line.quantity)
-      const damagedUnits = entry.damagedBoxes * line.boxFactor
+      const damagedUnits = receptionUnits(
+        entry.damagedBoxes,
+        entry.damagedPieces,
+        line.boxFactor,
+      )
       const paidDamagedUnits = Math.max(0, damagedUnits - freeUnits)
       const paidGoodUnits = line.quantity - missingUnits - paidDamagedUnits
       const goodUnits = receivedUnits - damagedUnits
-      const goodBoxes = goodUnits / line.boxFactor
       const expiresOn = entry.expiresOn || null
       await tx
         .update(purchaseLines)
@@ -380,10 +436,11 @@ export async function receiveSupplierOrder(
             expiresOn,
             units: goodUnits,
             costCents,
+            // Compared per piece: price × pieces ≥ cost per box × pieces, so loose pieces need no fractional boxes.
             salePriceCents: lotSalePrice(
               prices.get(line.productId),
-              orderedCostCents,
-              goodBoxes,
+              orderedCostCents * line.boxFactor,
+              goodUnits,
             ),
             reason: 'Compra',
             actorId: actor.userId,
@@ -429,8 +486,8 @@ export async function receiveSupplierOrder(
           costCents: line.totalCostCents,
           salePriceCents: lotSalePrice(
             prices.get(line.productId),
-            line.totalCostCents,
-            line.quantity / line.boxFactor,
+            line.totalCostCents * line.boxFactor,
+            line.quantity,
           ),
           reason: 'Compra sin pedido',
           actorId: actor.userId,

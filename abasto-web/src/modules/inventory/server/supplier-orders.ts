@@ -2,16 +2,18 @@ import { createServerFn } from '@tanstack/react-start'
 import { parseInput } from '#/lib/boundary'
 import { runWithActor } from '#/lib/server-actor'
 import {
-  editSupplierOrderInput,
   folioPreviewInput,
   orderIdInput,
   pendingsInput,
   receiveOrderInput,
   returnInput,
   scrapInput,
-  supplierOrderInput,
   supplierOrdersInput,
 } from '#/modules/inventory/lib/inventory-inputs'
+import {
+  editSupplierOrderInput,
+  supplierOrderInput,
+} from '#/modules/inventory/lib/supplier-order-inputs'
 import {
   cancelSupplierOrder,
   createSupplierOrder,

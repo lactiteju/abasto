@@ -85,6 +85,8 @@ describe('rowOf', () => {
     // 2 boxes × 12 = 24 pieces at 5.0000; no discount.
     expect(rowOf(milk, '2')).toEqual({
       boxes: 2,
+      pieces: 0,
+      quantity: 24,
       grossCents: 12000,
       listPrice: 50000,
       netLineCents: 12000,
@@ -102,6 +104,8 @@ describe('rowOf', () => {
     }
     expect(rowOf(product, '192')).toEqual({
       boxes: 192,
+      pieces: 0,
+      quantity: 2304,
       grossCents: 7_699_991,
       listPrice: 334201,
       netLineCents: 7_156_247,
@@ -150,6 +154,62 @@ describe('rowOf', () => {
       netLineCents: 0,
       exceedsList: false,
     })
+  })
+})
+
+describe('rows with loose pieces', () => {
+  test('3 boxes + 5 pieces of 12 cost 41 pieces at 5.0000', () => {
+    expect(rowOf(milk, '3', '5')).toMatchObject({
+      boxes: 3,
+      pieces: 5,
+      quantity: 41,
+      netLineCents: 20500,
+    })
+  })
+
+  test('pieces alone order the product; blank or invalid pieces count as zero', () => {
+    expect(rowOf(milk, '', '5')).toMatchObject({
+      quantity: 5,
+      netLineCents: 2500,
+    })
+    expect(rowOf(milk, '2', 'x').quantity).toBe(24)
+    expect(rowOf(milk, '', '').netLineCents).toBe(0)
+  })
+
+  test('the order total adds the pieces', () => {
+    expect(
+      orderTotalCents([milk], { boxes: { milk: '1' }, pieces: { milk: '3' } }),
+    ).toBe(7500)
+  })
+
+  test('the server input carries boxes and pieces; a 0 + 0 row is dropped', () => {
+    const parsed = orderInputFromDraft(
+      { ...draft({ milk: '3', yog: '0' }), pieces: { milk: '5', yog: '0' } },
+      [milk, yoghurt],
+    )
+    expect(parsed).toMatchObject({
+      ok: true,
+      value: { lines: [{ productId: 'milk', boxes: 3, pieces: 5 }] },
+    })
+    const only = orderInputFromDraft({ ...draft({}), pieces: { milk: '4' } }, [
+      milk,
+    ])
+    expect(only).toMatchObject({
+      ok: true,
+      value: { lines: [{ productId: 'milk', boxes: 0, pieces: 4 }] },
+    })
+  })
+
+  test('names the product with invalid pieces', () => {
+    const parsed = orderInputFromDraft(
+      { ...draft({ milk: '1' }), pieces: { milk: '1.5' } },
+      [milk],
+    )
+    expect(parsed).toMatchObject({ ok: false, productId: 'milk' })
+  })
+
+  test('a draft with neither boxes nor pieces fails', () => {
+    expect(orderInputFromDraft(draft({}), [milk])).toMatchObject({ ok: false })
   })
 })
 
@@ -343,7 +403,7 @@ describe('orderInputFromDraft', () => {
     expect(parsed).toEqual({ ok: false, message: 'Selecciona el proveedor.' })
     expect(orderInputFromDraft(draft({ milk: '0' }), [milk])).toEqual({
       ok: false,
-      message: 'Escribe las cajas de al menos un producto.',
+      message: 'Escribe las cajas o piezas de al menos un producto.',
     })
   })
 

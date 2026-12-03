@@ -8,6 +8,7 @@ import {
   receptionIssues,
   receptionSummary,
   receptionSummaryText,
+  receivedAllOwed,
   replacementBoxes,
   toggleReceived,
 } from '#/modules/inventory/lib/reception-draft'
@@ -134,7 +135,12 @@ describe('receptionSummary', () => {
         },
       }),
     )
-    expect(summary).toEqual({ good: 11, damaged: 2, missing: 1, surplus: 0 })
+    expect(summary).toMatchObject({
+      good: 11,
+      damaged: 2,
+      missing: 1,
+      surplus: 0,
+    })
   })
 
   test('boxes received above the ordered ones are surplus, not missing', () => {
@@ -147,7 +153,12 @@ describe('receptionSummary', () => {
         },
       }),
     )
-    expect(summary).toEqual({ good: 15, damaged: 1, missing: 0, surplus: 2 })
+    expect(summary).toMatchObject({
+      good: 15,
+      damaged: 1,
+      missing: 0,
+      surplus: 2,
+    })
   })
 })
 
@@ -482,5 +493,170 @@ describe('receptionIssues units (S13)', () => {
     )
     expect(issues.p).toBe('Las dañadas no pueden superar las piezas recibidas.')
     expect(issues.b).toBe('Las dañadas no pueden superar las cajas recibidas.')
+  })
+})
+
+describe('reception with loose pieces', () => {
+  const pieceLine: ReceptionLine = {
+    lineId: 'l1',
+    productId: 'milk',
+    orderedBoxes: 3,
+    orderedPieces: 5,
+    boxFactor: 12,
+  }
+
+  test('starts with everything ordered received, pieces included', () => {
+    expect(initialReception([pieceLine]).lines.l1).toMatchObject({
+      received: '3',
+      receivedPieces: '5',
+    })
+  })
+
+  test('full reception of 3 boxes + 5 pieces has no missing and sends pieces', () => {
+    const initial = initialReception([pieceLine])
+    const summary = receptionSummary([pieceLine], initial)
+    expect(summary).toMatchObject({
+      good: 3,
+      goodPieces: 5,
+      missing: 0,
+      missingPieces: 0,
+    })
+    const parsed = receptionInputFromDraft(
+      'o1',
+      [pieceLine],
+      {
+        ...initial,
+        lines: { l1: { ...initial.lines.l1!, noExpiry: true } },
+      },
+      {},
+    )
+    expect(parsed).toMatchObject({
+      ok: true,
+      value: {
+        lines: [
+          {
+            lineId: 'l1',
+            receivedBoxes: 3,
+            receivedPieces: 5,
+            damagedBoxes: 0,
+          },
+        ],
+      },
+    })
+  })
+
+  test('missing and damaged are counted in pieces', () => {
+    const entry = {
+      received: '2',
+      receivedPieces: '6',
+      damaged: '1',
+      damagedPieces: '2',
+      expiresOn: '',
+      noExpiry: true,
+    }
+    const summary = receptionSummary([pieceLine], {
+      lines: { l1: entry },
+      replacements: {},
+    })
+    // 30 received, 14 damaged: 16 good (1 box + 4 pz), 11 missing (11 pz).
+    expect(summary).toMatchObject({
+      good: 1,
+      goodPieces: 4,
+      damaged: 1,
+      damagedPieces: 2,
+      missing: 0,
+      missingPieces: 11,
+    })
+    expect(receptionSummaryText({ ...summary, replaced: 0 })).toBe(
+      'Entran 1 caja + 4 pz · 11 pz de faltante nuevo · 1 dañada + 2 pz por devolver',
+    )
+  })
+
+  test('damaged above received (in pieces) and fractional pieces are issues', () => {
+    const base = { received: '1', damaged: '0', expiresOn: '', noExpiry: true }
+    const issues = (patch: object) =>
+      receptionIssues(
+        [pieceLine],
+        { lines: { l1: { ...base, ...patch } }, replacements: {} },
+        {},
+      ).l1
+    expect(issues({ damagedPieces: '13' })).toBeDefined()
+    expect(issues({ damagedPieces: '12' })).toBeUndefined()
+    expect(issues({ receivedPieces: '1.5' })).toBeDefined()
+  })
+})
+
+describe('replacements with loose pieces', () => {
+  const owed = { r1: { units: 36, boxFactor: 12 } }
+  const draftOf = (item: object) => ({
+    lines: {},
+    replacements: { r1: { boxes: '', expiresOn: '', noExpiry: true, ...item } },
+  })
+
+  test('boxes plus pieces up to what is owed are valid; above it is an issue', () => {
+    expect(
+      receptionIssues([], draftOf({ boxes: '1', pieces: '4' }), owed),
+    ).toEqual({})
+    expect(receptionIssues([], draftOf({ boxes: '3' }), owed)).toEqual({})
+    expect(
+      receptionIssues([], draftOf({ boxes: '3', pieces: '1' }), owed).r1,
+    ).toBe('El proveedor debe 3 cajas.')
+    expect(
+      receptionIssues([], draftOf({ pieces: '1.5' }), owed).r1,
+    ).toBeDefined()
+  })
+
+  test('a plain box count as owed keeps the old behavior', () => {
+    expect(receptionIssues([], draftOf({ boxes: '4' }), { r1: 3 }).r1).toBe(
+      'El proveedor debe 3 cajas.',
+    )
+  })
+
+  test('input carries pieces only when typed; pieces alone are sent', () => {
+    const sent = (item: object) => {
+      const parsed = receptionInputFromDraft('o1', [], draftOf(item), owed)
+      return parsed.ok ? parsed.value.replacements : undefined
+    }
+    expect(sent({ boxes: '1', pieces: '4' })).toEqual([
+      { pendingId: 'r1', boxes: 1, pieces: 4, noExpiry: true },
+    ])
+    expect(sent({ boxes: '', pieces: '4' })).toEqual([
+      { pendingId: 'r1', boxes: 0, pieces: 4, noExpiry: true },
+    ])
+    expect(sent({ boxes: '2' })).toEqual([
+      { pendingId: 'r1', boxes: 2, noExpiry: true },
+    ])
+    expect(sent({ boxes: '0', pieces: '' })).toBeUndefined()
+  })
+
+  test('"Recibido" fills boxes and pieces owed and undoes on a second press', () => {
+    const once = toggleReceived({}, 'r1', 1, 4)
+    expect(once.r1).toMatchObject({ boxes: '1', pieces: '4' })
+    expect(receivedAllOwed(once.r1, 1, 4)).toBe(true)
+    expect(toggleReceived(once, 'r1', 1, 4).r1).toMatchObject({
+      boxes: '',
+      pieces: '',
+    })
+  })
+
+  test('the summary adds the replaced boxes and pieces', () => {
+    expect(
+      receptionSummaryText({
+        good: 0,
+        replaced: 1,
+        replacedPieces: 4,
+        missing: 0,
+        damaged: 0,
+      }),
+    ).toBe('Entran 0 cajas + 1 + 4 pz de reposición')
+    expect(
+      receptionSummaryText({
+        good: 1,
+        replaced: 0,
+        replacedPieces: 4,
+        missing: 0,
+        damaged: 0,
+      }),
+    ).toBe('Entra 1 caja + 4 pz de reposición')
   })
 })

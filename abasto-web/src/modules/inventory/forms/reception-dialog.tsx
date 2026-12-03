@@ -26,13 +26,17 @@ import {
 import { businessDate } from '#/modules/orders/services/clock'
 import { useInventoryActions } from '#/modules/inventory/hooks/use-inventory-actions'
 import { formatCents } from '#/modules/inventory/lib/cents'
-import { boxCountLabel } from '#/modules/inventory/lib/order-rows'
+import { BoxesPiecesField } from '#/modules/inventory/forms/reception-quantity-field'
+import { QuantityFields } from '#/modules/inventory/forms/quantity-fields'
+import { boxCountLabel, stockLabel } from '#/modules/inventory/lib/order-rows'
+import { splitBaseUnits } from '#/modules/inventory/lib/quantity'
 import {
   emptyLine,
   expiredEntries,
-  goodBoxes,
-  missingBoxes,
-  surplusBoxes,
+  receivedAllOwed,
+  goodUnits,
+  orderedUnits,
+  typedUnits,
   initialReception,
   receptionInputFromDraft,
   missingExpiry,
@@ -123,7 +127,12 @@ export function ReceptionDialog({
   )
   const owedBoxes = useMemo(
     () =>
-      Object.fromEntries(owedHere.map((row) => [row.pendingId, row.owedBoxes])),
+      Object.fromEntries(
+        owedHere.map((row) => [
+          row.pendingId,
+          { units: row.owedQuantity, boxFactor: row.boxFactor },
+        ]),
+      ),
     [owedHere],
   )
   const lines = detail ? receptionLines(detail) : []
@@ -190,8 +199,7 @@ export function ReceptionDialog({
         ...current.lines,
         [lineId]: {
           ...emptyLine({
-            orderedBoxes: lines.find((line) => line.lineId === lineId)!
-              .orderedBoxes,
+            ...lines.find((line) => line.lineId === lineId)!,
           }),
           ...current.lines[lineId],
           ...patch,
@@ -361,6 +369,19 @@ export function ReceptionDialog({
                   const lineTotal = lineTotalCents(priced, entry?.price)
                   const repriced =
                     changedPiecePrice(priced, entry?.price) !== undefined
+                  const receivedUnits = typedUnits(
+                    priced,
+                    entry?.received ?? '',
+                    entry?.receivedPieces,
+                  )
+                  const missing = Math.max(
+                    orderedUnits(priced) - receivedUnits,
+                    0,
+                  )
+                  const surplus = Math.max(
+                    receivedUnits - orderedUnits(priced),
+                    0,
+                  )
                   return (
                     <ListRow key={line.id} className="align-top">
                       <ListCell>
@@ -375,7 +396,13 @@ export function ReceptionDialog({
                         )}
                       </ListCell>
                       <ListCell>
-                        {boxCountLabel(line.boxes, line.boxFactor)}
+                        {line.pieces > 0
+                          ? stockLabel(
+                              priced.orderedBoxes * line.boxFactor +
+                                line.pieces,
+                              line.boxFactor,
+                            )
+                          : boxCountLabel(line.boxes, line.boxFactor)}
                       </ListCell>
                       <ListCell>
                         <FieldInput
@@ -402,50 +429,107 @@ export function ReceptionDialog({
                         </strong>
                       </ListCell>
                       <ListCell>
-                        <FieldInput
-                          inputMode="numeric"
-                          aria-label={`${unitWord(line.boxFactor)} recibidas de ${line.productName}`}
-                          aria-invalid={issue ? true : undefined}
-                          className={`${compact} w-[64px]`}
-                          value={entry?.received ?? ''}
-                          onChange={(event) =>
-                            patchLine(line.id, { received: event.target.value })
-                          }
-                        />
-                        {missingBoxes(line.boxes, entry?.received ?? '') >
-                          0 && (
+                        {line.boxFactor > 1 ? (
+                          <QuantityFields
+                            compact
+                            label={`Cajas recibidas de ${line.productName}`}
+                            presentations={[
+                              {
+                                id: 'box',
+                                name: 'cajas',
+                                factor: line.boxFactor,
+                              },
+                            ]}
+                            unit="pz"
+                            presentationId="box"
+                            packs={entry?.received ?? ''}
+                            loose={entry?.receivedPieces ?? ''}
+                            onChange={(change) =>
+                              patchLine(line.id, {
+                                ...(change.packs === undefined
+                                  ? {}
+                                  : { received: change.packs }),
+                                ...(change.loose === undefined
+                                  ? {}
+                                  : { receivedPieces: change.loose }),
+                              })
+                            }
+                          />
+                        ) : (
+                          <FieldInput
+                            inputMode="numeric"
+                            aria-label={`${unitWord(line.boxFactor)} recibidas de ${line.productName}`}
+                            aria-invalid={issue ? true : undefined}
+                            className={`${compact} w-[64px]`}
+                            value={entry?.received ?? ''}
+                            onChange={(event) =>
+                              patchLine(line.id, {
+                                received: event.target.value,
+                              })
+                            }
+                          />
+                        )}
+                        {missing > 0 && (
                           <small className="block text-[#907e84]">
-                            Por reponer:{' '}
-                            {missingBoxes(line.boxes, entry?.received ?? '')}
+                            Por reponer: {stockLabel(missing, line.boxFactor)}
                           </small>
                         )}
-                        {surplusBoxes(line.boxes, entry?.received ?? '') >
-                          0 && (
+                        {surplus > 0 && (
                           <small className="block text-[#907e84]">
-                            {surplusBoxes(line.boxes, entry?.received ?? '')} de
-                            más, sin costo
+                            {stockLabel(surplus, line.boxFactor)} de más, sin
+                            costo
                           </small>
                         )}
                       </ListCell>
                       <ListCell>
-                        <FieldInput
-                          inputMode="numeric"
-                          aria-label={`${unitWord(line.boxFactor)} dañadas o caducadas de ${line.productName}`}
-                          aria-invalid={issue ? true : undefined}
-                          className={`${compact} w-[64px]`}
-                          value={entry?.damaged ?? ''}
-                          onChange={(event) =>
-                            patchLine(line.id, { damaged: event.target.value })
-                          }
-                        />
+                        {line.boxFactor > 1 ? (
+                          <QuantityFields
+                            compact
+                            label={`Cajas dañadas o caducadas de ${line.productName}`}
+                            presentations={[
+                              {
+                                id: 'box',
+                                name: 'cajas',
+                                factor: line.boxFactor,
+                              },
+                            ]}
+                            unit="pz"
+                            presentationId="box"
+                            packs={entry?.damaged ?? ''}
+                            loose={entry?.damagedPieces ?? ''}
+                            onChange={(change) =>
+                              patchLine(line.id, {
+                                ...(change.packs === undefined
+                                  ? {}
+                                  : { damaged: change.packs }),
+                                ...(change.loose === undefined
+                                  ? {}
+                                  : { damagedPieces: change.loose }),
+                              })
+                            }
+                          />
+                        ) : (
+                          <FieldInput
+                            inputMode="numeric"
+                            aria-label={`${unitWord(line.boxFactor)} dañadas o caducadas de ${line.productName}`}
+                            aria-invalid={issue ? true : undefined}
+                            className={`${compact} w-[64px]`}
+                            value={entry?.damaged ?? ''}
+                            onChange={(event) =>
+                              patchLine(line.id, {
+                                damaged: event.target.value,
+                              })
+                            }
+                          />
+                        )}
                       </ListCell>
                       <ListCell>
                         <strong
                           aria-label={`${unitWord(line.boxFactor)} buenas de ${line.productName}`}
                         >
-                          {goodBoxes(
-                            entry?.received ?? '',
-                            entry?.damaged ?? '',
+                          {stockLabel(
+                            goodUnits(priced, entry ?? emptyLine(priced)),
+                            line.boxFactor,
                           )}
                         </strong>
                       </ListCell>
@@ -556,7 +640,7 @@ export function ReceptionDialog({
                     <ListHead>
                       {[
                         'Producto',
-                        'Cajas',
+                        'Cantidad',
                         'Costo por pieza',
                         'Total',
                         'Caducidad',
@@ -587,16 +671,26 @@ export function ReceptionDialog({
                               )}
                             </ListCell>
                             <ListCell>
-                              <FieldInput
-                                inputMode="numeric"
-                                aria-label={`Cajas de ${line.name} sin pedido`}
-                                aria-invalid={issue ? true : undefined}
-                                className={`${compact} w-[76px]`}
-                                value={entry.boxes}
-                                onChange={(event) =>
-                                  patch({ boxes: event.target.value })
-                                }
-                              />
+                              {line.boxFactor > 1 ? (
+                                <BoxesPiecesField
+                                  label={`Cajas de ${line.name} sin pedido`}
+                                  boxFactor={line.boxFactor}
+                                  boxes={entry.boxes}
+                                  pieces={entry.pieces}
+                                  onChange={patch}
+                                />
+                              ) : (
+                                <FieldInput
+                                  inputMode="numeric"
+                                  aria-label={`Cajas de ${line.name} sin pedido`}
+                                  aria-invalid={issue ? true : undefined}
+                                  className={`${compact} w-[76px]`}
+                                  value={entry.boxes}
+                                  onChange={(event) =>
+                                    patch({ boxes: event.target.value })
+                                  }
+                                />
+                              )}
                             </ListCell>
                             <ListCell>
                               <FieldInput
@@ -699,8 +793,15 @@ export function ReceptionDialog({
                     {owedHere.map((row) => {
                       const entry = draft.replacements[row.pendingId]
                       const issue = issues[row.pendingId]
-                      const received =
-                        entry?.boxes.trim() === String(row.owedBoxes)
+                      const owedSplit = splitBaseUnits(
+                        row.owedQuantity,
+                        row.boxFactor,
+                      )
+                      const received = receivedAllOwed(
+                        entry,
+                        owedSplit.packs,
+                        owedSplit.loose,
+                      )
                       return (
                         <ListRow key={row.pendingId} className="align-top">
                           <ListCell>
@@ -713,25 +814,37 @@ export function ReceptionDialog({
                           </ListCell>
                           <ListCell>{row.originCode}</ListCell>
                           <ListCell>
-                            {boxCountLabel(row.owedBoxes, row.boxFactor)}
+                            {stockLabel(row.owedQuantity, row.boxFactor)}
                             <small className="block text-[#907e84]">
                               {formatCents(row.owedValueCents)}
                             </small>
                           </ListCell>
                           <ListCell>
-                            <FieldInput
-                              inputMode="numeric"
-                              aria-label={`Llegaron ${row.boxFactor < 2 ? 'piezas' : 'cajas'} de ${row.productName} (${row.originCode})`}
-                              aria-invalid={issue ? true : undefined}
-                              className={`${compact} w-[76px]`}
-                              placeholder="0"
-                              value={entry?.boxes ?? ''}
-                              onChange={(event) =>
-                                patchReplacement(row.pendingId, {
-                                  boxes: event.target.value,
-                                })
-                              }
-                            />
+                            {row.boxFactor > 1 ? (
+                              <BoxesPiecesField
+                                label={`Llegaron cajas de ${row.productName} (${row.originCode})`}
+                                boxFactor={row.boxFactor}
+                                boxes={entry?.boxes ?? ''}
+                                pieces={entry?.pieces}
+                                onChange={(change) =>
+                                  patchReplacement(row.pendingId, change)
+                                }
+                              />
+                            ) : (
+                              <FieldInput
+                                inputMode="numeric"
+                                aria-label={`Llegaron ${row.boxFactor < 2 ? 'piezas' : 'cajas'} de ${row.productName} (${row.originCode})`}
+                                aria-invalid={issue ? true : undefined}
+                                className={`${compact} w-[76px]`}
+                                placeholder="0"
+                                value={entry?.boxes ?? ''}
+                                onChange={(event) =>
+                                  patchReplacement(row.pendingId, {
+                                    boxes: event.target.value,
+                                  })
+                                }
+                              />
+                            )}
                           </ListCell>
                           <ListCell>
                             <ExpiryField
@@ -757,7 +870,8 @@ export function ReceptionDialog({
                                   replacements: toggleReceived(
                                     current.replacements,
                                     row.pendingId,
-                                    row.owedBoxes,
+                                    owedSplit.packs,
+                                    owedSplit.loose,
                                   ),
                                 }))
                               }
@@ -784,6 +898,7 @@ function receptionLines(order: SupplierOrder): Array<ReceptionLine> {
     lineId: line.id,
     productId: line.productId,
     orderedBoxes: line.boxes,
+    orderedPieces: line.pieces,
     boxFactor: line.boxFactor,
     price: {
       listPricePerPiece: line.listPricePerPiece,

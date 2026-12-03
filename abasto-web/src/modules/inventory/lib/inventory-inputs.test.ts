@@ -11,7 +11,6 @@ import {
   pendingsInput,
   receiveOrderInput,
   returnInput,
-  supplierOrderInput,
   supplierOrdersInput,
   standardPricesInput,
 } from '#/modules/inventory/lib/inventory-inputs'
@@ -81,30 +80,6 @@ describe('server function input shapes', () => {
 })
 
 describe('supplier order input shapes', () => {
-  test('an order takes boxes per product and rejects fractions', () => {
-    const valid = {
-      supplierId: 's1',
-      warehouseId: 'w1',
-      expectedOn: '2026-11-10',
-      lines: [{ productId: 'p1', boxes: 3 }],
-    }
-    expect(parseInput(supplierOrderInput, valid)).toEqual(valid)
-    expect(
-      fails(supplierOrderInput, {
-        ...valid,
-        lines: [{ productId: 'p1', boxes: 1.5 }],
-      }),
-    ).toBe(true)
-    // A typed cost is not part of the shape: it never reaches the service.
-    expect(
-      parseInput(supplierOrderInput, {
-        ...valid,
-        lines: [{ productId: 'p1', boxes: 1, grossCostCents: 12055 }],
-      }),
-    ).toEqual({ ...valid, lines: [{ productId: 'p1', boxes: 1 }] })
-    expect(fails(supplierOrderInput, { ...valid, supplierId: '' })).toBe(true)
-  })
-
   test('reception takes boxes per line and optional replacements', () => {
     const valid = {
       purchaseId: 'o1',
@@ -119,6 +94,28 @@ describe('supplier order input shapes', () => {
       fails(receiveOrderInput, {
         ...valid,
         lines: [{ lineId: 'l1', receivedBoxes: 1.5, damagedBoxes: 0 }],
+      }),
+    ).toBe(true)
+  })
+
+  test('reception takes optional loose pieces and rejects fractions', () => {
+    const withPieces = {
+      purchaseId: 'o1',
+      lines: [
+        {
+          lineId: 'l1',
+          receivedBoxes: 3,
+          receivedPieces: 5,
+          damagedBoxes: 0,
+          damagedPieces: 2,
+        },
+      ],
+    }
+    expect(parseInput(receiveOrderInput, withPieces)).toEqual(withPieces)
+    expect(
+      fails(receiveOrderInput, {
+        ...withPieces,
+        lines: [{ ...withPieces.lines[0], receivedPieces: 0.5 }],
       }),
     ).toBe(true)
   })
@@ -143,13 +140,5 @@ describe('supplier order input shapes', () => {
     }
     expect(parseInput(returnInput, giveBack)).toEqual(giveBack)
     expect(fails(returnInput, { ...giveBack, resolution: 'gift' })).toBe(true)
-    expect(
-      parseInput(supplierOrderInput, {
-        supplierId: 's1',
-        warehouseId: 'w1',
-        lines: [{ productId: 'p1', boxes: 1 }],
-        discounts: [{ pendingId: 'b1' }],
-      }).discounts,
-    ).toEqual([{ pendingId: 'b1' }])
   })
 })

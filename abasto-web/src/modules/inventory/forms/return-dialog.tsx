@@ -13,7 +13,7 @@ import {
 } from '#/modules/inventory/components/inventory-dialog'
 import { useInventoryActions } from '#/modules/inventory/hooks/use-inventory-actions'
 import { formatCents } from '#/modules/inventory/lib/cents'
-import { boxCountLabel } from '#/modules/inventory/lib/order-rows'
+import { stockLabel } from '#/modules/inventory/lib/order-rows'
 import { returnInputFromDraft } from '#/modules/inventory/lib/pending-return'
 import type { ReturnResolution } from '#/modules/inventory/db/schema'
 import type { PendingBalance } from '#/modules/inventory/services/supplier-pendings'
@@ -49,7 +49,7 @@ export function ReturnDialog({ pending, onClose }: ReturnDialogProps) {
     <InventoryDialog
       title="Marcar como devuelto"
       eyebrow={pending.supplierName.toUpperCase()}
-      description={`${pending.productName} (${pending.originCode}): el proveedor tiene ${boxCountLabel(pending.owedBoxes, pending.boxFactor)} por devolver, valoradas en ${formatCents(pending.owedValueCents)}. Nada de esto entra al inventario.`}
+      description={`${pending.productName} (${pending.originCode}): el proveedor tiene ${stockLabel(pending.owedQuantity, pending.boxFactor)} por devolver, valoradas en ${formatCents(pending.owedValueCents)}. Nada de esto entra al inventario.`}
       onClose={onClose}
     >
       <form

@@ -137,3 +137,43 @@ describe('extrasInput', () => {
     ).toEqual({ ok: false, message: missingExtraBoxes })
   })
 })
+
+describe('extras with loose pieces', () => {
+  test('boxes plus pieces are priced and sent together; pieces alone count', () => {
+    // 2 boxes + 3 pieces = 15 pieces × (0.5000 − 0.0500) = 6.75.
+    const entry = { boxes: '2', pieces: '3', expiresOn: '', noExpiry: true }
+    expect(extraTotalCents(sample, entry)).toBe(675)
+    const parsed = extrasInput([sample], { p1: entry }, today)
+    expect(parsed).toMatchObject({
+      ok: true,
+      value: { extras: [{ productId: 'p1', boxes: 2, pieces: 3 }] },
+    })
+    const loose = extrasInput(
+      [sample],
+      { p1: { boxes: '', pieces: '4', expiresOn: '', noExpiry: true } },
+      today,
+    )
+    expect(loose).toMatchObject({
+      ok: true,
+      value: { extras: [{ productId: 'p1', boxes: 0, pieces: 4 }] },
+    })
+  })
+
+  test('no pieces key without pieces; zero of both and bad pieces are issues', () => {
+    const plain = extrasInput(
+      [sample],
+      { p1: { boxes: '1', expiresOn: '', noExpiry: true } },
+      today,
+    )
+    expect(plain).toMatchObject({ ok: true })
+    if (plain.ok) expect('pieces' in plain.value.extras[0]).toBe(false)
+    const issues = (boxes: string, pieces: string) =>
+      extraIssues([sample], {
+        p1: { boxes, pieces, expiresOn: '', noExpiry: true },
+      }).p1
+    expect(issues('0', '')).toBe(missingExtraBoxes)
+    expect(issues('0', '0')).toBe(missingExtraBoxes)
+    expect(issues('1', '1.5')).toBeDefined()
+    expect(issues('0', '2')).toBeUndefined()
+  })
+})

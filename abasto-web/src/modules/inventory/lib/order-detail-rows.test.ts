@@ -15,6 +15,7 @@ const base: Line = {
   sku: 'LEC-1',
   boxFactor: 12,
   boxes: 10,
+  pieces: 0,
   quantity: 120,
   grossCostCents: 17_280,
   listPricePerPiece: 12_000,
@@ -48,6 +49,22 @@ describe('orderDetailRow', () => {
       priceDelta: null,
       totalCents: 17_280,
     })
+  })
+
+  test('shows received, missing and damaged as boxes plus pieces', () => {
+    const row = orderDetailRow({
+      ...base,
+      boxes: 3,
+      pieces: 5,
+      quantity: 41,
+      goodQuantity: 16,
+      damagedQuantity: 14,
+      missingQuantity: 11,
+    })
+    expect(row.goodText).toBe('1 caja + 4 pz')
+    expect(row.damagedText).toBe('1 caja + 2 pz')
+    expect(row.missingText).toBe('11 pz')
+    expect(orderDetailRow({ ...base, goodQuantity: null }).goodText).toBe('—')
   })
 
   test('repriced up and down expose the ordered price and direction', () => {

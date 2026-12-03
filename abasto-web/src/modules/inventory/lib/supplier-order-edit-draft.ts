@@ -18,25 +18,35 @@ export const EMPTY_ORDER_MESSAGE =
 export type EditableLine = {
   productId: string
   boxes: number
+  /** Loose pieces on top of the boxes. */
+  pieces?: number
   boxFactor: number
   listPricePerPiece: number
   fixedDiscountPerPiece: number
   promotionPerPiece: number
 }
 
-/** The order as the new-order form state: its boxes by product, nothing else to choose. */
+/** The order as the new-order form state: its boxes and loose pieces by product, nothing else to choose. */
 export function draftFromOrder(order: {
   supplierId: string
   warehouseId: string
   expectedOn: string | null
-  lines: ReadonlyArray<Pick<EditableLine, 'productId' | 'boxes'>>
+  lines: ReadonlyArray<Pick<EditableLine, 'productId' | 'boxes' | 'pieces'>>
 }): OrderDraft {
   return {
     supplierId: order.supplierId,
     warehouseId: order.warehouseId,
     expectedOn: order.expectedOn ?? '',
     boxes: Object.fromEntries(
-      order.lines.map((line) => [line.productId, String(line.boxes)]),
+      order.lines.map((line) => [
+        line.productId,
+        line.boxes > 0 ? String(line.boxes) : '',
+      ]),
+    ),
+    pieces: Object.fromEntries(
+      order.lines.flatMap((line) =>
+        line.pieces ? [[line.productId, String(line.pieces)]] : [],
+      ),
     ),
   }
 }
@@ -79,7 +89,7 @@ export type EditParsed =
 /**
  * Editor form → server input. Order lines whose product is not among the
  * shown products (e.g. archived since) are kept as they are, never dropped
- * silently; removing a line means clearing its boxes.
+ * silently; removing a line means clearing its boxes and pieces.
  */
 export function editInputFromDraft(
   purchaseId: string,
@@ -91,11 +101,22 @@ export function editInputFromDraft(
   if (parsed.ok) lines.push(...parsed.value.lines)
   else if (parsed.message !== NO_BOXES_MESSAGE) return parsed
   const shown = new Set(products.map((product) => product.id))
-  for (const [productId, text] of Object.entries(draft.boxes)) {
+  const hidden = new Set([
+    ...Object.keys(draft.boxes),
+    ...Object.keys(draft.pieces ?? {}),
+  ])
+  for (const productId of hidden) {
     if (shown.has(productId)) continue
-    const boxes = parseBoxCount(text ?? '')
-    if (boxes.ok && boxes.value > 0) {
-      lines.push({ productId, boxes: boxes.value })
+    const boxes = parseBoxCount(draft.boxes[productId] ?? '')
+    const pieces = parseBoxCount(draft.pieces?.[productId] ?? '')
+    const boxCount = boxes.ok ? boxes.value : 0
+    const pieceCount = pieces.ok ? pieces.value : 0
+    if (boxCount > 0 || pieceCount > 0) {
+      lines.push({
+        productId,
+        boxes: boxCount,
+        ...(pieceCount > 0 ? { pieces: pieceCount } : {}),
+      })
     }
   }
   if (!lines.length) return fail(EMPTY_ORDER_MESSAGE)

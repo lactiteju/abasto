@@ -9,7 +9,7 @@ import {
 } from '#/modules/inventory/components/inventory-dialog'
 import { useInventoryActions } from '#/modules/inventory/hooks/use-inventory-actions'
 import { formatCents } from '#/modules/inventory/lib/cents'
-import { boxCountLabel } from '#/modules/inventory/lib/order-rows'
+import { stockLabel } from '#/modules/inventory/lib/order-rows'
 import { scrapInputFromDraft } from '#/modules/inventory/lib/pending-return'
 import type { PendingBalance } from '#/modules/inventory/services/supplier-pendings'
 
@@ -40,7 +40,7 @@ export function ScrapDialog({ pending, onClose }: ScrapDialogProps) {
     <InventoryDialog
       title="Dar por merma"
       eyebrow={pending.supplierName.toUpperCase()}
-      description={`${pending.productName} (${pending.originCode}): ${boxCountLabel(pending.owedBoxes, pending.boxFactor)} por devolver, valoradas en ${formatCents(pending.owedValueCents)}. El proveedor no las repone ni las descuenta: su valor cuenta como pérdida. El inventario no cambia.`}
+      description={`${pending.productName} (${pending.originCode}): ${stockLabel(pending.owedQuantity, pending.boxFactor)} por devolver, valoradas en ${formatCents(pending.owedValueCents)}. El proveedor no las repone ni las descuenta: su valor cuenta como pérdida. El inventario no cambia.`}
       onClose={onClose}
     >
       <form

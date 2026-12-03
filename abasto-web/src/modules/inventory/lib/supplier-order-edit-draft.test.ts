@@ -49,6 +49,7 @@ const order = {
 describe('draftFromOrder', () => {
   test('prefills the boxes of every line and the order data', () => {
     expect(draftFromOrder(order)).toEqual({
+      pieces: {},
       supplierId: 's1',
       warehouseId: 'w1',
       expectedOn: '2026-11-20',

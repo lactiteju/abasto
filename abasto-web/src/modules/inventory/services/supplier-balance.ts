@@ -15,7 +15,8 @@ import type {
   ReturnResolution,
 } from '#/modules/inventory/db/schema'
 import { orderCode } from '#/modules/inventory/lib/order-code'
-import { openOf, settleBoxes } from '#/modules/inventory/lib/pending-value'
+import { openOf, valueUpTo } from '#/modules/inventory/lib/pending-value'
+import type { BalanceNumbers } from '#/modules/inventory/lib/pending-value'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 
 /**
@@ -147,9 +148,28 @@ export async function loadSupplierBalances(
   })
 }
 
+/**
+ * Units and value that settling `units` pieces closes. Null when more than
+ * open is asked; closing everything takes the exact remaining value.
+ */
+export function settleUnits(entry: BalanceNumbers, units: number) {
+  const open = openOf(entry)
+  if (units > open.units) return null
+  const remaining = entry.valueCents - entry.settledValueCents
+  const share =
+    valueUpTo(entry.quantity, entry.valueCents, entry.settledUnits + units) -
+    valueUpTo(entry.quantity, entry.valueCents, entry.settledUnits)
+  return {
+    units,
+    valueCents: units === open.units ? remaining : Math.min(share, remaining),
+  }
+}
+
 type SettleInput = {
   balance: Balance
   boxes: number
+  /** Loose pieces on top of the boxes (default 0). */
+  pieces?: number
   type: 'replaced' | 'returned' | 'scrapped'
   /** Receiving order for a replacement; null otherwise. */
   purchaseId: string | null
@@ -159,7 +179,7 @@ type SettleInput = {
 }
 
 /**
- * Settles `boxes` boxes of an origin entry by appending a negative entry that
+ * Settles `boxes` boxes (plus loose `pieces`) of an origin entry by appending a negative entry that
  * names it. Returns the settled value in cents (positive) and units. Callers
  * hold the supplier lock; refuses with `tooMany` when more than open is asked.
  */
@@ -168,7 +188,10 @@ export async function settleBalance(
   input: SettleInput,
   tooMany: () => AppError,
 ) {
-  const settled = settleBoxes(input.balance, input.boxes)
+  const settled = settleUnits(
+    input.balance,
+    input.boxes * input.balance.boxFactor + (input.pieces ?? 0),
+  )
   if (!settled) throw tooMany()
   await tx.insert(supplierPendings).values({
     supplierId: input.balance.supplierId,

@@ -104,6 +104,46 @@ describe('createSupplierOrder', () => {
     expect(state.pendings).toEqual([])
   })
 
+  test('orders boxes plus loose pieces: 3 boxes + 5 pieces of 12 are 41 pieces', async () => {
+    const fx = await setupSupplierOrders()
+    const created = await createSupplierOrder(
+      fx.owner,
+      orderOf(fx, { lines: [{ productId: fx.milk.id, boxes: 3, pieces: 5 }] }),
+    )
+    const order = await getSupplierOrder(fx.owner, created.id)
+    // 41 pieces at 12000 less 800 each (500 + 300), rounded once.
+    expect(order.lines[0]).toMatchObject({
+      boxes: 3,
+      pieces: 5,
+      quantity: 41,
+      grossCostCents: 4920,
+      totalCostCents: 4592,
+    })
+  })
+
+  test('pieces alone are a valid line; negative or fractional pieces are refused', async () => {
+    const fx = await setupSupplierOrders()
+    const created = await createSupplierOrder(
+      fx.owner,
+      orderOf(fx, { lines: [{ productId: fx.milk.id, boxes: 0, pieces: 5 }] }),
+    )
+    const order = await getSupplierOrder(fx.owner, created.id)
+    expect(order.lines[0]).toMatchObject({ boxes: 0, pieces: 5, quantity: 5 })
+    for (const pieces of [-1, 1.5]) {
+      const error = await errorOf(() =>
+        createSupplierOrder(
+          fx.owner,
+          orderOf(fx, {
+            lines: [{ productId: fx.milk.id, boxes: 1, pieces }],
+          }),
+        ),
+      )
+      expect(error.message).toBe(
+        'Las piezas deben ser un número entero mayor o igual que cero.',
+      )
+    }
+  })
+
   test('a product with a zero list price orders at no cost', async () => {
     const fx = await setupSupplierOrders()
     const created = await createSupplierOrder(

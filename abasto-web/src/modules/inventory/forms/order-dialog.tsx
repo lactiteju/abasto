@@ -34,7 +34,7 @@ import {
   toggleDiscount,
 } from '#/modules/inventory/lib/order-discounts'
 import {
-  boxCountLabel,
+  stockLabel,
   onlyWithBoxes,
   sortBelowMinimumFirst,
 } from '#/modules/inventory/lib/order-rows'
@@ -100,6 +100,7 @@ export function OrderDialog({
           warehouseId: initialWarehouseId,
           expectedOn: '',
           boxes: {},
+          pieces: {},
         },
   )
   const [editingId, setEditingId] = useState<string>()
@@ -169,9 +170,19 @@ export function OrderDialog({
   )
   const visible = useMemo(() => {
     const matching = supplierProducts(catalog, draft.supplierId, query)
-    const shown = onlyBoxes ? onlyWithBoxes(matching, draft.boxes) : matching
+    const shown = onlyBoxes
+      ? onlyWithBoxes(matching, draft.boxes, draft.pieces)
+      : matching
     return sortBelowMinimumFirst(shown, stock)
-  }, [catalog, draft.supplierId, draft.boxes, query, onlyBoxes, stock])
+  }, [
+    catalog,
+    draft.supplierId,
+    draft.boxes,
+    draft.pieces,
+    query,
+    onlyBoxes,
+    stock,
+  ])
   const total = orderTotalCents(own, draft)
   const owedHere = useMemo(
     () => discountable.filter((row) => row.supplierId === draft.supplierId),
@@ -234,8 +245,8 @@ export function OrderDialog({
         eyebrow={order ? order.supplierName.toUpperCase() : 'POR RECIBIR'}
         description={
           order
-            ? `${order.code} · Sube, baja o quita cajas y agrega otros productos del proveedor. Conserva su folio. Para dejarlo sin productos usa «Cancelar pedido».`
-            : 'Elige el proveedor y las cajas de cada producto. No mueve existencias hasta que lo recibas.'
+            ? `${order.code} · Sube, baja o quita cajas y piezas y agrega otros productos del proveedor. Conserva su folio. Para dejarlo sin productos usa «Cancelar pedido».`
+            : 'Elige el proveedor y las cajas (y piezas sueltas) de cada producto. No mueve existencias hasta que lo recibas.'
         }
         size="wide"
         onClose={onClose}
@@ -292,6 +303,7 @@ export function OrderDialog({
                     ...draft,
                     supplierId: event.target.value,
                     boxes: {},
+                    pieces: {},
                   })
                 }}
               >
@@ -383,7 +395,7 @@ export function OrderDialog({
                               </ListCell>
                               <ListCell>{row.originCode}</ListCell>
                               <ListCell>
-                                {boxCountLabel(row.owedBoxes, row.boxFactor)}
+                                {stockLabel(row.owedQuantity, row.boxFactor)}
                               </ListCell>
                               <ListCell>
                                 {formatCents(row.owedValueCents)}
@@ -440,19 +452,26 @@ export function OrderDialog({
                   )}
                   onClick={() => setOnlyBoxes((current) => !current)}
                 >
-                  Solo con cajas
+                  Solo con cantidad
                 </Button>
               </div>
               {own.length ? (
                 <OrderTable
                   products={visible}
                   boxes={draft.boxes}
+                  pieces={draft.pieces}
                   standardByProductId={standard}
                   stockByProductId={stock}
                   onBoxes={(productId, boxes) =>
                     setDraft((current) => ({
                       ...current,
                       boxes: { ...current.boxes, [productId]: boxes },
+                    }))
+                  }
+                  onPieces={(productId, pieces) =>
+                    setDraft((current) => ({
+                      ...current,
+                      pieces: { ...current.pieces, [productId]: pieces },
                     }))
                   }
                   onEdit={canEditPrices ? setEditingId : undefined}

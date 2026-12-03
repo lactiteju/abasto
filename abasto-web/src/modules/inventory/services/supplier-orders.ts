@@ -18,10 +18,13 @@ import {
   reopenDiscounts,
 } from '#/modules/inventory/services/supplier-balance'
 import { orderNotFound } from '#/modules/inventory/services/supplier-order-reads'
-import { priceOrderLine } from '#/modules/inventory/services/supplier-order-lines'
+import {
+  orderedQuantity,
+  priceOrderLine,
+  validateOrderedAmount,
+} from '#/modules/inventory/services/supplier-order-lines'
 import {
   isIsoDate,
-  isWholeNumber,
   requireSupplier,
   requireWarehouse,
 } from '#/modules/inventory/services/stock-ledger'
@@ -43,8 +46,8 @@ export type SupplierOrderInput = {
   warehouseId: string
   /** YYYY-MM-DD the supplier should deliver. */
   expectedOn?: string
-  /** Boxes only: price, discount and promotion come from the catalog product. */
-  lines: Array<{ productId: string; boxes: number }>
+  /** Boxes plus optional loose pieces; price, discount and promotion come from the catalog product. */
+  lines: Array<{ productId: string; boxes: number; pieces?: number }>
   /**
    * Open "Por reponer" balances of this supplier closed "a lo chino" by this
    * order: their remaining value is no longer paid and is stored on the order.
@@ -61,12 +64,7 @@ function validate(input: SupplierOrderInput) {
   }
   const seen = new Set<string>()
   for (const line of input.lines) {
-    if (!isWholeNumber(line.boxes) || line.boxes <= 0) {
-      throw new AppError(
-        'invalid',
-        'Las cajas deben ser un número entero mayor que cero.',
-      )
-    }
+    validateOrderedAmount(line)
     if (seen.has(line.productId)) {
       throw new AppError(
         'invalid',
@@ -182,7 +180,10 @@ export async function createSupplierOrder(
           'Ese producto no pertenece a este proveedor.',
         )
       }
-      const priced = priceOrderLine(line.boxes * product.factor, product)
+      const priced = priceOrderLine(
+        orderedQuantity(line, product.factor),
+        product,
+      )
       return {
         productId: line.productId,
         ...priced,

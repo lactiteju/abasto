@@ -1,0 +1,41 @@
+# Excel de conteo + pedido por piezas
+
+## T1 — Exportar conteo de inventario a Excel
+
+- Hoy Inventario exporta «Conteo de inventario» en PDF (`abasto-web/src/modules/inventory/lib/inventory-count-pdf.ts`, `exportCountPdf` en `components/inventory-page.tsx`).
+- Agregar «Exportar Excel» junto al PDF con el mismo contenido: encabezado (negocio, almacén, fecha), agrupado por proveedor, columnas Producto, SKU, Existencia (cajas), Caducidad, Conteo (vacía).
+- Mismo estilo que los Excel existentes (`abasto-web/src/modules/reports/lib/monthly-results-xlsx*`, ExcelJS cargado dinámicamente al hacer clic). Reutilizar helpers de estilo existentes si los hay; no duplicar.
+- Prueba bun del constructor de filas/hoja si el patrón existente tiene pruebas.
+
+## T2 — Pedido al proveedor por cajas y piezas
+
+- En «Nuevo pedido al proveedor» (Por recibir), la columna Cantidad hoy solo acepta cajas. Agregar un segundo input «Piezas» por producto para pedir piezas sueltas además de cajas (p.ej. 3 cajas + 5 piezas).
+- Total de piezas de la línea = cajas × piezas por caja + piezas sueltas; el costo y totales se calculan con eso. Validar piezas enteras ≥ 0; una línea con 0 cajas y 0 piezas no cuenta.
+- Revisar que el modelo de datos del pedido (servidor, schema) soporte la cantidad en piezas; si guarda cajas, adaptarlo sin romper pedidos existentes ni la recepción.
+- Mostrar correctamente pedidos con piezas sueltas donde se listan/reciben.
+- Pruebas bun del servicio/cálculo.
+
+## T3 — Recibir pedido por cajas y piezas
+
+- La recepción (`abasto-web/src/modules/inventory/services/supplier-reception.ts`, `forms/reception-dialog.tsx`, `receiveOrderInput` en `lib/inventory-inputs.ts`) solo acepta cajas enteras. Agregar piezas sueltas a recibido y dañado (y extras/reposiciones si aplica), reutilizando `forms/quantity-fields.tsx`.
+- El servidor convierte a piezas (cajas × factor + piezas); faltante = pedido en piezas − recibido − dañado. Un pedido de 3 cajas + 5 pz recibido completo no deja faltante.
+- El detalle del pedido (`lib/order-detail-rows.ts`, `forms/order-detail-dialog.tsx`) muestra recibido/faltante/dañado como «N cajas + M pz».
+- Quitar `supplierOrderInput`/`editSupplierOrderInput` sin uso de `lib/inventory-inputs.ts` (y sus pruebas).
+- Compatibilidad: entradas sin piezas se comportan igual que hoy. Pruebas bun.
+
+## T4 — Extras y reposiciones por cajas y piezas
+
+- En la recepción, los extras y las reposiciones (`services/reception-extras.ts`, `services/supplier-balance.ts`, sus inputs en `lib/inventory-inputs.ts`, UI en `forms/reception-*.tsx` y borrador en `lib/reception-*.ts`) solo aceptan cajas. Agregar piezas sueltas con el mismo patrón de T3 (`QuantityFields compact`, conversión cajas × factor + piezas en servidor).
+- Saldos con el proveedor y su presentación muestran «N cajas + M pz» donde hoy muestran cajas.
+- Compatibilidad: sin piezas, igual que hoy. Pruebas bun.
+
+## T5 — Editar pedido apartado (mostrador): buscador por SKU y precios
+
+- Pantalla: editar un pedido reservado en mostrador (`abasto-web/src/modules/counter/components/order-add-products.tsx` y relacionados).
+- El buscador para agregar productos debe encontrar también por SKU (y códigos/SKUs alternos si el catálogo los tiene), igual que otros buscadores del sistema.
+- Cada línea del pedido muestra su precio (unitario de la presentación y subtotal de la línea), y el total se ve. Las líneas existentes muestran el precio fijado al reservar; los productos nuevos el precio cotizado actual.
+- Pruebas bun de la lógica de búsqueda/precio si aplica.
+
+## T6 — Saldos con el proveedor en cajas + piezas en todas las vistas
+
+- `components/supplier-pendings-tab.tsx`, `forms/order-dialog.tsx`, `forms/return-dialog.tsx`, `forms/scrap-dialog.tsx`, `lib/pending-return.ts`: mostrar lo que se debe como «N cajas + M pz» usando `owedQuantity` (ya expuesto por `services/supplier-pendings.ts`) en lugar de `owedBoxes` redondeado.

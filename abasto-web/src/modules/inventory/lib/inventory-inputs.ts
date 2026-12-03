@@ -49,31 +49,13 @@ export const lossEditInput = z.object({
 
 export const lossVoidInput = z.object({ movementId: id })
 
+export const lossClearInput = z.object({ warehouseId: id })
+
 export const countInput = z.object({
   productId: id,
   warehouseId: id,
   countedQuantity: whole,
   note: z.string().optional(),
-})
-
-export const supplierOrderInput = z.object({
-  supplierId: id,
-  warehouseId: id,
-  expectedOn: z.string().optional(),
-  lines: z.array(
-    z.object({
-      productId: id,
-      boxes: whole,
-    }),
-  ),
-  /** Open "Por reponer" balances of the supplier closed "a lo chino" by this order. */
-  discounts: z.array(z.object({ pendingId: id })).optional(),
-})
-
-/** Edit of a pending order: the full set of lines it ends with. */
-export const editSupplierOrderInput = z.object({
-  purchaseId: id,
-  lines: z.array(z.object({ productId: id, boxes: whole })),
 })
 
 export const folioPreviewInput = z.object({ supplierId: id, warehouseId: id })
@@ -91,7 +73,9 @@ export const receiveOrderInput = z.object({
     z.object({
       lineId: id,
       receivedBoxes: whole,
+      receivedPieces: whole.optional(),
       damagedBoxes: whole,
+      damagedPieces: whole.optional(),
       expiresOn: z.string().optional(),
       noExpiry: z.boolean().optional(),
       listPricePerPiece: z.number().optional(),
@@ -103,6 +87,7 @@ export const receiveOrderInput = z.object({
       z.object({
         productId: id,
         boxes: z.number(),
+        pieces: whole.optional(),
         listPricePerPiece: z.number().optional(),
         expiresOn: z.string().optional(),
         noExpiry: z.boolean().optional(),
@@ -114,6 +99,7 @@ export const receiveOrderInput = z.object({
       z.object({
         pendingId: id,
         boxes: whole,
+        pieces: whole.optional(),
         expiresOn: z.string().optional(),
         noExpiry: z.boolean().optional(),
       }),

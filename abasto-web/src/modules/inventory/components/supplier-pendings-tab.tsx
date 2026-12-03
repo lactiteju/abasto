@@ -1,7 +1,7 @@
 import { ScaleIcon } from 'lucide-react'
 
 import { ActionButton } from '#/modules/inventory/components/action-button'
-import { boxCountLabel } from '#/modules/inventory/lib/order-rows'
+import { stockLabel } from '#/modules/inventory/lib/order-rows'
 import {
   ListBody,
   ListCell,
@@ -180,7 +180,7 @@ function BalanceSection({
                 </ListCell>
                 <ListCell>{row.originCode}</ListCell>
                 <ListCell>
-                  {boxCountLabel(row.owedBoxes, row.boxFactor)}
+                  {stockLabel(row.owedQuantity, row.boxFactor)}
                 </ListCell>
                 <ListCell>{formatCents(row.owedValueCents)}</ListCell>
                 {actions.length > 0 && (

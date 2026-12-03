@@ -5,6 +5,7 @@ import { can } from '#/modules/access/lib/policy'
 import {
   adjustInput,
   countInput,
+  lossClearInput,
   lossEditInput,
   lossInput,
   lossVoidInput,
@@ -19,7 +20,11 @@ import {
   adjustLot,
   registerLoss,
 } from '#/modules/inventory/services/stock-adjustments'
-import { editLoss, voidLoss } from '#/modules/inventory/services/loss-edit'
+import {
+  clearLosses,
+  editLoss,
+  voidLoss,
+} from '#/modules/inventory/services/loss-edit'
 import { registerProductLoss } from '#/modules/inventory/services/product-loss'
 import { countStock } from '#/modules/inventory/services/stock-counts'
 import { setMinimumStock } from '#/modules/inventory/services/stock-minimums'
@@ -157,4 +162,12 @@ export const countStockFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
     runWithActor((actor) => countStock(actor, parseInput(countInput, data))),
+  )
+
+export const clearLossesFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      clearLosses(actor, parseInput(lossClearInput, data)),
+    ),
   )

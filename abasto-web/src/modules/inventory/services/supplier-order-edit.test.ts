@@ -46,7 +46,7 @@ async function pending(
 const edit = (
   fx: SupplierFixture,
   purchaseId: string,
-  lines: Array<{ productId: string; boxes: number }>,
+  lines: Array<{ productId: string; boxes: number; pieces?: number }>,
   actor = fx.owner,
 ) => editSupplierOrder(actor, { purchaseId, lines })
 
@@ -85,6 +85,33 @@ describe('editSupplierOrder', () => {
     const lowered = await getSupplierOrder(fx.owner, id)
     expect(boxesOf(lowered)).toEqual({ [fx.milk.id]: 3, [fx.soda.id]: 5 })
     expect(lowered.totalCostCents).toBe(3 * 1344 + 5 * 2016)
+  })
+
+  test('an edit sets boxes plus loose pieces on a kept and an added line', async () => {
+    const fx = await setupSupplierOrders()
+    const id = await pending(fx)
+    await edit(fx, id, [
+      { productId: fx.milk.id, boxes: 3, pieces: 5 },
+      { productId: fx.soda.id, boxes: 0, pieces: 2 },
+    ])
+    const order = await getSupplierOrder(fx.owner, id)
+    expect(order.lines.find((l) => l.productId === fx.milk.id)).toMatchObject({
+      boxes: 3,
+      pieces: 5,
+      quantity: 41,
+      totalCostCents: 4592,
+    })
+    expect(order.lines.find((l) => l.productId === fx.soda.id)).toMatchObject({
+      boxes: 0,
+      pieces: 2,
+      quantity: 2,
+    })
+    const error = await errorOf(() =>
+      edit(fx, id, [{ productId: fx.milk.id, boxes: 0, pieces: 0 }]),
+    )
+    expect(error.message).toBe(
+      'Las cajas deben ser un número entero mayor que cero.',
+    )
   })
 
   test('adds another product of the same supplier with catalog terms', async () => {

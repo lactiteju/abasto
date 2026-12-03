@@ -11,14 +11,17 @@ import {
   lockSupplier,
   reopenEntries,
 } from '#/modules/inventory/services/supplier-balance'
-import { priceOrderLine } from '#/modules/inventory/services/supplier-order-lines'
+import {
+  orderedQuantity,
+  priceOrderLine,
+  validateOrderedAmount,
+} from '#/modules/inventory/services/supplier-order-lines'
 import { orderNotFound } from '#/modules/inventory/services/supplier-order-reads'
-import { isWholeNumber } from '#/modules/inventory/services/stock-ledger'
 
 export type SupplierOrderEditInput = {
   purchaseId: string
   /** The full set of lines the order ends with: kept, changed and added products. */
-  lines: Array<{ productId: string; boxes: number }>
+  lines: Array<{ productId: string; boxes: number; pieces?: number }>
 }
 
 function validate(input: SupplierOrderEditInput) {
@@ -30,12 +33,7 @@ function validate(input: SupplierOrderEditInput) {
   }
   const seen = new Set<string>()
   for (const line of input.lines) {
-    if (!isWholeNumber(line.boxes) || line.boxes <= 0) {
-      throw new AppError(
-        'invalid',
-        'Las cajas deben ser un número entero mayor que cero.',
-      )
-    }
+    validateOrderedAmount(line)
     if (seen.has(line.productId)) {
       throw new AppError(
         'invalid',
@@ -105,7 +103,7 @@ export async function editSupplierOrder(
       if (kept) {
         updates.push({
           id: kept.id,
-          values: priceOrderLine(line.boxes * kept.boxFactor, kept),
+          values: priceOrderLine(orderedQuantity(line, kept.boxFactor), kept),
         })
         continue
       }
@@ -123,7 +121,7 @@ export async function editSupplierOrder(
       inserts.push({
         purchaseId: input.purchaseId,
         productId: line.productId,
-        ...priceOrderLine(line.boxes * product.factor, product),
+        ...priceOrderLine(orderedQuantity(line, product.factor), product),
         boxFactor: product.factor,
         listPricePerPiece: product.listPricePerPiece,
         orderedListPricePerPiece: product.listPricePerPiece,
