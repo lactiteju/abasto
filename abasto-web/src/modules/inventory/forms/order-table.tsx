@@ -175,30 +175,41 @@ export function OrderTable({
                   )}
                 </ListCell>
                 <ListCell className="whitespace-nowrap">
-                  <FieldInput
-                    inputMode="numeric"
-                    data-boxes-for={product.id}
-                    aria-invalid={failed?.productId === product.id}
-                    aria-label={`${factor < 2 ? 'Piezas' : 'Cajas'} de ${product.name}`}
-                    className={`${compact} w-[76px]`}
-                    placeholder="0"
-                    value={boxes[product.id] ?? ''}
-                    onChange={(event) =>
-                      onBoxes(product.id, digitsOnly(event.target.value))
-                    }
-                  />
-                  {factor >= 2 && (
+                  <span className="flex items-center gap-1.5 text-sm text-[#785e67]">
                     <FieldInput
                       inputMode="numeric"
-                      aria-label={`Piezas sueltas de ${product.name}`}
-                      className={`${compact} ml-2 w-[76px]`}
-                      placeholder="Piezas"
-                      value={pieces?.[product.id] ?? ''}
+                      data-boxes-for={product.id}
+                      aria-invalid={failed?.productId === product.id}
+                      aria-label={`${factor < 2 ? 'Piezas' : 'Cajas'} de ${product.name}`}
+                      className={`${compact} w-[64px]`}
+                      placeholder="0"
+                      value={boxes[product.id] ?? ''}
                       onChange={(event) =>
-                        onPieces(product.id, digitsOnly(event.target.value))
+                        onBoxes(product.id, digitsOnly(event.target.value))
                       }
                     />
-                  )}
+                    <span aria-hidden="true">
+                      {factor < 2 ? 'piezas' : 'cajas'}
+                    </span>
+                    {factor >= 2 && (
+                      <>
+                        <span aria-hidden="true" className="px-1">
+                          +
+                        </span>
+                        <FieldInput
+                          inputMode="numeric"
+                          aria-label={`Piezas sueltas de ${product.name}`}
+                          className={`${compact} w-[64px]`}
+                          placeholder="0"
+                          value={pieces?.[product.id] ?? ''}
+                          onChange={(event) =>
+                            onPieces(product.id, digitsOnly(event.target.value))
+                          }
+                        />
+                        <span aria-hidden="true">pz</span>
+                      </>
+                    )}
+                  </span>
                 </ListCell>
                 <ListCell className="whitespace-nowrap">
                   {formatCents(unit.netPerBoxCents)}
