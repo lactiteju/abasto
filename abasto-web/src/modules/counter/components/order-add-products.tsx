@@ -14,6 +14,7 @@ import {
 } from '#/modules/counter/components/data-table'
 import { FieldInput } from '#/modules/counter/components/form-controls'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
+import { useOrderQuote } from '#/modules/counter/hooks/use-order-quote'
 import { typeLineQuantity } from '#/modules/counter/lib/order-draft'
 import type { DraftLine } from '#/modules/counter/lib/order-draft'
 import {
@@ -26,6 +27,7 @@ import {
   setEditQuantity,
   stockBalance,
 } from '#/modules/counter/lib/order-edit-draft'
+import { editPricing } from '#/modules/counter/lib/order-edit-pricing'
 import {
   findStockShortages,
   stockShortageMessage,
@@ -37,6 +39,7 @@ import {
   sellableSuppliers,
 } from '#/modules/counter/lib/sellable'
 import type { SellableOption } from '#/modules/counter/lib/sellable'
+import { formatCents } from '#/modules/pricing/lib/money'
 import type { OrderDetail } from '#/modules/orders/services/order-reads'
 
 type OrderAddProductsProps = {
@@ -62,6 +65,13 @@ export function OrderAddProducts({
   const [lines, setLines] = useState<Array<DraftLine>>([])
   const [query, setQuery] = useState('')
   const [supplierId, setSupplierId] = useState('')
+  const quote = useOrderQuote(order.warehouseId, order.customerId, lines)
+  const quoted = new Map(
+    quote.status === 'ready'
+      ? quote.quote.lines.map((line) => [line.presentationId, line])
+      : [],
+  )
+  const pricing = editPricing(order.lines, edits, lines, quoted)
   const lineOf = new Map(lines.map((line) => [line.presentationId, line]))
   const inOrder = new Map(
     order.lines.map((line) => [line.presentationId, line.quantity]),
@@ -94,6 +104,7 @@ export function OrderAddProducts({
     blocked: boolean,
     productName: string,
   ) {
+    const price = option && pricing.added.get(option.presentationId)
     return (
       <label className="grid gap-1 text-xs text-[#907e84]">
         {label}
@@ -119,6 +130,15 @@ export function OrderAddProducts({
         />
         {option && inOrder.has(option.presentationId) && (
           <span>En el pedido: {inOrder.get(option.presentationId)}</span>
+        )}
+        {option && !inOrder.has(option.presentationId) && (
+          <span>
+            {formatCents(
+              quoted.get(option.presentationId)?.unitPriceCents ??
+                option.priceCents,
+            )}
+            {price && ` · Subtotal ${formatCents(price.subtotalCents)}`}
+          </span>
         )}
       </label>
     )
@@ -154,6 +174,8 @@ export function OrderAddProducts({
             <tr>
               <Th>En el pedido</Th>
               <Th>Cantidad</Th>
+              <Th>Precio</Th>
+              <Th>Subtotal</Th>
               <Th>
                 <span className="sr-only">Quitar</span>
               </Th>
@@ -197,6 +219,12 @@ export function OrderAddProducts({
                       }
                     />
                   </Td>
+                  <Td>{formatCents(pricing.existing[index].unitPriceCents)}</Td>
+                  <Td>
+                    {removed
+                      ? '—'
+                      : formatCents(pricing.existing[index].subtotalCents)}
+                  </Td>
                   <Td>
                     {removed || isChanged(edit) ? (
                       <ActionButton
@@ -234,7 +262,7 @@ export function OrderAddProducts({
         <div className="flex min-w-[240px] flex-1">
           <SearchBox
             label="Buscar producto"
-            placeholder="Buscar por nombre o SKU"
+            placeholder="Buscar por nombre, SKU o código"
             value={query}
             onChange={setQuery}
           />
@@ -310,6 +338,9 @@ export function OrderAddProducts({
           </tbody>
         </DataTable>
       </TableWrap>
+      <p className="text-sm font-semibold">
+        Total {formatCents(pricing.totalCents)}
+      </p>
       <div className="flex flex-wrap items-center gap-3">
         <ActionButton
           tone="primary"

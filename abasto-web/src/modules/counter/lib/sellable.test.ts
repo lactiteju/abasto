@@ -192,6 +192,16 @@ describe('filterSellable', () => {
     ).toEqual(['b'])
   })
 
+  test('also finds a product by a presentation barcode', () => {
+    const coded = [
+      { ...options[0], codes: ['7501234567890'] },
+      ...options.slice(1),
+    ]
+    expect(
+      ids(filterSellable(coded, { query: '75012345', supplierId: '' })),
+    ).toEqual(['a'])
+  })
+
   test('keeps only the chosen supplier', () => {
     expect(
       ids(filterSellable(options, { query: '', supplierId: 'alpura' })),
