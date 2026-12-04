@@ -53,10 +53,12 @@ describe('buildLoadNote', () => {
       'IMPORTE',
     ])
     expect(note.returnHead).toEqual([
-      'REGRESÓ CAJAS',
-      'REGRESÓ PIEZAS',
+      'DEVOLUCIÓN CAJAS',
+      'DEVOLUCIÓN PIEZAS',
       'MERMA',
+      'TOTAL A LIQUIDAR',
     ])
+    expect(note.settleLabel).toBe('TOTAL A LIQUIDAR')
   })
 
   test('one row per product with boxes and pieces apart', () => {

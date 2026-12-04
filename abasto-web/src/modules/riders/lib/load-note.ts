@@ -31,6 +31,8 @@ export type LoadNote = {
   returnHead: Array<string>
   rows: Array<LoadNoteRow>
   totalLabel: string
+  /** Label of the blank box at the end, where the amount to settle is written. */
+  settleLabel: string
   total: string
   counterSignature: string
   signature: string
@@ -112,9 +114,15 @@ export function buildLoadNote(
     rider: assignment.riderName,
     warehouse: meta.warehouseName,
     head: ['ARTÍCULO', 'CAJAS', 'PIEZAS', 'PRECIO', 'IMPORTE'],
-    returnHead: ['REGRESÓ CAJAS', 'REGRESÓ PIEZAS', 'MERMA'],
+    returnHead: [
+      'DEVOLUCIÓN CAJAS',
+      'DEVOLUCIÓN PIEZAS',
+      'MERMA',
+      'TOTAL A LIQUIDAR',
+    ],
     rows: loadNoteRows(assignment.lines),
     totalLabel: 'TOTAL',
+    settleLabel: 'TOTAL A LIQUIDAR',
     total: formatCents(total),
     counterSignature: 'Entregó',
     signature: 'Recibió',
