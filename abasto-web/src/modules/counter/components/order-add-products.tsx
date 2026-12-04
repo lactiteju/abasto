@@ -29,6 +29,7 @@ import {
 } from '#/modules/counter/lib/order-edit-draft'
 import { editPricing } from '#/modules/counter/lib/order-edit-pricing'
 import {
+  capQuantityToStock,
   findStockShortages,
   stockShortageMessage,
 } from '#/modules/counter/lib/order-stock'
@@ -123,7 +124,12 @@ export function OrderAddProducts({
               typeLineQuantity(
                 current,
                 option.presentationId,
-                event.target.value,
+                capQuantityToStock(
+                  current,
+                  adjusted,
+                  option.presentationId,
+                  event.target.value,
+                ),
               ),
             )
           }

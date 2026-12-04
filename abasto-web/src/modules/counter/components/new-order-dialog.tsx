@@ -33,6 +33,7 @@ import {
 } from '#/modules/counter/lib/order-draft'
 import { quoteRuleLabel } from '#/modules/counter/lib/order-format'
 import {
+  capQuantityToStock,
   findStockShortages,
   stockShortageMessage,
 } from '#/modules/counter/lib/order-stock'
@@ -144,7 +145,12 @@ export function NewOrderDialog({
               typeLineQuantity(
                 current,
                 option.presentationId,
-                event.target.value,
+                capQuantityToStock(
+                  current,
+                  optionOf,
+                  option.presentationId,
+                  event.target.value,
+                ),
               ),
             )
           }
