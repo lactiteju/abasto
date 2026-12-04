@@ -87,7 +87,9 @@ export function RiderWeeklyPage({
       const { downloadRiderWeeklyXlsx } =
         await import('#/modules/reports/lib/rider-weekly-xlsx')
       await downloadRiderWeeklyXlsx(data, meta)
-    } catch {
+    } catch (error) {
+      // The message stays generic for the user; the cause goes to the console.
+      console.error('Repartos: no se pudo generar el Excel', error)
       setFailed(true)
     } finally {
       setBusy(false)
