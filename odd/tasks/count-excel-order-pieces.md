@@ -66,3 +66,12 @@ Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el p
 - El cliente dice que esto «ya estaba corregido»: revisar historial (`git log -p` de esos archivos y `lib/order-stock*`) por un tope que se haya perdido y restaurarlo.
 - Comportamiento: al escribir, el valor se limita a lo disponible del producto (considerando cajas × factor + piezas y las otras presentaciones del mismo producto), y no se puede guardar el pedido si excede. Mantener el aviso.
 - Pruebas bun de la lógica de tope.
+
+## T11 — Nota de carga del reparto (Imprimir carga)
+
+- La hoja impresa desde Repartos › ⋯ › «Imprimir carga» (nota de carga, ver commit 762e170 y `modules/riders`) hoy lista una fila por presentación (p.ej. «Café Latte … (caja de 28)» y otra «… (pieza)»), con CANT, ARTÍCULO, PRECIO, IMPORTE.
+- Cambios pedidos por el cliente:
+  1. Una fila por producto con columnas separadas **Cajas** y **Piezas** (las piezas sueltas además de las cajas), para poder contar la carga. Conservar precio/importe del producto (suma de sus presentaciones) y el total general.
+  2. Al final de cada fila, recuadros vacíos para anotar a mano al regresar la ruta: **Regresó cajas**, **Regresó piezas** y **Merma**.
+  3. Que siempre se imprima en **una sola hoja** (carta): tipografía y alto de fila compactos; si hay muchos productos, escalar para que quepa.
+- Pruebas bun de la agrupación por producto (cajas + piezas, importes).

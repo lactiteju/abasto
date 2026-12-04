@@ -15,9 +15,9 @@ const allocation = (quantity: number) => ({
   scrapQuantity: null,
 })
 
-const line = (name: string, assigned: number) => ({
-  id: name,
-  productId: name,
+const line = (name: string, assigned: number, productId = name) => ({
+  id: `${name}-${assigned}`,
+  productId,
   productName: name,
   boxFactor: 12,
   assignedQuantity: assigned,
@@ -31,7 +31,7 @@ const line = (name: string, assigned: number) => ({
 const assignment = {
   id: '3f2a9c1e-aaaa-bbbb-cccc-000000000000',
   riderName: 'Beto',
-  lines: [line('Leche', 30), line('Queso', 12)],
+  lines: [line('Leche', 30), line('Queso', 12), line('Yogur', 5)],
 }
 const now = new Date('2026-11-29T18:30:00Z')
 
@@ -41,26 +41,63 @@ describe('buildLoadNote', () => {
   test('header', () => {
     expect(note.title).toBe('NOTA DE CARGA')
     expect(note.folio).toBe('REP-3F2A9C1E')
-    expect(note.customer).toBe('Beto')
-    expect(note.partyLabel).toBe('Repartidor')
+    expect(note.rider).toBe('Beto')
     expect(note.warehouse).toBe('Central')
     expect(note.date).toContain('2026')
-    expect(note.date).toContain(':')
     expect(note.filename).toBe('Carga Beto 29-11-2026 REP-3F2A9C1E.pdf')
-  })
-
-  test('assigned boxes and pieces at the frozen prices', () => {
-    // Leche 30 = 2 boxes ($20) + 6 pieces ($9); Queso 12 = 1 box ($10).
-    expect(note.rows).toEqual([
-      ['2', 'Leche (caja de 12)', '$10.00', '$20.00'],
-      ['6', 'Leche (pieza)', '$1.50', '$9.00'],
-      ['1', 'Queso (caja de 12)', '$10.00', '$10.00'],
+    expect(note.head).toEqual([
+      'ARTÍCULO',
+      'CAJAS',
+      'PIEZAS',
+      'PRECIO',
+      'IMPORTE',
     ])
-    expect(note.total).toBe('$39.00')
+    expect(note.returnHead).toEqual([
+      'REGRESÓ CAJAS',
+      'REGRESÓ PIEZAS',
+      'MERMA',
+    ])
   })
 
-  test('no paid stamp, Entregó / Recibió signatures', () => {
-    expect(note.paidMark).toBe('')
+  test('one row per product with boxes and pieces apart', () => {
+    expect(note.rows).toEqual([
+      {
+        product: 'Leche',
+        boxes: 2,
+        pieces: 6,
+        price: '$10.00 / $1.50',
+        amount: '$29.00',
+      },
+      {
+        product: 'Queso',
+        boxes: 1,
+        pieces: 0,
+        price: '$10.00',
+        amount: '$10.00',
+      },
+      {
+        product: 'Yogur',
+        boxes: 0,
+        pieces: 5,
+        price: '$1.50',
+        amount: '$7.50',
+      },
+    ])
+    expect(note.total).toBe('$46.50')
+  })
+
+  test('lines of the same product are added into one row', () => {
+    const merged = buildLoadNote(
+      { ...assignment, lines: [line('Leche', 12, 'p'), line('Leche', 3, 'p')] },
+      meta,
+      now,
+    )
+    expect(merged.rows).toHaveLength(1)
+    expect(merged.rows[0]).toMatchObject({ boxes: 1, pieces: 3 })
+    expect(merged.total).toBe('$14.50')
+  })
+
+  test('signatures', () => {
     expect(note.counterSignature).toBe('Entregó')
     expect(note.signature).toBe('Recibió')
   })
