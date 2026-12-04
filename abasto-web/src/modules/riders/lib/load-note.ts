@@ -13,8 +13,10 @@ export type LoadNoteRow = {
   product: string
   boxes: number
   pieces: number
-  /** Box price, piece price, or both («caja / pz») when the load mixes them. */
-  price: string
+  /** Box price, or «—» when the product carries no boxes. */
+  boxPrice: string
+  /** Piece price, or «—» when the product carries no loose pieces. */
+  piecePrice: string
   amount: string
 }
 
@@ -80,15 +82,12 @@ export function loadNoteRows(lines: ReadonlyArray<Line>) {
   }
   return [...byProduct.values()].map(({ name, totals: t }): LoadNoteRow => {
     const pieceCents = t.cents - t.boxCents
-    const prices = [
-      ...(t.boxes > 0 ? [formatCents(unit(t.boxCents, t.boxes))] : []),
-      ...(t.pieces > 0 ? [formatCents(unit(pieceCents, t.pieces))] : []),
-    ]
     return {
       product: name,
       boxes: t.boxes,
       pieces: t.pieces,
-      price: prices.join(' / '),
+      boxPrice: t.boxes > 0 ? formatCents(unit(t.boxCents, t.boxes)) : '—',
+      piecePrice: t.pieces > 0 ? formatCents(unit(pieceCents, t.pieces)) : '—',
       amount: formatCents(t.cents),
     }
   })
@@ -113,7 +112,14 @@ export function buildLoadNote(
     date: formatNoteDateTime(now),
     rider: assignment.riderName,
     warehouse: meta.warehouseName,
-    head: ['ARTÍCULO', 'CAJAS', 'PIEZAS', 'PRECIO', 'IMPORTE'],
+    head: [
+      'ARTÍCULO',
+      'CAJAS',
+      'PIEZAS',
+      'PRECIO CAJA',
+      'PRECIO PIEZA',
+      'IMPORTE',
+    ],
     returnHead: [
       'DEVOLUCIÓN CAJAS',
       'DEVOLUCIÓN PIEZAS',

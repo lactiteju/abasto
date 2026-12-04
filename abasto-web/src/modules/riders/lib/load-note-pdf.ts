@@ -53,7 +53,8 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
       pdfText(row.product),
       String(row.boxes || ''),
       String(row.pieces || ''),
-      pdfText(row.price),
+      pdfText(row.boxPrice),
+      pdfText(row.piecePrice),
       pdfText(row.amount),
       '',
       '',
@@ -68,7 +69,7 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
       cellPadding: padding,
       lineColor: rule,
       lineWidth: 0.5,
-      overflow: 'ellipsize',
+      overflow: 'linebreak',
       minCellHeight: 17 * scale,
       valign: 'middle',
     },
@@ -83,12 +84,13 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
     columnStyles: {
       1: { ...box, cellWidth: 36 },
       2: { ...box, cellWidth: 36 },
-      3: { halign: 'right', cellWidth: 66 },
-      4: { halign: 'right', cellWidth: 56 },
-      5: { ...box, cellWidth: 48 },
+      3: { halign: 'right', cellWidth: 64 },
+      4: { halign: 'right', cellWidth: 64 },
+      5: { halign: 'right', cellWidth: 70 },
       6: { ...box, cellWidth: 48 },
-      7: { ...box, cellWidth: 40 },
-      8: { ...box, cellWidth: 80 },
+      7: { ...box, cellWidth: 48 },
+      8: { ...box, cellWidth: 40 },
+      9: { ...box, cellWidth: 80 },
     },
   })
   const finalY = (doc as jsPDF & { lastAutoTable: { finalY: number } })
@@ -116,13 +118,14 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
   return { pages: doc.getNumberOfPages(), bottom: signY + 12 }
 }
 
-/** The note on a single letter sheet, shrunk until every row fits. */
+/** The note on a single landscape letter sheet, shrunk until every row fits. */
 export async function renderLoadNote(note: LoadNote): Promise<jsPDF> {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
   ])
-  const create = () => new jsPDF({ unit: 'pt', format: 'letter' })
+  const create = () =>
+    new jsPDF({ unit: 'pt', format: 'letter', orientation: 'landscape' })
   const limit = create().internal.pageSize.getHeight() - margin
   let scale = 1
   for (; scale > 0.45; scale -= 0.05) {
