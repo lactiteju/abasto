@@ -49,7 +49,8 @@ describe('buildLoadNote', () => {
       'ARTÍCULO',
       'CAJAS',
       'PIEZAS',
-      'PRECIO',
+      'PRECIO CAJA',
+      'PRECIO PIEZA',
       'IMPORTE',
     ])
     expect(note.returnHead).toEqual([
@@ -67,21 +68,24 @@ describe('buildLoadNote', () => {
         product: 'Leche',
         boxes: 2,
         pieces: 6,
-        price: '$10.00 / $1.50',
+        boxPrice: '$10.00',
+        piecePrice: '$1.50',
         amount: '$29.00',
       },
       {
         product: 'Queso',
         boxes: 1,
         pieces: 0,
-        price: '$10.00',
+        boxPrice: '$10.00',
+        piecePrice: '—',
         amount: '$10.00',
       },
       {
         product: 'Yogur',
         boxes: 0,
         pieces: 5,
-        price: '$1.50',
+        boxPrice: '—',
+        piecePrice: '$1.50',
         amount: '$7.50',
       },
     ])

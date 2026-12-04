@@ -81,3 +81,11 @@ Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el p
 - La hoja en papel que usa el cliente («NOTA DE SALIDA») termina con columnas en blanco **DEVOLUCIONES**, **MERMA** y **TOTAL A LIQUIDAR**, y un recuadro de encabezado «TOTAL A LIQUIDAR».
 - En `abasto-web/src/modules/riders/lib/load-note.ts` y `load-note-pdf.ts` (T11): las columnas en blanco quedan **DEVOLUCIÓN CAJAS**, **DEVOLUCIÓN PIEZAS**, **MERMA** y una nueva **TOTAL A LIQUIDAR** (en blanco, más ancha para escribir un monto). Agregar al final de la hoja, junto al total, un recuadro en blanco «TOTAL A LIQUIDAR».
 - Debe seguir cabiendo en una sola hoja carta (comprobar con PDF de 30 y 70 productos). Actualizar pruebas.
+
+## T13 — Nota de carga horizontal y precio separado
+
+- En la hoja impresa real, la columna PRECIO («$683.76 / $24.42») y los nombres de producto se cortan.
+- `abasto-web/src/modules/riders/lib/load-note.ts` y `load-note-pdf.ts`: imprimir en **carta horizontal** (landscape), una sola hoja.
+- Separar PRECIO en dos columnas: **PRECIO CAJA** y **PRECIO PIEZA** (vacío/«—» si el producto no lleva esa presentación). Aprovechar el ancho extra para que el ARTÍCULO no se corte (o permitir 2 líneas) y que ningún monto se trunque.
+- Mantener CAJAS, PIEZAS, IMPORTE y las columnas en blanco DEVOLUCIÓN CAJAS, DEVOLUCIÓN PIEZAS, MERMA, TOTAL A LIQUIDAR, y el recuadro TOTAL A LIQUIDAR.
+- Comprobar con PDFs de 20, 30 y 50 productos con nombres largos y montos de 5 cifras: 1 página (`pdfinfo`) y sin texto truncado (revisar render con `pdftoppm`). Actualizar pruebas.
