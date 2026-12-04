@@ -19,9 +19,9 @@ export async function printLoadNote(
       { business: businessName, warehouseName },
       new Date(),
     )
-    const { downloadRemissionNote } =
-      await import('#/modules/counter/lib/remission-note-pdf')
-    await downloadRemissionNote(note)
+    const { downloadLoadNote } =
+      await import('#/modules/riders/lib/load-note-pdf')
+    await downloadLoadNote(note)
   } catch (failure) {
     console.error('Nota PDF', failure)
     toast.error(noteFailureMessage(failure))
