@@ -54,3 +54,15 @@ Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el p
 - Precios ya congelados donde corresponde (asignación de reparto `rider_allocations.priceCents`, líneas de pedido reservado) siguen igual: se fijan al asignar/reservar, no al recibir.
 - Quitar avisos/UI que muestren o comparen el precio del lote, si existen.
 - Actualizar pruebas bun afectadas y agregar: cambiar el precio estándar después de recibir un lote ⇒ el siguiente reparto y el siguiente pedido usan el precio nuevo.
+
+## T9 — Excel de Reportes › Repartos falla
+
+- En producción, Reportes › Repartos (semana del 30 nov al 6 dic, Tejupilco, LALA, día Jue 3) al pulsar «Descargar Excel» muestra «No se pudo generar el archivo. Intenta de nuevo: si sigue igual, avisa a soporte.». Antes funcionaba. Sospecha: regresión de cambios recientes (T8 quitó `salePriceCents` de lotes; T2–T4 piezas sueltas en pedidos/recepción) o datos nuevos (piezas sueltas, precio null).
+- Reproducir con una prueba bun que genere el Excel con datos equivalentes, encontrar la causa y corregirla. No ocultar el error: el archivo debe generarse.
+
+## T10 — Nueva venta: no permitir capturar más de lo disponible
+
+- En Ventas › Nueva venta (`abasto-web/src/modules/counter/components/new-order-dialog.tsx`, y el editor de pedido `order-add-products.tsx`), los inputs Cajas/Piezas aceptan cualquier número (p.ej. 10342 piezas con 100 disponibles). Hoy solo se muestra el aviso «Pides N piezas en total y solo hay M disponibles» (`lib/order-stock.ts`).
+- El cliente dice que esto «ya estaba corregido»: revisar historial (`git log -p` de esos archivos y `lib/order-stock*`) por un tope que se haya perdido y restaurarlo.
+- Comportamiento: al escribir, el valor se limita a lo disponible del producto (considerando cajas × factor + piezas y las otras presentaciones del mismo producto), y no se puede guardar el pedido si excede. Mantener el aviso.
+- Pruebas bun de la lógica de tope.

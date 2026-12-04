@@ -57,3 +57,31 @@ export function findStockShortages(
 
 export const stockShortageMessage = (shortage: StockShortage) =>
   `Pides ${countLabel(shortage.requested, shortage.unit)} en total y solo hay ${countLabel(shortage.available, shortage.unit)} ${shortage.available === 1 ? 'disponible' : 'disponibles'}.`
+
+/**
+ * Caps a typed quantity to what the product still has: the other lines of the
+ * same product take their share first, so this line gets floor(rest / factor).
+ * Not-yet-numeric text is left alone; when nothing is left the field empties.
+ */
+export function capQuantityToStock(
+  lines: ReadonlyArray<DraftLine>,
+  optionOf: ReadonlyMap<string, StockOption>,
+  presentationId: string,
+  quantity: string,
+): string {
+  const option = optionOf.get(presentationId)
+  const typed = parseQuantity(quantity)
+  if (!option || typed === null) return quantity
+  let others = 0
+  for (const line of lines) {
+    const other = optionOf.get(line.presentationId)
+    if (!other || other.productId !== option.productId) continue
+    if (line.presentationId === presentationId) continue
+    others += (parseQuantity(line.quantity) ?? 0) * other.factor
+  }
+  const room = Math.max(
+    0,
+    Math.floor((option.availableBase - others) / option.factor),
+  )
+  return typed > room ? (room === 0 ? '' : String(room)) : quantity
+}

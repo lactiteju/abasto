@@ -83,6 +83,7 @@ export function OrderDetailDialog({
                 {[
                   'Producto',
                   'Pedidas',
+                  'Piezas',
                   'Buenas',
                   'Faltantes',
                   'Dañadas',
@@ -109,6 +110,11 @@ export function OrderDetailDialog({
                       </ListCell>
                       <ListCell>
                         {count(row.orderedBoxes, factor, row.orderedPieces)}
+                      </ListCell>
+                      <ListCell className="tabular-nums">
+                        {row.orderedBoxes === null
+                          ? '—'
+                          : `${orderedUnits(line).toLocaleString('es-MX')} pz`}
                       </ListCell>
                       <ListCell>{row.goodText}</ListCell>
                       <ListCell>{row.missingText}</ListCell>
@@ -151,6 +157,15 @@ export function OrderDetailDialog({
 
           <p className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-sm text-[#5f4a51]">
             <span>
+              Total en piezas{' '}
+              <strong>
+                {detail.lines
+                  .reduce((sum, line) => sum + orderedUnits(line), 0)
+                  .toLocaleString('es-MX')}{' '}
+                pz
+              </strong>
+            </span>
+            <span>
               Total del pedido{' '}
               <strong>{formatCents(detail.totalCostCents)}</strong>
             </span>
@@ -179,4 +194,16 @@ export function OrderDetailDialog({
       )}
     </InventoryDialog>
   )
+}
+
+/** Pieces ordered on one line: boxes × pieces per box + loose pieces. */
+function orderedUnits(line: {
+  ordered: boolean
+  boxes: number
+  pieces: number
+  boxFactor: number
+}) {
+  return line.ordered
+    ? line.boxes * Math.max(line.boxFactor, 1) + line.pieces
+    : 0
 }

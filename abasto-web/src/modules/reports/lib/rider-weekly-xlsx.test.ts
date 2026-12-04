@@ -158,4 +158,75 @@ describe('repartos workbook', () => {
     })
     expect(sheet.getColumn(3).width).toBeGreaterThanOrEqual(30)
   })
+
+  test('a week of production shape: three accented riders, one active day, loose pieces', async () => {
+    const week: RiderWeeklyReport = {
+      weekStart: '2026-11-30',
+      days: [
+        '2026-11-30',
+        '2026-12-01',
+        '2026-12-02',
+        '2026-12-03',
+        '2026-12-04',
+        '2026-12-05',
+        '2026-12-06',
+      ],
+      warehouse: { id: 'w', name: 'Tejupilco' },
+      supplier: { id: 's', name: 'LALA', active: true },
+      riders: [
+        { id: 'r1', name: 'Juan José Gíles Hernández - Ruta 1' },
+        { id: 'r2', name: 'Oscar Castro Salazár - Ruta 2' },
+        { id: 'r3', name: 'Yair Núñez Domínguez - Ruta 3' },
+      ],
+      products: [
+        {
+          productId: 'p1',
+          sku: '1265',
+          name: 'Crema Ácida Entera Lala 4 L',
+          boxFactor: 1,
+          routePayPerBoxCents: 0,
+          pieceCents: 26100,
+        },
+        {
+          productId: 'p2',
+          sku: '20422',
+          name: 'Café Latte Lala Deslactosado UHT 330 ml',
+          boxFactor: 28,
+          routePayPerBoxCents: 0,
+          pieceCents: 2442.5,
+        },
+      ],
+      cells: [
+        {
+          day: '2026-12-03',
+          riderId: 'r1',
+          productId: 'p1',
+          units: 10,
+          revenueCents: 261000,
+          costCents: 200000,
+          scrapUnits: 0,
+          routePayCents: 0,
+        },
+        {
+          day: '2026-12-03',
+          riderId: 'r3',
+          productId: 'p2',
+          units: 2880,
+          revenueCents: 6560640,
+          costCents: 5088960,
+          scrapUnits: 0,
+          routePayCents: 0,
+        },
+      ],
+    }
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(await buildRiderWeeklyXlsx(week, meta))
+    expect(workbook.worksheets).toHaveLength(8)
+    const thursday = workbook.getWorksheet('3 DIC')!
+    expect((thursday.getRow(4).values as Array<unknown>)[6]).toBe(
+      'RUTA 1 / JUAN JOSÉ GÍLES HERNÁNDEZ - RUTA 1',
+    )
+    const total = thursday.getRow(8).values as Array<unknown>
+    expect(total[3]).toBe('TOTAL')
+  })
 })

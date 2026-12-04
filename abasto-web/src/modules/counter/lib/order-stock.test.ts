@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  capQuantityToStock,
   findStockShortages,
   stockShortageMessage,
 } from '#/modules/counter/lib/order-stock'
@@ -103,5 +104,36 @@ describe('stockShortageMessage', () => {
     expect(
       stockShortageMessage({ requested: 77, available: 72, unit: 'piezas' }),
     ).toBe('Pides 77 piezas en total y solo hay 72 piezas disponibles.')
+  })
+})
+
+describe('capQuantityToStock', () => {
+  const options = optionOf(caja, pieza)
+  test('10342 piezas with 72 available is capped to 72', () => {
+    expect(capQuantityToStock([], options, 'pieza', '10342')).toBe('72')
+  })
+
+  test('caps by whole boxes: 20 cajas of 12 with 72 available is 6', () => {
+    expect(capQuantityToStock([], options, 'caja', '20')).toBe('6')
+  })
+
+  test('other presentations of the product use their share first', () => {
+    const lines = [{ presentationId: 'caja', quantity: '5' }]
+    expect(capQuantityToStock(lines, options, 'pieza', '50')).toBe('12')
+    expect(
+      capQuantityToStock(
+        [{ presentationId: 'pieza', quantity: '70' }],
+        options,
+        'caja',
+        '3',
+      ),
+    ).toBe('')
+  })
+
+  test('values within stock, blanks and invalid text pass through', () => {
+    expect(capQuantityToStock([], options, 'pieza', '72')).toBe('72')
+    expect(capQuantityToStock([], options, 'pieza', '')).toBe('')
+    expect(capQuantityToStock([], options, 'pieza', 'abc')).toBe('abc')
+    expect(capQuantityToStock([], options, 'fantasma', '999')).toBe('999')
   })
 })
