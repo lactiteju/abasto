@@ -75,3 +75,9 @@ Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el p
   2. Al final de cada fila, recuadros vacíos para anotar a mano al regresar la ruta: **Regresó cajas**, **Regresó piezas** y **Merma**.
   3. Que siempre se imprima en **una sola hoja** (carta): tipografía y alto de fila compactos; si hay muchos productos, escalar para que quepa.
 - Pruebas bun de la agrupación por producto (cajas + piezas, importes).
+
+## T12 — Nota de carga: columnas como la hoja en papel del cliente
+
+- La hoja en papel que usa el cliente («NOTA DE SALIDA») termina con columnas en blanco **DEVOLUCIONES**, **MERMA** y **TOTAL A LIQUIDAR**, y un recuadro de encabezado «TOTAL A LIQUIDAR».
+- En `abasto-web/src/modules/riders/lib/load-note.ts` y `load-note-pdf.ts` (T11): las columnas en blanco quedan **DEVOLUCIÓN CAJAS**, **DEVOLUCIÓN PIEZAS**, **MERMA** y una nueva **TOTAL A LIQUIDAR** (en blanco, más ancha para escribir un monto). Agregar al final de la hoja, junto al total, un recuadro en blanco «TOTAL A LIQUIDAR».
+- Debe seguir cabiendo en una sola hoja carta (comprobar con PDF de 30 y 70 productos). Actualizar pruebas.

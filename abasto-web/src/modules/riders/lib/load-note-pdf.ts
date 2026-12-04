@@ -58,6 +58,7 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
       '',
       '',
       '',
+      '',
     ]),
     theme: 'grid',
     styles: {
@@ -84,9 +85,10 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
       2: { ...box, cellWidth: 36 },
       3: { halign: 'right', cellWidth: 66 },
       4: { halign: 'right', cellWidth: 56 },
-      5: { ...box, cellWidth: 56 },
-      6: { ...box, cellWidth: 56 },
+      5: { ...box, cellWidth: 48 },
+      6: { ...box, cellWidth: 48 },
       7: { ...box, cellWidth: 40 },
+      8: { ...box, cellWidth: 80 },
     },
   })
   const finalY = (doc as jsPDF & { lastAutoTable: { finalY: number } })
@@ -96,6 +98,9 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
   doc.text(`${note.totalLabel}  ${pdfText(note.total)}`, width - margin, y, {
     align: 'right',
   })
+  doc.setFontSize(7).setTextColor(muted)
+  doc.text(pdfText(note.settleLabel), margin, y - 4)
+  doc.setDrawColor(ink).rect(margin, y, 150, 22)
   y += 36
   const signY = Math.min(y, height - margin - 12)
   doc.setDrawColor(ink)
