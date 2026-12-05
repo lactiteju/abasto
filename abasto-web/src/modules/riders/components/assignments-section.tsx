@@ -31,6 +31,8 @@ type AssignmentsSectionProps = {
   /** Why "Nuevo reparto" is unavailable, shown next to the button. */
   blockedReason?: string | null
   onNew: () => void
+  /** Shows «Editar venta» on settled rows (owner only). */
+  isOwner?: boolean
   onAction: (action: RowAction, assignment: AssignmentDetail) => void
 }
 
@@ -40,6 +42,7 @@ export function AssignmentsSection({
   canAssign,
   blockedReason,
   onNew,
+  isOwner = false,
   onAction,
 }: AssignmentsSectionProps) {
   const today = businessDate()
@@ -84,6 +87,7 @@ export function AssignmentsSection({
                   key={assignment.id}
                   assignment={assignment}
                   today={today}
+                  isOwner={isOwner}
                   onAction={onAction}
                 />
               ))}
@@ -108,10 +112,12 @@ export function AssignmentsSection({
 function AssignmentRow({
   assignment,
   today,
+  isOwner,
   onAction,
 }: {
   assignment: AssignmentDetail
   today: string
+  isOwner: boolean
   onAction: (action: RowAction, assignment: AssignmentDetail) => void
 }) {
   const settled = assignment.status === 'Liquidada'
@@ -161,7 +167,11 @@ function AssignmentRow({
       </ListCell>
       <ListCell>
         <span className="flex justify-end">
-          <AssignmentActionsMenu assignment={assignment} onAction={onAction} />
+          <AssignmentActionsMenu
+            assignment={assignment}
+            isOwner={isOwner}
+            onAction={onAction}
+          />
         </span>
       </ListCell>
     </ListRow>

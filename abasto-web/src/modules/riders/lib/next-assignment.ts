@@ -14,13 +14,25 @@ export type RowAction =
   | 'printNote'
   | 'printLoad'
   | 'prepareNext'
+  | 'editSettlement'
 
-/** Actions the «⋯» menu of an assignment row offers; «Ver productos» always. */
-export function rowActionsFor(status: AssignmentStatus): Array<RowAction> {
+/** Actions the «⋯» menu of an assignment row offers; «Ver productos» always, «Editar venta» only to the owner. */
+export function rowActionsFor(
+  status: AssignmentStatus,
+  isOwner = false,
+): Array<RowAction> {
   if (status === 'En ruta') {
     return ['view', 'printLoad', 'recharge', 'edit', 'settle', 'cancel']
   }
-  if (status === 'Liquidada') return ['view', 'printNote', 'prepareNext']
+  if (status === 'Liquidada') {
+    // Correcting a settlement is for the owner only.
+    return [
+      'view',
+      'printNote',
+      'prepareNext',
+      ...(isOwner ? (['editSettlement'] as const) : []),
+    ]
+  }
   return ['view']
 }
 
@@ -33,6 +45,7 @@ export const rowActionLabels: Record<RowAction, string> = {
   printNote: 'Imprimir nota',
   printLoad: 'Imprimir carga',
   prepareNext: 'Preparar siguiente reparto',
+  editSettlement: 'Editar venta',
 }
 
 export type SettledLine = {

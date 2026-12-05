@@ -18,6 +18,7 @@ import {
   cancelAssignment,
   settleAssignment,
 } from '#/modules/riders/services/assignments'
+import { editSettlement } from '#/modules/riders/services/settlement-edit'
 import { editAssignmentLoad } from '#/modules/riders/services/assignment-edit'
 import { rechargeAssignment } from '#/modules/riders/services/recharge'
 import {
@@ -93,5 +94,13 @@ export const editAssignmentLoadFn = createServerFn({ method: 'POST' })
   .handler(({ data }) =>
     runWithActor((actor) =>
       editAssignmentLoad(actor, parseInput(editLoadInput, data)),
+    ),
+  )
+
+export const editSettlementFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      editSettlement(actor, parseInput(settleInput, data)),
     ),
   )

@@ -142,7 +142,7 @@ type ShortfallRaw = {
 
 /**
  * Net shortage/surplus by rider of the deliveries settled in the range (business
- * days), read from the `rider_difference` drawer movements. The warehouses are
+ * days), read from the stored `difference_cents` of each delivery (kept current when the owner corrects a settlement). The warehouses are
  * already scope-checked by the caller.
  */
 async function getRiderShortfalls(
@@ -153,17 +153,17 @@ async function getRiderShortfalls(
     select r.id as rider_id, r.name as rider_name,
       a.warehouse_id, w.name as warehouse_name,
       count(*)::int as deliveries,
-      coalesce(-sum(m.amount_cents) filter (where m.amount_cents < 0), 0)::bigint as shortfall,
-      coalesce(sum(m.amount_cents) filter (where m.amount_cents > 0), 0)::bigint as surplus
+      coalesce(-sum(a.difference_cents) filter (where a.difference_cents < 0), 0)::bigint as shortfall,
+      coalesce(sum(a.difference_cents) filter (where a.difference_cents > 0), 0)::bigint as surplus
     from rider_assignments a
-    join cash_movements m on m.id = a.difference_movement_id
     join riders r on r.id = a.rider_id
     join warehouses w on w.id = a.warehouse_id
     where a.status = 'Liquidada'
+      and a.difference_cents <> 0
       and a.warehouse_id in (${uuidList(warehouseIds)})
       and ${inRange(sql`a.closed_at`, range)}
     group by r.id, r.name, a.warehouse_id, w.name
-    order by sum(m.amount_cents), r.name, r.id`)
+    order by sum(a.difference_cents), r.name, r.id`)
   return result.rows.map((row) => {
     const shortfall = Number(row.shortfall)
     const surplus = Number(row.surplus)
