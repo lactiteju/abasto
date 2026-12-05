@@ -16,7 +16,10 @@ import { cn } from '#/lib/utils/cn'
 import { formatCents } from '#/modules/pricing/lib/money'
 import { printSettlementNote } from '#/modules/riders/hooks/use-settlement-note'
 import { useRiderActions } from '#/modules/riders/hooks/use-rider-actions'
-import { describeQuantity } from '#/modules/riders/lib/box-quantities'
+import {
+  describeQuantity,
+  splitBoxes,
+} from '#/modules/riders/lib/box-quantities'
 import { differenceLabel } from '#/modules/riders/lib/assignment-view'
 import { deliveredText } from '#/modules/riders/lib/delivered-prefill'
 import { exactAmountText } from '#/modules/riders/lib/exact-amount'
@@ -30,6 +33,8 @@ import type { AssignmentDetail } from '#/modules/riders/services/assignment-read
 
 type SettleDialogProps = {
   assignment: AssignmentDetail
+  /** Owner correction of an already settled delivery. */
+  editing?: boolean
   /** Settling posts the sale in the open cash session. */
   cashOpen: boolean
   /** Shown on the printed nota. */
@@ -39,17 +44,45 @@ type SettleDialogProps = {
 
 type Typed = Record<string, { boxes: string; units: string; scrap: string }>
 
+/** The stored return and merma of a settled delivery, as the dialog's fields. */
+function settledTexts(assignment: AssignmentDetail): Typed {
+  const text = (value: number) => (value > 0 ? String(value) : '')
+  return Object.fromEntries(
+    assignment.lines.map((line) => {
+      const { boxes, units } = splitBoxes(
+        line.leftoverQuantity ?? 0,
+        line.boxFactor,
+      )
+      return [
+        line.id,
+        {
+          boxes: text(boxes),
+          units: text(units),
+          scrap: text(line.scrapQuantity ?? 0),
+        },
+      ]
+    }),
+  )
+}
+
 /** Per product: what was assigned, what came back and what was sold; then the cash. */
 export function SettleDialog({
   assignment,
+  editing = false,
   cashOpen,
   warehouseName,
   onClose,
 }: SettleDialogProps) {
   const actions = useRiderActions()
-  const [typed, setTyped] = useState<Typed>({})
+  const [typed, setTyped] = useState<Typed>(() =>
+    editing ? settledTexts(assignment) : {},
+  )
   // null until the user types: the field then follows the expected amount.
-  const [typedDelivered, setDelivered] = useState<string | null>(null)
+  const [typedDelivered, setDelivered] = useState<string | null>(
+    editing && assignment.deliveredCents !== null
+      ? exactAmountText(assignment.deliveredCents)
+      : null,
+  )
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   // Second step: the owner confirms before the settlement is saved.
@@ -85,7 +118,8 @@ export function SettleDialog({
     setError(null)
     if (!confirming) return setConfirming(true)
     setPending(true)
-    const result = await actions.settle({
+    const save = editing ? actions.editSettlement : actions.settle
+    const result = await save({
       assignmentId: assignment.id,
       deliveredCents: preview.deliveredCents,
       lines: assignment.lines.map((line) => {
@@ -102,14 +136,20 @@ export function SettleDialog({
     if (result) {
       onClose()
       // The client wants the nota printed with every settlement.
-      void printSettlementNote(result.data, warehouseName, business.name)
+      if (!editing) {
+        void printSettlementNote(result.data, warehouseName, business.name)
+      }
     }
   }
 
   return (
     <InventoryDialog
-      title={`Liquidar reparto de ${assignment.riderName}`}
-      description="Escribe lo que regresó de cada producto y el dinero que entregó. Lo que regresó vuelve al almacén, la merma (dañado) se da de baja y el resto se vende. A la caja entra el dinero entregado; la diferencia queda en el reparto."
+      title={`${editing ? 'Editar venta' : 'Liquidar reparto'} de ${assignment.riderName}`}
+      description={
+        editing
+          ? 'Corrige lo que regresó, la merma y el dinero entregado. El inventario se ajusta con la diferencia y la caja abierta hoy recibe el ajuste de dinero.'
+          : 'Escribe lo que regresó de cada producto y el dinero que entregó. Lo que regresó vuelve al almacén, la merma (dañado) se da de baja y el resto se vende. A la caja entra el dinero entregado; la diferencia queda en el reparto.'
+      }
       onClose={onClose}
       size="count"
     >
@@ -120,7 +160,7 @@ export function SettleDialog({
           void submit()
         }}
       >
-        {!cashOpen && (
+        {!cashOpen && !editing && (
           <WarningInline>
             Abre la caja en Ventas para liquidar.{' '}
             <Link to="/mostrador" className="font-semibold underline">
@@ -279,9 +319,13 @@ export function SettleDialog({
             {noReturns
               ? 'No escribiste regresos ni merma de ningún producto: todo se cobrará como vendido. '
               : ''}
-            ¿Confirmas liquidar el reparto con estos regresos y{' '}
-            {formatCents(preview.deliveredCents ?? 0)} entregados? Ya no se
-            podrá cambiar.
+            {editing
+              ? '¿Confirmas corregir la venta con estos regresos y '
+              : '¿Confirmas liquidar el reparto con estos regresos y '}
+            {formatCents(preview.deliveredCents ?? 0)} entregados?
+            {editing
+              ? ' Se ajustarán inventario, caja y reportes.'
+              : ' Ya no se podrá cambiar.'}
           </WarningInline>
         )}
         <DialogActions>
@@ -294,9 +338,15 @@ export function SettleDialog({
           <ActionButton
             tone="primary"
             type="submit"
-            disabled={pending || !cashOpen}
+            disabled={pending || (!cashOpen && !editing)}
           >
-            {confirming ? 'Sí, liquidar reparto' : 'Liquidar reparto'}
+            {editing
+              ? confirming
+                ? 'Sí, guardar corrección'
+                : 'Guardar corrección'
+              : confirming
+                ? 'Sí, liquidar reparto'
+                : 'Liquidar reparto'}
           </ActionButton>
         </DialogActions>
       </form>

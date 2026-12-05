@@ -30,6 +30,14 @@ describe('rowActionsFor', () => {
       'printNote',
       'prepareNext',
     ])
+    // «Editar venta» is the owner's.
+    expect(rowActionsFor('Liquidada', true)).toEqual([
+      'view',
+      'printNote',
+      'prepareNext',
+      'editSettlement',
+    ])
+    expect(rowActionsFor('En ruta', true)).toEqual(rowActionsFor('En ruta'))
     // A cancelled one still shows what it carried.
     expect(rowActionsFor('Cancelada')).toEqual(['view'])
   })

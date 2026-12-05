@@ -4,6 +4,7 @@ import {
   cancelAssignmentFn,
   createRiderFn,
   editAssignmentLoadFn,
+  editSettlementFn,
   rechargeAssignmentFn,
   renameRiderFn,
   setRiderActiveFn,
@@ -20,7 +21,12 @@ export type RechargeInput = {
 type SettleInput = {
   assignmentId: string
   deliveredCents: number
-  lines: Array<{ lineId: string; boxes: number; units: number }>
+  lines: Array<{
+    lineId: string
+    boxes: number
+    units: number
+    scrap?: number
+  }>
 }
 
 /**
@@ -62,6 +68,11 @@ export function useRiderActions() {
       run(
         () => settleAssignmentFn({ data: input }),
         'Reparto liquidado. El dinero entregado quedó en la caja.',
+      ),
+    editSettlement: (input: SettleInput) =>
+      run(
+        () => editSettlementFn({ data: input }),
+        'Venta corregida. Inventario y caja quedaron ajustados.',
       ),
     cancel: (assignmentId: string) =>
       run(

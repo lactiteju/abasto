@@ -36,6 +36,7 @@ import {
   riders,
 } from '#/modules/riders/db/schema'
 import { priceSold } from '#/modules/riders/lib/allocation-pricing'
+import type { PricedAllocation } from '#/modules/riders/lib/allocation-pricing'
 import { isUuid, toBaseUnits } from '#/modules/riders/lib/quantities'
 import type { BoxesAndUnits } from '#/modules/riders/lib/quantities'
 import {
@@ -332,6 +333,90 @@ export async function cancelAssignment(
   })
 }
 
+type AssignmentLine = typeof riderAssignmentLines.$inferSelect
+
+/** Validates what came back and the merma of every line; base units per line id. */
+export function readSettleLines(
+  lines: ReadonlyArray<AssignmentLine>,
+  entries: ReadonlyArray<SettleLineInput>,
+) {
+  const leftoverOf = new Map<string, number>()
+  const scrapOf = new Map<string, number>()
+  for (const entry of entries) {
+    const line = lines.find((candidate) => candidate.id === entry.lineId)
+    if (!line || leftoverOf.has(line.id)) {
+      throw new AppError(
+        'invalid',
+        'Revisa las líneas del reparto: cada producto va una sola vez.',
+      )
+    }
+    const leftover = toBaseUnits(entry, line.boxFactor)
+    if (leftover > line.assignedQuantity) {
+      throw new AppError(
+        'invalid',
+        'Lo que regresó no puede ser más de lo que se asignó.',
+      )
+    }
+    const scrap = entry.scrap ?? 0
+    if (!Number.isSafeInteger(scrap) || scrap < 0) {
+      throw new AppError(
+        'invalid',
+        'La merma debe ser un número entero de piezas, cero o más.',
+      )
+    }
+    if (leftover + scrap > line.assignedQuantity) {
+      throw new AppError(
+        'invalid',
+        'Lo que regresó más la merma no puede ser más de lo que se asignó.',
+      )
+    }
+    leftoverOf.set(line.id, leftover)
+    scrapOf.set(line.id, scrap)
+  }
+  if (leftoverOf.size !== lines.length) {
+    throw new AppError(
+      'invalid',
+      'Indica lo que regresó de cada producto del reparto.',
+    )
+  }
+  return { leftoverOf, scrapOf }
+}
+
+type LineAllocation = PricedAllocation & { id: string; lotId: string }
+
+/**
+ * Splits one line's totals over its allocations (oldest first): sold from the
+ * oldest, merma from the newest not-sold units, the rest is leftover. Shared
+ * by the settlement and its later correction.
+ */
+export function splitLine<T extends LineAllocation>(
+  own: ReadonlyArray<T>,
+  assigned: number,
+  leftover: number,
+  lineScrap: number,
+) {
+  const priced = priceSold(own, assigned - leftover - lineScrap)
+  const scrapped = new Map<string, number>()
+  let scrapLeft = lineScrap
+  for (const position of own.keys()) {
+    const index = own.length - 1 - position
+    const take = Math.min(own[index].quantity - priced[index].sold, scrapLeft)
+    scrapped.set(own[index].id, take)
+    scrapLeft -= take
+  }
+  return own.map((allocation, position) => {
+    const { sold, cents } = priced[position]
+    const scrap = scrapped.get(allocation.id)!
+    return {
+      allocation,
+      sold,
+      cents,
+      scrap,
+      leftover: allocation.quantity - sold - scrap,
+    }
+  })
+}
+
 /**
  * Closes the day: the leftover goes back to available stock in the same lots,
  * the merma (damaged pieces, newest allocations first) is written off as `loss`
@@ -362,45 +447,7 @@ export async function settleAssignment(
       .from(riderAssignmentLines)
       .where(eq(riderAssignmentLines.assignmentId, assignment.id))
       .orderBy(asc(riderAssignmentLines.id))
-    const leftoverOf = new Map<string, number>()
-    const scrapOf = new Map<string, number>()
-    for (const entry of input.lines) {
-      const line = lines.find((candidate) => candidate.id === entry.lineId)
-      if (!line || leftoverOf.has(line.id)) {
-        throw new AppError(
-          'invalid',
-          'Revisa las líneas del reparto: cada producto va una sola vez.',
-        )
-      }
-      const leftover = toBaseUnits(entry, line.boxFactor)
-      if (leftover > line.assignedQuantity) {
-        throw new AppError(
-          'invalid',
-          'Lo que regresó no puede ser más de lo que se asignó.',
-        )
-      }
-      const scrap = entry.scrap ?? 0
-      if (!Number.isSafeInteger(scrap) || scrap < 0) {
-        throw new AppError(
-          'invalid',
-          'La merma debe ser un número entero de piezas, cero o más.',
-        )
-      }
-      if (leftover + scrap > line.assignedQuantity) {
-        throw new AppError(
-          'invalid',
-          'Lo que regresó más la merma no puede ser más de lo que se asignó.',
-        )
-      }
-      leftoverOf.set(line.id, leftover)
-      scrapOf.set(line.id, scrap)
-    }
-    if (leftoverOf.size !== lines.length) {
-      throw new AppError(
-        'invalid',
-        'Indica lo que regresó de cada producto del reparto.',
-      )
-    }
+    const { leftoverOf, scrapOf } = readSettleLines(lines, input.lines)
     const session = await lockOpenSession(tx, warehouseId)
     const allocations = await tx
       .select({
@@ -441,28 +488,15 @@ export async function settleAssignment(
           ),
         )
       const lineScrap = scrapOf.get(line.id)!
-      // Whole boxes at the box price, loose pieces at the piece price.
-      const priced = priceSold(
+      // Whole boxes at the box price, loose pieces at the piece price. Merma
+      // comes out of what was not sold, newest allocation first.
+      const split = splitLine(
         own,
-        line.assignedQuantity - leftoverOf.get(line.id)! - lineScrap,
+        line.assignedQuantity,
+        leftoverOf.get(line.id)!,
+        lineScrap,
       )
-      // Merma comes out of what was not sold, newest allocation first (the
-      // same end the leftover is taken from); the rest of it goes back.
-      const scrapped = new Map<string, number>()
-      let scrapLeft = lineScrap
-      for (const position of own.keys()) {
-        const index = own.length - 1 - position
-        const take = Math.min(
-          own[index].quantity - priced[index].sold,
-          scrapLeft,
-        )
-        scrapped.set(own[index].id, take)
-        scrapLeft -= take
-      }
-      for (const [position, allocation] of own.entries()) {
-        const { sold, cents } = priced[position]
-        const scrap = scrapped.get(allocation.id)!
-        const leftover = allocation.quantity - sold - scrap
+      for (const { allocation, sold, cents, scrap, leftover } of split) {
         if (sold > 0) {
           await appendMovement(
             tx,

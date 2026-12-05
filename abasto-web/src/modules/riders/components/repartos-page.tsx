@@ -40,6 +40,7 @@ type Open =
   | { kind: 'recharge'; assignment: AssignmentDetail }
   | { kind: 'edit'; assignment: AssignmentDetail }
   | { kind: 'next'; assignment: AssignmentDetail }
+  | { kind: 'editSettlement'; assignment: AssignmentDetail }
 
 /** «Nuevo reparto» for the same rider, prefilled with what came back. */
 function NextAssignmentDialog({
@@ -151,6 +152,7 @@ export function RepartosPage({
         canAssign={blockedReason === null}
         blockedReason={blockedReason}
         onNew={() => setOpen({ kind: 'assign' })}
+        isOwner={overview.canManageRiders}
         onAction={(action, assignment) => {
           if (action === 'printNote') {
             return void printSettlementNote(
@@ -241,6 +243,16 @@ export function RepartosPage({
         <SettleDialog
           key={open.assignment.id}
           assignment={open.assignment}
+          warehouseName={selected.name}
+          cashOpen={overview.cash !== null}
+          onClose={close}
+        />
+      )}
+      {open?.kind === 'editSettlement' && (
+        <SettleDialog
+          key={open.assignment.id}
+          assignment={open.assignment}
+          editing
           warehouseName={selected.name}
           cashOpen={overview.cash !== null}
           onClose={close}

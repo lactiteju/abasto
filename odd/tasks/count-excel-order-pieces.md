@@ -102,3 +102,11 @@ Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el p
 - El PDF «Conteo de inventario» (`abasto-web/src/modules/inventory/lib/inventory-count-pdf.ts` y su renderizado vía `modules/reports/lib/pdf-render`) sale en 2 hojas para Alpura. El cliente quiere que cada impresión quepa en una sola hoja carta vertical.
 - Título y encabezado más pequeños y compactos, filas más bajas (la existencia «N cajas + M piezas» en una línea si cabe), y si aun así no cabe, escalar tipografía/alto de fila hasta que quepa (mismo enfoque que `modules/riders/lib/load-note-pdf.ts`). Si el render es compartido con otros reportes, no cambiar los demás.
 - Conservar el cambio T14 (existencia sin lo que va en ruta). Comprobar con PDFs de 25, 40 y 60 productos con `pdfinfo` (1 página) y revisar el render con `pdftoppm`. Pruebas bun.
+
+## T16 — «Editar venta» en repartos liquidados (solo dueño)
+
+- En Ventas (mostrador) los pedidos recogidos tienen en su menú ⋯ «Editar venta» (buscar su implementación en `abasto-web/src/modules/counter`: qué permite cambiar, cómo ajusta inventario, caja y reportes, y cómo restringe por rol).
+- El cliente quiere la misma acción en Repartos › Repartos de hoy, en el menú ⋯ de un reparto **liquidado** (junto a Ver productos, Imprimir nota, Preparar siguiente reparto), visible y permitida **solo para el dueño/administrador**.
+- Editar la liquidación: corregir por producto lo que regresó (cajas/piezas) y la merma, y el dinero entregado; recalcular vendido, importe, diferencia; ajustar inventario (la diferencia de regreso/merma), los movimientos del ledger (append-only: compensar, no actualizar), la caja/corte y los reportes, de forma coherente con cómo se liquida hoy (`modules/riders/services/assignments.ts`, `forms/settle-dialog.tsx`). Reutilizar el diálogo de liquidación en modo edición si es viable.
+- Validar en servidor con la política de acceso (rol owner). Concurrencia: bloquear el reparto/lotes como en la liquidación. Rechazar si el resultado dejaría un lote negativo.
+- Pruebas bun: editar sube/baja regreso y merma con inventario y ledger cuadrando; dinero entregado corregido refleja la diferencia; no-dueño recibe forbidden; reparto no liquidado no se puede editar.

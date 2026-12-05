@@ -20,6 +20,8 @@ import type { ReactNode } from 'react'
 
 type AssignmentActionsMenuProps = {
   assignment: AssignmentDetail
+  /** The owner may also correct a settled delivery. */
+  isOwner?: boolean
   onAction: (action: RowAction, assignment: AssignmentDetail) => void
 }
 
@@ -34,17 +36,19 @@ const icons: Record<RowAction, ReactNode> = {
   printNote: <PrinterIcon className={iconClass} />,
   printLoad: <PrinterIcon className={iconClass} />,
   prepareNext: <RotateCcwIcon className={iconClass} />,
+  editSettlement: <PencilIcon className={iconClass} />,
 }
 
 /** The «⋯» menu of an assignment row: the actions allowed for its state. */
 export function AssignmentActionsMenu({
   assignment,
+  isOwner = false,
   onAction,
 }: AssignmentActionsMenuProps) {
   return (
     <RowActionsMenu
       label={`Acciones de ${assignment.riderName}`}
-      items={rowActionsFor(assignment.status).map((action) => ({
+      items={rowActionsFor(assignment.status, isOwner).map((action) => ({
         key: action,
         label: rowActionLabels[action],
         icon: icons[action],
