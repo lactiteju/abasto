@@ -108,4 +108,48 @@ describe('buildInventoryCountPdf', () => {
     expect(hasCountableStock(rows, 's2')).toBe(true)
     expect(hasCountableStock(rows, 'nope')).toBe(false)
   })
+
+  test('leaves out what riders carry on open assignments', () => {
+    const lotOf = (
+      expiresOn: string | null,
+      onHand: number,
+      inRoute: number,
+    ) => ({
+      id: `${expiresOn}`,
+      code: 'L',
+      expiresOn,
+      receivedAt: new Date(),
+      onHand,
+      inRoute,
+    })
+    const doc = buildInventoryCountPdf({
+      ...base,
+      rows: [
+        row({
+          name: 'Cargado',
+          onHand: 10,
+          inRoute: 4,
+          lots: [lotOf('2026-12-01', 4, 4), lotOf('2026-12-09', 6, 0)],
+        }),
+        row({ name: 'Todo en ruta', onHand: 3, inRoute: 3 }),
+      ],
+    })
+    expect(doc.sections[0].rows).toHaveLength(1)
+    expect(doc.sections[0].rows[0][2]).toBe('6 piezas')
+    expect(doc.sections[0].rows[0][3]).toBe('09/12/2026')
+    expect(hasCountableStock([row({ onHand: 3, inRoute: 3 })])).toBe(false)
+  })
+})
+
+describe('count sheet fits one page', () => {
+  test('asks the renderer for a single sheet', () => {
+    const pdf = buildInventoryCountPdf({
+      rows: [],
+      packs: new Map(),
+      business: 'Abasto',
+      warehouseName: 'Central',
+      today: '2026-12-04',
+    })
+    expect(pdf.onePage).toBe(true)
+  })
 })

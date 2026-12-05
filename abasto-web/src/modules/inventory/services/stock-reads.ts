@@ -33,6 +33,8 @@ export type StockLot = {
   expiresOn: string | null
   receivedAt: Date
   onHand: number
+  /** Units of this lot loaded on open rider assignments (still in onHand). */
+  inRoute?: number
 }
 export type ProductStock = {
   productId: string
@@ -92,6 +94,7 @@ export async function getWarehouseStock(
     const routes = await tx
       .select({
         productId: riderAssignmentLines.productId,
+        lotId: riderAllocations.lotId,
         quantity: sql<number>`sum(${riderAllocations.quantity})::int`,
       })
       .from(riderAllocations)
@@ -109,7 +112,7 @@ export async function getWarehouseStock(
           eq(riderAssignments.status, 'En ruta'),
         ),
       )
-      .groupBy(riderAssignmentLines.productId)
+      .groupBy(riderAssignmentLines.productId, riderAllocations.lotId)
     return { lotRows: lotList, minimumRows: minimums, routeRows: routes }
   })
   const { lotRows, minimumRows, routeRows } = stock
@@ -141,13 +144,19 @@ export async function getWarehouseStock(
     .map((product) => {
       const productRows = lotRows.filter((row) => row.productId === product.id)
       const productLots = productRows
-        .map(({ productId: _productId, reserved: _reserved, ...lot }) => lot)
+        .map(({ productId: _productId, reserved: _reserved, ...lot }) => ({
+          ...lot,
+          inRoute: routeRows
+            .filter((route) => route.lotId === lot.id)
+            .reduce((sum, route) => sum + route.quantity, 0),
+        }))
         .sort(byFefo)
       const onHand = productLots.reduce((sum, lot) => sum + lot.onHand, 0)
       const minimum =
         minimumRows.find((row) => row.productId === product.id)?.minimum ?? 0
-      const inRoute =
-        routeRows.find((row) => row.productId === product.id)?.quantity ?? 0
+      const inRoute = routeRows
+        .filter((row) => row.productId === product.id)
+        .reduce((sum, row) => sum + row.quantity, 0)
       const reserved =
         productRows.reduce((sum, row) => sum + row.reserved, 0) - inRoute
       const isExpired = (row: (typeof productRows)[number]) =>

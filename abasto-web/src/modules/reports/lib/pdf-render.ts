@@ -1,6 +1,7 @@
 import type { PdfDocument } from '#/modules/reports/lib/pdf-report'
 
-const margin = 48
+const fullMargin = 48
+const compactMargin = 36
 const ink = '#2a1d33'
 const muted = '#74686a'
 const rule = '#ede3d6'
@@ -23,29 +24,37 @@ export const pdfText = (text: string) =>
 
 const numeric = /^[-+$\d]/
 
-/**
- * Draws the report as a letter-size PDF of plain tables and saves it. The PDF
- * libraries load here, on the first download, not with the page.
- */
-export async function downloadPdfReport(report: PdfDocument) {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
-  ])
-  const doc = new jsPDF({ unit: 'pt', format: 'letter' })
+type PdfJsDoc = import('jspdf').jsPDF
+type AutoTable = typeof import('jspdf-autotable').default
+
+/** `onePage` shrinks heading, rows and type until the whole document fits one sheet. */
+export type PdfRenderOptions = { onePage?: boolean }
+
+/** Draws the report at `scale` (1 = normal); returns the pages it took. */
+function drawReport(
+  doc: PdfJsDoc,
+  autoTable: AutoTable,
+  report: PdfDocument,
+  compact: boolean,
+  scale: number,
+) {
+  const margin = compact ? compactMargin : fullMargin
+  const k = compact ? scale : 1
   const width = doc.internal.pageSize.getWidth()
   const height = doc.internal.pageSize.getHeight()
 
-  doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(ink)
-  doc.text(pdfText(report.heading), margin, margin + 8)
-  doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(muted)
-  let y = margin + 26
+  doc.setFont('helvetica', 'bold').setFontSize((compact ? 13 : 16) * k)
+  doc.setTextColor(ink)
+  doc.text(pdfText(report.heading), margin, margin + 8 * k)
+  doc.setFont('helvetica', 'normal').setFontSize((compact ? 8 : 9) * k)
+  doc.setTextColor(muted)
+  let y = margin + (compact ? 20 : 26) * k
   for (const line of report.lines) {
     doc.text(pdfText(line), margin, y)
-    y += 13
+    y += (compact ? 11 : 13) * k
   }
   doc.setDrawColor(rule).line(margin, y, width - margin, y)
-  y += 22
+  y += (compact ? 14 : 22) * k
 
   for (const section of report.sections) {
     // Keep a title with at least the start of its table.
@@ -53,9 +62,10 @@ export async function downloadPdfReport(report: PdfDocument) {
       doc.addPage()
       y = margin + 8
     }
-    doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(ink)
+    doc.setFont('helvetica', 'bold').setFontSize((compact ? 10 : 11) * k)
+    doc.setTextColor(ink)
     doc.text(pdfText(section.title), margin, y)
-    y += 8
+    y += 8 * k
     if (section.rows.length === 0) {
       doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(muted)
       doc.text(pdfText(section.empty ?? 'Sin datos.'), margin, y + 8)
@@ -79,12 +89,12 @@ export async function downloadPdfReport(report: PdfDocument) {
       theme: 'plain',
       styles: {
         font: 'helvetica',
-        fontSize: 9,
+        fontSize: 9 * k,
         textColor: ink,
-        cellPadding: 4,
+        cellPadding: (compact ? 3 : 4) * k,
         lineColor: rule,
         lineWidth: { bottom: 0.5 },
-        minCellHeight: section.minRowHeight ?? 0,
+        minCellHeight: (section.minRowHeight ?? 0) * k,
       },
       headStyles: { fillColor: headFill, textColor: muted, fontStyle: 'bold' },
       footStyles: { fontStyle: 'bold' },
@@ -105,7 +115,7 @@ export async function downloadPdfReport(report: PdfDocument) {
       doc.text(lines, margin, y)
       y += lines.length * 10
     }
-    y += 14
+    y += (compact ? 8 : 14) * k
   }
 
   const pages = doc.getNumberOfPages()
@@ -122,5 +132,37 @@ export async function downloadPdfReport(report: PdfDocument) {
       },
     )
   }
+  return pages
+}
+
+/** Draws the report as a letter-size PDF; with `onePage` it is shrunk until it fits one sheet. */
+export async function renderPdfReport(
+  report: PdfDocument,
+  { onePage = false }: PdfRenderOptions = {},
+): Promise<PdfJsDoc> {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
+  const create = () => new jsPDF({ unit: 'pt', format: 'letter' })
+  let scale = 1
+  if (onePage) {
+    for (; scale > 0.45; scale -= 0.05) {
+      if (drawReport(create(), autoTable, report, true, scale) === 1) break
+    }
+  }
+  const doc = create()
+  drawReport(doc, autoTable, report, onePage, scale)
+  return doc
+}
+
+/**
+ * Draws the report as a letter-size PDF of plain tables and saves it. The PDF
+ * libraries load here, on the first download, not with the page.
+ */
+export async function downloadPdfReport(
+  report: PdfDocument & PdfRenderOptions,
+) {
+  const doc = await renderPdfReport(report, { onePage: report.onePage })
   doc.save(report.filename)
 }
