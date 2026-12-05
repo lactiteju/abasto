@@ -89,3 +89,16 @@ Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el p
 - Separar PRECIO en dos columnas: **PRECIO CAJA** y **PRECIO PIEZA** (vacío/«—» si el producto no lleva esa presentación). Aprovechar el ancho extra para que el ARTÍCULO no se corte (o permitir 2 líneas) y que ningún monto se trunque.
 - Mantener CAJAS, PIEZAS, IMPORTE y las columnas en blanco DEVOLUCIÓN CAJAS, DEVOLUCIÓN PIEZAS, MERMA, TOTAL A LIQUIDAR, y el recuadro TOTAL A LIQUIDAR.
 - Comprobar con PDFs de 20, 30 y 50 productos con nombres largos y montos de 5 cifras: 1 página (`pdfinfo`) y sin texto truncado (revisar render con `pdftoppm`). Actualizar pruebas.
+
+## T14 — Conteo de inventario sin lo que va en reparto
+
+- La hoja «Conteo de inventario» (PDF `abasto-web/src/modules/inventory/lib/inventory-count-pdf.ts` y Excel `inventory-count-xlsx.ts`, generadas desde `components/inventory-page.tsx` con `rows: stock`) muestra en Existencia también las piezas que los repartidores llevan cargadas en repartos abiertos (en ruta). El dueño quiere contar solo lo que queda físicamente en bodega.
+- Averiguar cómo se reflejan las asignaciones de reparto abiertas en `ProductStock` / lotes (¿`on_hand` incluye lo cargado y va en `reserved`? ¿otro campo?) y hacer que la Existencia de la hoja de conteo (PDF y Excel) descuente lo que va en carga en repartos abiertos. Que no descuente apartados de pedidos de mostrador, solo repartos, salvo que sean el mismo mecanismo (en ese caso reportarlo).
+- La Caducidad mostrada debe corresponder a lo que queda en bodega si el dato lo permite; si no, dejarla igual y reportarlo.
+- No cambiar la pantalla de Inventario ni los cálculos de stock del sistema, solo la hoja de conteo. Pruebas bun.
+
+## T15 — Conteo de inventario en una sola hoja
+
+- El PDF «Conteo de inventario» (`abasto-web/src/modules/inventory/lib/inventory-count-pdf.ts` y su renderizado vía `modules/reports/lib/pdf-render`) sale en 2 hojas para Alpura. El cliente quiere que cada impresión quepa en una sola hoja carta vertical.
+- Título y encabezado más pequeños y compactos, filas más bajas (la existencia «N cajas + M piezas» en una línea si cabe), y si aun así no cabe, escalar tipografía/alto de fila hasta que quepa (mismo enfoque que `modules/riders/lib/load-note-pdf.ts`). Si el render es compartido con otros reportes, no cambiar los demás.
+- Conservar el cambio T14 (existencia sin lo que va en ruta). Comprobar con PDFs de 25, 40 y 60 productos con `pdfinfo` (1 página) y revisar el render con `pdftoppm`. Pruebas bun.

@@ -20,10 +20,13 @@ const collator = new Intl.Collator('es', { sensitivity: 'base' })
 /** `2026-11-18` → `18/11/2026`. */
 const dayLabel = (iso: string) => iso.split('-').reverse().join('/')
 
-/** Nearest expiry among the lots that still hold stock. */
+/** Pieces left in the warehouse: on hand minus what riders carry. */
+const inWarehouse = (row: ProductStock) => Math.max(row.onHand - row.inRoute, 0)
+
+/** Nearest expiry among the lots that still hold stock in the warehouse. */
 function nearestExpiry(row: ProductStock) {
   const days = row.lots
-    .filter((lot) => lot.onHand > 0 && lot.expiresOn)
+    .filter((lot) => lot.onHand - (lot.inRoute ?? 0) > 0 && lot.expiresOn)
     .map((lot) => lot.expiresOn as string)
     .sort()
   return days.length ? dayLabel(days[0]) : '—'
@@ -43,7 +46,8 @@ export function hasCountableStock(
   supplierId = '',
 ) {
   return rows.some(
-    (row) => row.onHand > 0 && (!supplierId || row.supplierId === supplierId),
+    (row) =>
+      inWarehouse(row) > 0 && (!supplierId || row.supplierId === supplierId),
   )
 }
 
@@ -58,10 +62,10 @@ export function buildInventoryCountPdf({
   warehouseName,
   today,
   supplierId = '',
-}: CountPdfInput): PdfDocument {
+}: CountPdfInput): PdfDocument & { onePage: true } {
   const groups = new Map<string, { name: string; rows: Array<ProductStock> }>()
   for (const row of rows) {
-    if (row.onHand <= 0) continue
+    if (inWarehouse(row) <= 0) continue
     if (supplierId && row.supplierId !== supplierId) continue
     const key = row.supplierId ?? ''
     const group = groups.get(key) ?? {
@@ -85,7 +89,7 @@ export function buildInventoryCountPdf({
         row.name,
         row.sku,
         formatQuantity(
-          row.onHand,
+          inWarehouse(row),
           packs.get(row.productId) ?? {
             packName: row.unit,
             factor: 1,
@@ -95,7 +99,7 @@ export function buildInventoryCountPdf({
         nearestExpiry(row),
         '',
       ]),
-    minRowHeight: 26,
+    minRowHeight: 17,
   }))
   return {
     heading: `Conteo de inventario · ${warehouseName}`,
@@ -103,5 +107,6 @@ export function buildInventoryCountPdf({
     filename: `inventario-${slug(warehouseName) || 'almacen'}-${today}.pdf`,
     footer: `${business} · Conteo de inventario`,
     sections,
+    onePage: true,
   }
 }
