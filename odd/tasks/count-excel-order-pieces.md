@@ -110,3 +110,13 @@ Decisión del dueño: al entrar al inventario un lote solo guarda su costo; el p
 - Editar la liquidación: corregir por producto lo que regresó (cajas/piezas) y la merma, y el dinero entregado; recalcular vendido, importe, diferencia; ajustar inventario (la diferencia de regreso/merma), los movimientos del ledger (append-only: compensar, no actualizar), la caja/corte y los reportes, de forma coherente con cómo se liquida hoy (`modules/riders/services/assignments.ts`, `forms/settle-dialog.tsx`). Reutilizar el diálogo de liquidación en modo edición si es viable.
 - Validar en servidor con la política de acceso (rol owner). Concurrencia: bloquear el reparto/lotes como en la liquidación. Rechazar si el resultado dejaría un lote negativo.
 - Pruebas bun: editar sube/baja regreso y merma con inventario y ledger cuadrando; dinero entregado corregido refleja la diferencia; no-dueño recibe forbidden; reparto no liquidado no se puede editar.
+
+## T17 — Nota de remisión de liquidación: por producto y original + copia en una hoja
+
+- La nota de remisión que se imprime al liquidar un reparto (`abasto-web/src/modules/riders/lib/settlement-note.ts`, `hooks/use-settlement-note.ts`, render compartido `remission-note-pdf` o similar) hoy lista una fila por presentación («… (caja de 12)» y «… (pieza)») y sale en 2 hojas: Original en una y Copia en otra.
+- Cambios:
+  1. Una fila por producto con columnas ARTÍCULO, CAJAS, PIEZAS, PRECIO CAJA, PRECIO PIEZA, IMPORTE (importe = suma de sus presentaciones; «-» si no lleva esa presentación), como `load-note.ts` / `load-note-pdf.ts`.
+  2. Original y Copia en **una sola hoja carta vertical**, cada una en media hoja, con línea punteada de corte al centro. Cada mitad conserva encabezado (folio, fecha, repartidor, almacén), marca Original/Copia, TOTAL, sello LIQUIDADO y «Recibí de conformidad».
+  3. Si no cabe, reducir escala dentro de cada mitad hasta que quepa (como load-note-pdf).
+- Si el render de remisión es compartido con otras notas (p.ej. mostrador), no cambiar las otras.
+- Comprobar con PDFs de 15, 27 y 40 productos: `pdfinfo` 1 página, revisar render con `pdftoppm`. Pruebas bun de la agrupación.

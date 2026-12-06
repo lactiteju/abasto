@@ -11,6 +11,7 @@ import {
   receive,
   setupOrders,
 } from '#/modules/orders/services/testing'
+import { renderSettlementNote } from '#/modules/riders/lib/remission-settlement-pdf'
 import { buildSettlementNote } from '#/modules/riders/lib/settlement-note'
 import {
   assignRider,
@@ -59,7 +60,7 @@ describe('notes rendered end to end from real records', () => {
       business: 'Distribuidora de Lácteos',
       warehouseName: 'Tejupilco',
     })
-    const doc = await renderRemissionNote(note)
+    const doc = await renderSettlementNote(note)
     expect(doc.getNumberOfPages()).toBe(1)
     const pdf = doc.output()
     expect(pdf).toContain('Repartidor')
