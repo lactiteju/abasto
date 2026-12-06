@@ -103,6 +103,8 @@ export async function editAssignmentLoad(
 ): Promise<AssignmentDetail> {
   const warehouseId = await warehouseOfAssignment(db, input.assignmentId)
   authorize(actor, 'warehouse.operate', warehouseId)
+  // Editing a load already on the road is owner-only.
+  authorize(actor, 'sales.reopen')
   validateEdit(input)
   return db.transaction(async (tx) => {
     await requireWarehouse(tx, warehouseId)

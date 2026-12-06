@@ -88,7 +88,7 @@ describe('route pay frozen on assignment lines', () => {
       riderId: fx.rider.id,
       lines: [{ productId: fx.milkBox.id, boxes: 1, units: 0 }],
     })
-    const edited = await editAssignmentLoad(fx.staffA, {
+    const edited = await editAssignmentLoad(fx.owner, {
       assignmentId: detail.id,
       changes: [],
       add: [{ productId: fx.water.id, boxes: 1, units: 0 }],

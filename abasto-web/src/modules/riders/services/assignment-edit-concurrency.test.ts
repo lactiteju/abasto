@@ -158,7 +158,7 @@ async function setup() {
   })
   /** Lowers the line to `total` units. */
   const lower = (total: number) => () =>
-    editAssignmentLoad(fx.staffA, {
+    editAssignmentLoad(fx.owner, {
       assignmentId: assigned.id,
       changes: [{ productId: fx.milkBox.id, boxes: 0, units: total }],
       add: [],
@@ -335,7 +335,7 @@ describe('editAssignmentLoad under forced races', () => {
         lines: [{ productId: fx.cola.id, boxes: 0, units: 30 }],
       })
       const remove = () =>
-        editAssignmentLoad(fx.staffA, {
+        editAssignmentLoad(fx.owner, {
           assignmentId: assigned.id,
           changes: [{ productId: fx.cola.id, boxes: 0, units: 0 }],
           add: [],
@@ -428,7 +428,7 @@ describe('editAssignmentLoad under forced races', () => {
       })
       // 100 free: both want 60, only the first fits.
       const add = () =>
-        editAssignmentLoad(fx.staffA, {
+        editAssignmentLoad(fx.owner, {
           assignmentId: assigned.id,
           changes: [],
           add: [{ productId: fx.cola.id, boxes: 0, units: 60 }],
