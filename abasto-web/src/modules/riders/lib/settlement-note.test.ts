@@ -57,15 +57,27 @@ describe('buildSettlementNote', () => {
       { ...base, expectedCents: expected, deliveredCents: expected, lines },
       meta,
     )
-    expect(note.customer).toBe('Beto')
-    expect(note.partyLabel).toBe('Repartidor')
+    expect(note.rider).toBe('Beto')
     expect(note.folio).toBe('REP-3F2A9C1E')
     expect(note.filename).toBe('Beto 18-11-2026 REP-3F2A9C1E.pdf')
     expect(note.warehouse).toBe('Central')
     expect(note.rows).toEqual([
-      ['2', 'Leche (caja de 12)', formatCents(1000), formatCents(2000)],
-      ['3', 'Leche (pieza)', formatCents(150), formatCents(450)],
-      ['1', 'Queso (caja de 12)', formatCents(1000), formatCents(1000)],
+      {
+        product: 'Leche',
+        boxes: 2,
+        pieces: 3,
+        boxPrice: formatCents(1000),
+        piecePrice: formatCents(150),
+        amount: formatCents(2450),
+      },
+      {
+        product: 'Queso',
+        boxes: 1,
+        pieces: 0,
+        boxPrice: formatCents(1000),
+        piecePrice: '—',
+        amount: formatCents(1000),
+      },
     ])
     expect(note.total).toBe(formatCents(expected))
     expect(note.extraTotals).toEqual([])
@@ -86,9 +98,7 @@ describe('buildSettlementNote', () => {
       0,
     )
     expect(cents).toBe(expected)
-    expect(note.rows.map((r) => r[3])).toEqual(
-      ['$20.00', '$4.50', '$10.00'].map(String),
-    )
+    expect(note.rows.map((r) => r.amount)).toEqual(['$24.50', '$10.00'])
   })
 
   test('shows Entregado and Faltante when the cash is short', () => {
@@ -124,8 +134,29 @@ describe('buildSettlementNote', () => {
       meta,
     )
     expect(note.rows).toEqual([
-      ['1', 'Leche (caja de 12)', formatCents(1000), formatCents(1000)],
-      ['3', 'Leche (pieza)', formatCents(83), formatCents(250)],
+      {
+        product: 'Leche',
+        boxes: 1,
+        pieces: 3,
+        boxPrice: formatCents(1000),
+        piecePrice: formatCents(83),
+        amount: formatCents(1250),
+      },
     ])
+  })
+
+  test('repeated lines of one product are added into a single row', () => {
+    const twice = [line('Leche', 12, 0), { ...line('Leche', 5, 0), id: 'b' }]
+    const note = buildSettlementNote(
+      {
+        ...base,
+        expectedCents: 1000 + 750,
+        deliveredCents: 1750,
+        lines: twice,
+      },
+      meta,
+    )
+    expect(note.rows).toHaveLength(1)
+    expect(note.rows[0]).toMatchObject({ boxes: 1, pieces: 5 })
   })
 })
