@@ -17,11 +17,11 @@ const milk = {
 
 describe('rowActionsFor', () => {
   test('actions by state', () => {
+    // «Editar carga» is the owner's.
     expect(rowActionsFor('En ruta')).toEqual([
       'view',
       'printLoad',
       'recharge',
-      'edit',
       'settle',
       'cancel',
     ])
@@ -37,7 +37,14 @@ describe('rowActionsFor', () => {
       'prepareNext',
       'editSettlement',
     ])
-    expect(rowActionsFor('En ruta', true)).toEqual(rowActionsFor('En ruta'))
+    expect(rowActionsFor('En ruta', true)).toEqual([
+      'view',
+      'printLoad',
+      'recharge',
+      'edit',
+      'settle',
+      'cancel',
+    ])
     // A cancelled one still shows what it carried.
     expect(rowActionsFor('Cancelada')).toEqual(['view'])
   })

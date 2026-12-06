@@ -16,13 +16,21 @@ export type RowAction =
   | 'prepareNext'
   | 'editSettlement'
 
-/** Actions the «⋯» menu of an assignment row offers; «Ver productos» always, «Editar venta» only to the owner. */
+/** Actions the «⋯» menu of an assignment row offers; «Ver productos» always, «Editar carga» and «Editar venta» only to the owner. */
 export function rowActionsFor(
   status: AssignmentStatus,
   isOwner = false,
 ): Array<RowAction> {
   if (status === 'En ruta') {
-    return ['view', 'printLoad', 'recharge', 'edit', 'settle', 'cancel']
+    // Editing a load already on the road is for the owner only.
+    return [
+      'view',
+      'printLoad',
+      'recharge',
+      ...(isOwner ? (['edit'] as const) : []),
+      'settle',
+      'cancel',
+    ]
   }
   if (status === 'Liquidada') {
     // Correcting a settlement is for the owner only.

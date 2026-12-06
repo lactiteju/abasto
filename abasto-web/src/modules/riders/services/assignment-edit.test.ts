@@ -36,7 +36,7 @@ async function setup() {
     changes: Array<{ productId: string; boxes?: number; units?: number }>,
     add: Array<{ productId: string; boxes?: number; units?: number }> = [],
     assignmentId = assigned.id,
-  ) => editAssignmentLoad(fx.staffA, { assignmentId, changes, add })
+  ) => editAssignmentLoad(fx.owner, { assignmentId, changes, add })
   return { fx, first, second, assigned, lotOf, edit }
 }
 
@@ -230,6 +230,10 @@ describe('editAssignmentLoad', () => {
     ).toBe('forbidden')
     expect(
       (await errorOf(() => editAssignmentLoad(fx.customerActor, input))).code,
+    ).toBe('forbidden')
+    // The warehouse's own staff may not edit a load on the road: owner only.
+    expect(
+      (await errorOf(() => editAssignmentLoad(fx.staffA, input))).code,
     ).toBe('forbidden')
     expect(
       (
