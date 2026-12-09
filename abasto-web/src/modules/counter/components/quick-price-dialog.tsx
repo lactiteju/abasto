@@ -84,6 +84,7 @@ function QuickPriceDialog({
             () =>
               setCustomerPriceFn({
                 data: {
+                  warehouseId,
                   customerId: customer.id,
                   presentationId,
                   priceCents: parsed.value,

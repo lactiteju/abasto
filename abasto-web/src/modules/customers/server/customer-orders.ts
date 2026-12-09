@@ -7,12 +7,13 @@ import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 
 export type CustomerOrder = OrderSummary & { warehouseName: string }
 
-/** A customer's orders in every warehouse the actor operates, newest first. */
+/** A customer of the active warehouse: their orders in every warehouse the actor operates, newest first. */
 export async function listCustomerOrders(
   actor: Actor,
   customerId: string,
+  warehouseId: string,
 ): Promise<Array<CustomerOrder>> {
-  await getCustomer(actor, customerId)
+  await getCustomer(actor, customerId, warehouseId)
   const warehouses = (await listWarehouses(actor)).filter(({ id }) =>
     can(actor, 'warehouse.operate', id),
   )

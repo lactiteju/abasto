@@ -29,6 +29,8 @@ import type {
 } from '#/modules/customers/lib/customer-view'
 
 type CustomerDetailDialogProps = {
+  /** The active warehouse the customer belongs to. */
+  warehouseId: string
   customer: CustomerView
   rules: ReadonlyArray<RuleView>
   presentations: ReadonlyArray<PresentationOption>
@@ -39,6 +41,7 @@ type CustomerDetailDialogProps = {
 }
 
 export function CustomerDetailDialog({
+  warehouseId,
   customer,
   rules,
   presentations,
@@ -46,7 +49,7 @@ export function CustomerDetailDialog({
   onEdit,
   onClose,
 }: CustomerDetailDialogProps) {
-  const { set, pending } = useSetCustomerActive()
+  const { set, pending } = useSetCustomerActive(warehouseId)
   const [confirming, setConfirming] = useState(false)
   async function toggle(active: boolean) {
     if (await set(customer.id, active)) onClose()
@@ -113,7 +116,10 @@ export function CustomerDetailDialog({
         </>
       )}
       <h3 className="mt-2 text-[17px] font-[650]">Historial de pedidos</h3>
-      <CustomerOrderHistory customerId={customer.id} />
+      <CustomerOrderHistory
+        customerId={customer.id}
+        warehouseId={warehouseId}
+      />
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>

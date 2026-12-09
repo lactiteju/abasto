@@ -22,9 +22,19 @@ export const saveCustomerInput = z.object({
   rules: z.array(ruleInput),
 })
 
-export const setCustomerActiveInput = z.object({ id, active: z.boolean() })
+/** The active warehouse every customer write and detail read is scoped to. */
+export const warehouseScope = z.object({ warehouseId: id })
 
-export const customerOrdersInput = z.object({ customerId: id })
+export const saveCustomerRequest = warehouseScope.extend({
+  customer: saveCustomerInput,
+})
+
+export const setCustomerActiveInput = warehouseScope.extend({
+  id,
+  active: z.boolean(),
+})
+
+export const customerOrdersInput = warehouseScope.extend({ customerId: id })
 
 export type SaveCustomerInput = z.infer<typeof saveCustomerInput>
 export type RuleInput = z.infer<typeof ruleInput>

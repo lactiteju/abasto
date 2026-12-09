@@ -11,22 +11,24 @@ import {
 import type { CustomerOrder } from '#/modules/customers/server/customer-orders'
 
 /** Saves a customer and reloads the page; resolves to whether it worked. */
-export function useSaveCustomer() {
+export function useSaveCustomer(warehouseId: string) {
   const run = useActionRunner()
   // A failed save refreshes too: the customer may exist already (see save-customer).
   return async (input: SaveCustomerInput) =>
-    (await run(() => saveCustomerFn({ data: input }), 'Cliente guardado.')) !==
-    undefined
+    (await run(
+      () => saveCustomerFn({ data: { warehouseId, customer: input } }),
+      'Cliente guardado.',
+    )) !== undefined
 }
 
 /** Soft-deletes (active=false) or reactivates a customer; true on success. */
-export function useSetCustomerActive() {
+export function useSetCustomerActive(warehouseId: string) {
   const run = useActionRunner()
   return {
     pending: run.pending,
     set: async (id: string, active: boolean) =>
       (await run(
-        () => setCustomerActiveFn({ data: { id, active } }),
+        () => setCustomerActiveFn({ data: { warehouseId, id, active } }),
         active ? 'Cliente reactivado.' : 'Cliente eliminado.',
       )) !== undefined,
   }
@@ -38,17 +40,19 @@ export type OrdersState =
   | { status: 'ready'; orders: Array<CustomerOrder> }
 
 /** A customer's orders, fetched when their detail opens. */
-export function useCustomerOrders(customerId: string) {
+export function useCustomerOrders(customerId: string, warehouseId: string) {
   const [state, setState] = useState<OrdersState>({ status: 'loading' })
   const load = useCallback(async () => {
     setState({ status: 'loading' })
     try {
-      const orders = unwrap(await customerOrdersFn({ data: { customerId } }))
+      const orders = unwrap(
+        await customerOrdersFn({ data: { customerId, warehouseId } }),
+      )
       setState({ status: 'ready', orders })
     } catch (failure) {
       setState({ status: 'error', message: messageOf(failure) })
     }
-  }, [customerId])
+  }, [customerId, warehouseId])
   useEffect(() => {
     void load()
   }, [load])

@@ -122,7 +122,10 @@ describe('getSalesByProduct', () => {
 
   test('a customer keeps its orders and leaves rider sales out', async () => {
     const fx = await sales()
-    const other = await createCustomer(fx.owner, { name: 'Tienda Sur' })
+    const other = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Tienda Sur',
+    })
     const mine = await getSalesByProduct(fx.owner, {
       ...wide,
       customerId: fx.customer.id,
@@ -218,7 +221,10 @@ describe('getSalesByProduct', () => {
 
   test('lists active customers by name for the owner', async () => {
     const fx = await setupReports()
-    await createCustomer(fx.owner, { name: 'Abarrotes Ana' })
+    await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Abarrotes Ana',
+    })
     const list = await listReportCustomers(fx.owner)
     expect(list.map((item) => item.name)).toEqual([
       'Abarrotes Ana',

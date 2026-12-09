@@ -18,8 +18,14 @@ const message =
   'flex flex-col items-center gap-[15px] rounded-[14px] border border-dashed border-[#e6dfeb] bg-white px-[25px] py-[60px] text-center text-sm text-[#91757e]'
 
 /** Orders the customer placed in the warehouses the signed-in user operates. */
-export function CustomerOrderHistory({ customerId }: { customerId: string }) {
-  const { state, reload } = useCustomerOrders(customerId)
+export function CustomerOrderHistory({
+  customerId,
+  warehouseId,
+}: {
+  customerId: string
+  warehouseId: string
+}) {
+  const { state, reload } = useCustomerOrders(customerId, warehouseId)
 
   if (state.status === 'loading') {
     return <p className={message}>Cargando pedidos…</p>

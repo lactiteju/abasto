@@ -45,7 +45,10 @@ describe('sales and margin', () => {
       totalCostCents: 2000,
       expiresOn: '2099-06-01',
     })
-    const sur = await createCustomer(fx.owner, { name: 'Distribuidora Sur' })
+    const sur = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Distribuidora Sur',
+    })
     await saveCommercialRules(fx.owner, sur.id, [
       { presentationId: fx.pieceId, minQuantity: 1, discountBps: 1000 },
     ])

@@ -67,7 +67,15 @@ export async function seedProd(input: ProdSeedInput): Promise<ProdSeedSummary> {
     await tx.insert(suppliers).values(supplierSnapshot)
     await tx.insert(products).values(productSnapshot)
     await tx.insert(presentations).values(presentationSnapshot)
-    await tx.insert(customers).values(customerSnapshot)
+    // Existing customers all belong to Tejupilco (the snapshot predates warehouses).
+    const tejupilco = warehouseSnapshot.find(
+      ({ name: warehouse }) => warehouse.toLowerCase() === 'tejupilco',
+    )!
+    await tx
+      .insert(customers)
+      .values(
+        customerSnapshot.map((row) => ({ ...row, warehouseId: tejupilco.id })),
+      )
     // A migration already creates the singleton row (id 1): overwrite it.
     for (const row of businessSnapshot) {
       await tx

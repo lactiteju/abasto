@@ -50,7 +50,11 @@ export function SalesReportDialog({
 
   useEffect(() => {
     let cancelled = false
-    reportCustomersFn()
+    setLoading(true)
+    setCustomersError(false)
+    reportCustomersFn({
+      data: form.warehouseId ? { warehouseId: form.warehouseId } : {},
+    })
       .then((result) => {
         if (!cancelled) setCustomers(unwrap(result))
       })
@@ -63,7 +67,7 @@ export function SalesReportDialog({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [form.warehouseId])
 
   const patch = (change: Partial<SalesReportForm>) =>
     setForm((current) => ({ ...current, ...change }))

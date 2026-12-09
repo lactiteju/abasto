@@ -29,6 +29,7 @@ export const payCash = {
 export async function setupOrders() {
   const fx = await setupPricing()
   const customer = await createCustomer(fx.owner, {
+    warehouseId: fx.a.id,
     name: 'Distribuidora Norte',
   })
   const piece = fx.piece(fx.milkBox).id

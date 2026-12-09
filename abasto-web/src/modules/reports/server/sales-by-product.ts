@@ -7,6 +7,10 @@ import {
   listReportCustomers,
 } from '#/modules/reports/services/sales-by-product'
 
+const reportCustomersInput = z.object({
+  warehouseId: z.string().min(1).optional(),
+})
+
 const salesByProductInput = z.object({
   from: z.string().min(1),
   to: z.string().min(1),
@@ -25,6 +29,13 @@ export const salesByProductFn = createServerFn({ method: 'GET' })
   )
 
 /** Active customers for the report's customer select (owner or manager). */
-export const reportCustomersFn = createServerFn({ method: 'GET' }).handler(() =>
-  runWithActor((actor) => listReportCustomers(actor)),
-)
+export const reportCustomersFn = createServerFn({ method: 'GET' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      listReportCustomers(
+        actor,
+        parseInput(reportCustomersInput, data).warehouseId,
+      ),
+    ),
+  )

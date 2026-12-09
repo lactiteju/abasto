@@ -191,7 +191,7 @@ describe('sellNow refusals roll everything back', () => {
 
   test('inactive customer', async () => {
     const { fx, sell } = await setup()
-    await updateCustomer(fx.owner, fx.customer.id, { active: false })
+    await updateCustomer(fx.owner, fx.customer.id, { active: false }, fx.a.id)
     const before = await paymentState()
     const error = await errorOf(() => sell(3))
     expect([error.code, error.message]).toEqual([

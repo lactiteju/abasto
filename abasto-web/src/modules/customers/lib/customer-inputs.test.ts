@@ -51,10 +51,10 @@ describe('customer server function inputs', () => {
   })
 
   test('orders of a customer need an id', () => {
-    expect(parseInput(customerOrdersInput, { customerId: 'c1' })).toEqual({
-      customerId: 'c1',
-    })
+    const scope = { customerId: 'c1', warehouseId: 'w1' }
+    expect(parseInput(customerOrdersInput, scope)).toEqual(scope)
     expect(fails(customerOrdersInput, {})).toBe(true)
-    expect(fails(customerOrdersInput, { customerId: '' })).toBe(true)
+    expect(fails(customerOrdersInput, { ...scope, customerId: '' })).toBe(true)
+    expect(fails(customerOrdersInput, { customerId: 'c1' })).toBe(true)
   })
 })
