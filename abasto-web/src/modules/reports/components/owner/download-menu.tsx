@@ -27,7 +27,7 @@ type DownloadMenuProps = {
 }
 
 const item =
-  'h-auto min-h-10 w-full justify-between gap-3 rounded-lg px-3 py-2 text-left font-normal text-ink-row'
+  'h-auto min-h-10 w-full justify-between gap-3 whitespace-normal rounded-lg px-3 py-2 text-left font-normal text-ink-row'
 
 /** "Descargar PDF": the day, week and month reports, the Excel files of the period on screen and the sales CSV. */
 export function DownloadMenu({
@@ -94,7 +94,7 @@ export function DownloadMenu({
           id="reportes-descargas"
           role="menu"
           aria-label="Descargar reporte"
-          className="absolute top-[calc(100%+6px)] right-0 z-20 w-[280px] rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_24px_#2a1c3622] max-[640px]:right-auto max-[640px]:left-0"
+          className="absolute top-[calc(100%+6px)] left-0 z-20 w-[280px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_24px_#2a1c3622]"
         >
           {choices.map((choice, index) => (
             <li

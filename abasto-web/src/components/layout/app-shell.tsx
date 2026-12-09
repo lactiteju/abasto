@@ -7,7 +7,10 @@ import { AppSidebar } from '#/components/layout/app-sidebar'
 import { AppTopbar } from '#/components/layout/app-topbar'
 import { SidebarInset, SidebarProvider } from '#/components/ui/sidebar'
 
-const sidebarWidth = { '--sidebar-width': '15.125rem' } as CSSProperties
+const sidebarWidth = {
+  '--sidebar-width': '15.125rem',
+  '--sidebar-width-icon': '4.75rem',
+} as CSSProperties
 
 export function AppShell({
   user,
