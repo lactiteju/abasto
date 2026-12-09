@@ -7,7 +7,34 @@ import {
   customers,
 } from '#/modules/customers/db/schema'
 
-export { errorOf, setupActors } from '#/modules/catalog/services/testing'
+import { signIn } from '#/modules/access/lib/testing'
+import { assignWarehouse, requireActor } from '#/modules/access/services/access'
+import {
+  errorOf,
+  setupActors as setupCatalogActors,
+} from '#/modules/catalog/services/testing'
+import { createWarehouse } from '#/modules/warehouses/services/warehouses'
+
+export { errorOf }
+
+/**
+ * Owner and a cashier assigned (manager) to `warehouse` only; `other` is a
+ * second warehouse the cashier does not operate.
+ */
+export async function setupActors() {
+  const { owner, staff: cashier } = await setupCatalogActors()
+  const warehouse = await createWarehouse(owner, { name: 'Tejupilco' })
+  const other = await createWarehouse(owner, { name: 'Arcelia' })
+  await assignWarehouse(owner, {
+    userId: cashier.userId,
+    warehouseId: warehouse.id,
+    role: 'manager',
+  })
+  const staff = await requireActor(
+    await signIn('cajero@abasto.test', 'secreto-456'),
+  )
+  return { owner, staff, warehouse, other }
+}
 
 /** Creates a product and returns its piece and box (x12) presentation ids. */
 export async function createPresentations(

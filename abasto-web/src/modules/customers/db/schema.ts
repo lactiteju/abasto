@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  index,
   integer,
   pgTable,
   text,
@@ -11,8 +12,9 @@ import {
 } from 'drizzle-orm/pg-core'
 import { user } from '#/db/auth-schema'
 import { presentations } from '#/modules/catalog/db/schema'
+import { warehouses } from '#/modules/warehouses/db/schema'
 
-/** Company-wide customers (authorized distributors); they always pay cash. */
+/** Customers (authorized distributors) of one warehouse; they always pay cash. */
 export const customers = pgTable(
   'customers',
   {
@@ -26,6 +28,10 @@ export const customers = pgTable(
       .default(sql`'{}'`),
     notes: text('notes').notNull().default(''),
     active: boolean('active').notNull().default(true),
+    /** The warehouse that owns this customer: only its users see them. */
+    warehouseId: uuid('warehouse_id')
+      .notNull()
+      .references(() => warehouses.id),
     /** Store sign-in account (role `customer`) the owner created, if any. */
     userId: text('user_id')
       .unique('customers_user_id_unique')
@@ -34,6 +40,7 @@ export const customers = pgTable(
   },
   (table) => [
     uniqueIndex('customers_name_unique').on(sql`lower(${table.name})`),
+    index('customers_warehouse_idx').on(table.warehouseId),
   ],
 )
 

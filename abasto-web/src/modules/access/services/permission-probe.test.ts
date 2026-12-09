@@ -145,7 +145,10 @@ async function setup() {
     ],
     defaultIndex: 0,
   })
-  const customer = await createCustomer(owner, { name: 'Abarrotes' })
+  const customer = await createCustomer(owner, {
+    warehouseId: north.id,
+    name: 'Abarrotes',
+  })
   await grantStoreAccess(owner, {
     customerId: customer.id,
     email: 'tienda@cliente.test',
@@ -284,11 +287,13 @@ const ownerOnly: Array<
   ],
   [
     'customers.manage createCustomer',
-    (actor) => createCustomer(actor, { name: 'Intruso' }),
+    (actor, fx) =>
+      createCustomer(actor, { warehouseId: fx.north.id, name: 'Intruso' }),
   ],
   [
     'customers.manage updateCustomer',
-    (actor, fx) => updateCustomer(actor, fx.customer.id, { name: 'Robado' }),
+    (actor, fx) =>
+      updateCustomer(actor, fx.customer.id, { name: 'Robado' }, fx.north.id),
   ],
   [
     'customers.manage saveCommercialRules',

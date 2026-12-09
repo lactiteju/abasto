@@ -178,12 +178,30 @@ export async function resolveCustomerPrice(
  */
 export async function setCustomerFixedPrice(
   actor: Actor,
-  input: { customerId: string; presentationId: string; priceCents: number },
+  input: {
+    warehouseId: string
+    customerId: string
+    presentationId: string
+    priceCents: number
+  },
 ) {
   authorize(actor, 'customers.manage')
+  authorize(actor, 'warehouse.operate', input.warehouseId)
   if (!inRange(input.priceCents, 1, INT4_MAX)) {
     throw invalid('Escribe un precio mayor a cero.')
   }
+  const customer = (
+    await db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(
+        and(
+          eq(customers.id, input.customerId),
+          eq(customers.warehouseId, input.warehouseId),
+        ),
+      )
+  ).at(0)
+  if (!customer) throw customerNotFound()
   await db
     .insert(customerCommercialRules)
     .values({

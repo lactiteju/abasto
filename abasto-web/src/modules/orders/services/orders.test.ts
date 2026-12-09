@@ -353,7 +353,7 @@ describe('createOrder', () => {
   test('rejects an inactive customer', async () => {
     const fx = await setupOrders()
     await receive(fx, { productId: fx.milkBox.id, quantity: 50 })
-    await updateCustomer(fx.owner, fx.customer.id, { active: false })
+    await updateCustomer(fx.owner, fx.customer.id, { active: false }, fx.a.id)
     await rejects(
       fx,
       () => place(fx, [line(fx.pieceId, 1)]),

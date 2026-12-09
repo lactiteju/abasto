@@ -13,29 +13,20 @@ import { getWarehouseStock } from '#/modules/inventory/services/stock-reads'
 import { listOrders } from '#/modules/orders/services/order-reads'
 import { getReservationHours } from '#/modules/orders/services/reservation-settings'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
-import { listWarehouses } from '#/modules/warehouses/services/warehouses'
-import { getPreferredWarehouseId } from '#/modules/warehouses/services/preferred-warehouse'
+import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 
 /** The selected warehouse (or the first operable one) with its orders and composer data. */
 export async function getCounterOverview(
   actor: Actor,
   warehouseId?: string,
 ): Promise<CounterOverview> {
-  const warehouses = (await listWarehouses(actor)).filter(({ id }) =>
-    can(actor, 'warehouse.operate', id),
+  const { warehouses, selected, preferredId } = await resolveActiveWarehouse(
+    actor,
+    warehouseId,
   )
-  const preferredId = await getPreferredWarehouseId(actor)
-  // URL choice → the user's default → the business default → the first one.
-  const selected =
-    warehouses.find(({ id }) => id === warehouseId) ??
-    warehouses.find(({ id }) => id === preferredId) ??
-    warehouses.find(({ isDefault }) => isDefault) ??
-    warehouses.at(0)
   const base = {
     warehouses,
-    preferredId: warehouses.some(({ id }) => id === preferredId)
-      ? preferredId
-      : null,
+    preferredId,
     now: new Date(),
     reservationHours: await getReservationHours(actor),
     canSetHours: can(actor, 'warehouses.manage'),
@@ -56,7 +47,7 @@ export async function getCounterOverview(
   }
   const [orders, customers, prices, stock, cash, archived] = await Promise.all([
     listOrders(actor, { warehouseId: selected.id }),
-    listCustomers(actor, { active: true }),
+    listCustomers(actor, { warehouseId: selected.id, active: true }),
     listWarehousePrices(actor, selected.id),
     getWarehouseStock(actor, selected.id),
     getOpenCashSession(actor, selected.id),

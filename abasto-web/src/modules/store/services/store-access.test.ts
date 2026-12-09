@@ -67,8 +67,12 @@ async function setup() {
   const staff = await requireActor(
     await signIn('beto@abasto.test', 'secreto-456'),
   )
-  const customer = await createCustomer(owner, { name: 'Abarrotes Luna' })
-  return { owner, staff, customer }
+  const warehouse = await createWarehouse(owner, { name: 'Tejupilco' })
+  const customer = await createCustomer(owner, {
+    warehouseId: warehouse.id,
+    name: 'Abarrotes Luna',
+  })
+  return { owner, staff, customer, warehouse }
 }
 
 const linkedUserId = async (customerId: string) =>
@@ -135,7 +139,10 @@ describe('grantStoreAccess', () => {
       'conflict',
       'Este cliente ya tiene acceso a la tienda.',
     )
-    const other = await createCustomer(owner, { name: 'Tienda Sol' })
+    const other = await createCustomer(owner, {
+      warehouseId: customer.warehouseId,
+      name: 'Tienda Sol',
+    })
     await expectAppError(
       () => grantStoreAccess(owner, { customerId: other.id, ...access }),
       'conflict',
@@ -263,7 +270,12 @@ describe('requireCustomer', () => {
     const { owner, customer } = await setup()
     await grantStoreAccess(owner, { customerId: customer.id, ...access })
     const headers = await signIn('tienda@cliente.test', 'cliente-123')
-    await updateCustomer(owner, customer.id, { active: false })
+    await updateCustomer(
+      owner,
+      customer.id,
+      { active: false },
+      customer.warehouseId,
+    )
     await expectAppError(
       () => requireCustomer(headers),
       'forbidden',

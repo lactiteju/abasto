@@ -21,10 +21,13 @@ const rulesInvalid = 'Revisa las condiciones comerciales.'
 const discountRange = 'El descuento debe estar entre 0 y 100 %.'
 
 async function setup() {
-  const { owner, staff } = await setupActors()
-  const customer = await createCustomer(owner, { name: 'Norte' })
+  const { owner, staff, warehouse } = await setupActors()
+  const customer = await createCustomer(owner, {
+    warehouseId: warehouse.id,
+    name: 'Norte',
+  })
   const { piece, box } = await createPresentations(owner)
-  return { owner, staff, customer, piece, box }
+  return { owner, staff, warehouse, customer, piece, box }
 }
 
 describe('saveCommercialRules', () => {
@@ -278,8 +281,11 @@ describe('resolveCustomerPrice', () => {
   })
 
   test('a rule of another customer does not apply', async () => {
-    const { owner, customer, piece } = await withTiers()
-    const other = await createCustomer(owner, { name: 'Sur' })
+    const { owner, warehouse, customer, piece } = await withTiers()
+    const other = await createCustomer(owner, {
+      warehouseId: warehouse.id,
+      name: 'Sur',
+    })
     expect((await resolve(other.id, piece, 50)).rule).toBeNull()
     expect((await resolve(customer.id, piece, 50)).rule).not.toBeNull()
   })

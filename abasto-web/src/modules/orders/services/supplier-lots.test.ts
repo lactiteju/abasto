@@ -60,7 +60,10 @@ async function sell(
 describe('selling from lots created by receiveSupplierOrder', () => {
   test('FIFO takes the oldest received lot and charges the current catalog price', async () => {
     const fx = await setupSupplierOrders()
-    const customer = await createCustomer(fx.owner, { name: 'Cliente' })
+    const customer = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Cliente',
+    })
     const oldest = await arrive(fx, fx.milk, 4) // standard 2000
     await setPrices(fx.owner, {
       warehouseId: fx.a.id,
@@ -87,7 +90,10 @@ describe('selling from lots created by receiveSupplierOrder', () => {
 
   test('a lot whose cost exceeds the standard is still sold at the standard price', async () => {
     const fx = await setupSupplierOrders()
-    const customer = await createCustomer(fx.owner, { name: 'Cliente' })
+    const customer = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Cliente',
+    })
     // Soda costs 2016 per box and the standard is 1500: the lot has no own price.
     const lot = await arrive(fx, fx.soda, 3)
     expect(lot.salePriceCents).toBeNull()

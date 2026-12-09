@@ -9,8 +9,8 @@ import {
   presentationsOf,
 } from '#/modules/reports/services/product-boxes'
 import {
-  managedWarehouses,
   reportWarehouses,
+  uuidList,
 } from '#/modules/reports/services/report-scope'
 import { pickedUpLines } from '#/modules/reports/services/sales-report'
 import type {
@@ -127,11 +127,17 @@ export async function getSalesByProduct(
 /** Active customers for the report's customer select (owner or manager). */
 export async function listReportCustomers(
   actor: Actor,
+  warehouseId?: string,
 ): Promise<Array<ReportCustomer>> {
-  // Customers are global; the check is only that the actor runs a warehouse.
-  await managedWarehouses(actor)
+  // Only customers of warehouses the actor manages (or the one requested).
+  const managed = await reportWarehouses(
+    actor,
+    warehouseId ? [warehouseId] : undefined,
+  )
   const result = await db.execute<{ id: string; name: string }>(
-    sql`select id::text as id, name from customers where active order by name`,
+    sql`select id::text as id, name from customers
+      where active and warehouse_id in (${uuidList(managed.map(({ id }) => id))})
+      order by name`,
   )
   return result.rows
 }

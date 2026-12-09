@@ -26,7 +26,10 @@ describe('listCustomerOrders', () => {
       quantity: 50,
       warehouseId: fx.b.id,
     })
-    const other = await createCustomer(fx.owner, { name: 'Otro' })
+    const other = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Otro',
+    })
     const place = (warehouseId: string, customerId: string) =>
       createOrder(fx.owner, {
         warehouseId,
@@ -37,7 +40,11 @@ describe('listCustomerOrders', () => {
     const inB = await place(fx.b.id, fx.customer.id)
     await place(fx.a.id, other.id)
 
-    const ownerView = await listCustomerOrders(fx.owner, fx.customer.id)
+    const ownerView = await listCustomerOrders(
+      fx.owner,
+      fx.customer.id,
+      fx.a.id,
+    )
     expect(ownerView.map((o) => o.id).sort()).toEqual([inA.id, inB.id].sort())
     expect(ownerView.find((o) => o.id === inB.id)).toMatchObject({
       warehouseName: 'Almacén B',
@@ -45,7 +52,11 @@ describe('listCustomerOrders', () => {
       totalCents: 2200,
     })
 
-    const staffView = await listCustomerOrders(fx.staffA, fx.customer.id)
+    const staffView = await listCustomerOrders(
+      fx.staffA,
+      fx.customer.id,
+      fx.a.id,
+    )
     expect(staffView.map((o) => o.id)).toEqual([inA.id])
   })
 
@@ -54,7 +65,11 @@ describe('listCustomerOrders', () => {
     expect(
       (
         await errorOf(() =>
-          listCustomerOrders(fx.owner, '00000000-0000-4000-8000-000000000000'),
+          listCustomerOrders(
+            fx.owner,
+            '00000000-0000-4000-8000-000000000000',
+            fx.a.id,
+          ),
         )
       ).message,
     ).toBe('No encontramos ese cliente.')

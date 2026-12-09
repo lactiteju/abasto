@@ -378,7 +378,10 @@ describe('my orders', () => {
   test('a customer lists only their own orders, newest first', async () => {
     const fx = await setupStore()
     await receive(fx, { productId: fx.milkBox.id, quantity: 50 })
-    const other = await createCustomer(fx.owner, { name: 'Otro' })
+    const other = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Otro',
+    })
     await createOrder(fx.staffA, {
       warehouseId: fx.a.id,
       customerId: other.id,
@@ -434,7 +437,10 @@ describe('my orders', () => {
       warehouseId: fx.a.id,
       lines: [{ presentationId: fx.pieceId, quantity: 1 }],
     })
-    const other = await createCustomer(fx.owner, { name: 'Otro' })
+    const other = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Otro',
+    })
     const foreign = await createOrder(fx.staffA, {
       warehouseId: fx.a.id,
       customerId: other.id,

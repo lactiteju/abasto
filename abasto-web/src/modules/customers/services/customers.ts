@@ -8,13 +8,17 @@ import { customers } from '#/modules/customers/db/schema'
 
 export type Customer = typeof customers.$inferSelect
 export type CustomerInput = {
+  /** The warehouse that owns the customer (the actor's active one). */
+  warehouseId: string
   name: string
   contact?: string
   phone?: string
   addresses?: Array<string>
   notes?: string
 }
-export type CustomerPatch = Partial<CustomerInput> & { active?: boolean }
+export type CustomerPatch = Partial<Omit<CustomerInput, 'warehouseId'>> & {
+  active?: boolean
+}
 
 const duplicate = () =>
   new AppError('conflict', 'Ya existe un cliente con ese nombre.')
@@ -45,7 +49,11 @@ export async function createCustomer(
   input: CustomerInput,
 ): Promise<Customer> {
   authorize(actor, 'customers.manage')
-  const values = cleaned(input) as CustomerInput
+  authorize(actor, 'warehouse.operate', input.warehouseId)
+  const values = {
+    ...(cleaned(input) as Omit<CustomerInput, 'warehouseId'>),
+    warehouseId: input.warehouseId,
+  }
   try {
     const [created] = await db.insert(customers).values(values).returning()
     return created
@@ -59,13 +67,19 @@ export async function updateCustomer(
   actor: Actor,
   id: string,
   patch: CustomerPatch,
+  warehouseId: string,
 ): Promise<Customer> {
   authorize(actor, 'customers.manage')
+  authorize(actor, 'warehouse.operate', warehouseId)
   const values = cleaned(patch)
+  const scope = and(
+    eq(customers.id, id),
+    eq(customers.warehouseId, warehouseId),
+  )
   try {
     const query = Object.keys(values).length
-      ? db.update(customers).set(values).where(eq(customers.id, id)).returning()
-      : db.select().from(customers).where(eq(customers.id, id))
+      ? db.update(customers).set(values).where(scope).returning()
+      : db.select().from(customers).where(scope)
     const current = (await query).at(0)
     if (!current) throw customerNotFound()
     return current
@@ -83,30 +97,47 @@ export function setCustomerActive(
   actor: Actor,
   id: string,
   active: boolean,
+  warehouseId: string,
 ): Promise<Customer> {
-  return updateCustomer(actor, id, { active })
+  return updateCustomer(actor, id, { active }, warehouseId)
 }
 
 /**
- * Any signed-in actor reads active customers (needed to sell); only the owner
- * sees inactive ones. `active` filters the owner's list; staff always get active.
+ * Customers of one warehouse; the actor must operate it (staff: assigned ones).
+ * The owner's list can be filtered by `active`; everyone else gets active only.
  */
 export async function listCustomers(
   actor: Actor,
-  filter: { active?: boolean } = {},
+  filter: { warehouseId: string; active?: boolean },
 ): Promise<Array<Customer>> {
+  authorize(actor, 'warehouse.operate', filter.warehouseId)
   const active = can(actor, 'customers.manage') ? filter.active : true
   return db
     .select()
     .from(customers)
-    .where(active === undefined ? undefined : eq(customers.active, active))
+    .where(
+      and(
+        eq(customers.warehouseId, filter.warehouseId),
+        active === undefined ? undefined : eq(customers.active, active),
+      ),
+    )
     .orderBy(asc(customers.name))
 }
 
-export async function getCustomer(actor: Actor, id: string): Promise<Customer> {
+/** One customer of the given warehouse; any other warehouse's is not found. */
+export async function getCustomer(
+  actor: Actor,
+  id: string,
+  warehouseId: string,
+): Promise<Customer> {
+  authorize(actor, 'warehouse.operate', warehouseId)
+  const inWarehouse = and(
+    eq(customers.id, id),
+    eq(customers.warehouseId, warehouseId),
+  )
   const visible = can(actor, 'customers.manage')
-    ? eq(customers.id, id)
-    : and(eq(customers.id, id), eq(customers.active, true))
+    ? inWarehouse
+    : and(inWarehouse, eq(customers.active, true))
   const customer = (await db.select().from(customers).where(visible)).at(0)
   if (!customer) throw customerNotFound()
   return customer

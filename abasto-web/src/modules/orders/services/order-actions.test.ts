@@ -230,7 +230,10 @@ describe('lazy expiry', () => {
 describe('listOrders and getOrder', () => {
   test('lists a warehouse newest first and filters by status and customer', async () => {
     const { fx, place } = await setup()
-    const other = await createCustomer(fx.owner, { name: 'Abarrotes Sur' })
+    const other = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Abarrotes Sur',
+    })
     const first = await place(1)
     const second = await createOrder(fx.staffA, {
       warehouseId: fx.a.id,

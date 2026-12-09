@@ -198,6 +198,8 @@ export const minimumSeed: Record<
 
 export type SeedCustomer = {
   key: string
+  /** The warehouse that owns the customer. */
+  warehouse: WarehouseName
   name: string
   contact: string
   phone: string
@@ -216,6 +218,7 @@ export type SeedCustomer = {
 export const customerSeed: Array<SeedCustomer> = [
   {
     key: 'donPepe',
+    warehouse: 'Tejupilco',
     name: 'Abarrotes Don Pepe',
     contact: 'José Pérez',
     phone: '724 267 1234',
@@ -224,6 +227,7 @@ export const customerSeed: Array<SeedCustomer> = [
   },
   {
     key: 'esquinita',
+    warehouse: 'Tejupilco',
     name: 'Tienda La Esquinita',
     contact: 'Marta Ríos',
     phone: '724 267 2345',
@@ -232,6 +236,7 @@ export const customerSeed: Array<SeedCustomer> = [
   },
   {
     key: 'sanchez',
+    warehouse: 'Tejupilco',
     name: 'Distribuidora Sánchez',
     contact: 'Ricardo Sánchez',
     phone: '724 269 3456',
@@ -240,6 +245,7 @@ export const customerSeed: Array<SeedCustomer> = [
   },
   {
     key: 'guero',
+    warehouse: 'Tejupilco',
     name: 'Minisúper El Güero',
     contact: 'Luis Ortega',
     phone: '724 267 4567',
@@ -247,6 +253,7 @@ export const customerSeed: Array<SeedCustomer> = [
   },
   {
     key: 'pinos',
+    warehouse: 'Arcelia',
     name: 'Cremería Los Pinos',
     contact: 'Elena Vargas',
     phone: '724 266 5678',
@@ -255,6 +262,7 @@ export const customerSeed: Array<SeedCustomer> = [
   },
   {
     key: 'hernandez',
+    warehouse: 'Arcelia',
     name: 'Comercial Hernández',
     contact: 'Pedro Hernández',
     phone: '732 672 0123',

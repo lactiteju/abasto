@@ -4,12 +4,14 @@ import { runWithActor } from '#/lib/server-actor'
 import { can } from '#/modules/access/lib/policy'
 import {
   customerOrdersInput,
-  saveCustomerInput,
+  saveCustomerRequest,
   setCustomerActiveInput,
+  warehouseScope,
 } from '#/modules/customers/lib/customer-inputs'
 import { listCustomerOrders } from '#/modules/customers/server/customer-orders'
 import { saveCustomer } from '#/modules/customers/server/save-customer'
 import { z } from 'zod'
+import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 import {
   listCommercialRules,
   setCustomerFixedPrice,
@@ -24,22 +26,38 @@ import type {
 } from '#/modules/customers/lib/customer-view'
 
 export type CustomersOverview = {
+  /** Warehouses the actor operates, and the active one (null if none). */
+  warehouses: Array<{ id: string; name: string }>
+  selectedId: string | null
+  preferredId: string | null
   /** Only the owner edits customers and their rules. */
   canManage: boolean
   customers: Array<CustomerView>
   rules: Record<string, Array<RuleView>>
 }
 
-/** Owner: every customer, inactive too. Staff: active customers only. */
-export const customersOverviewFn = createServerFn({ method: 'GET' }).handler(
-  () =>
+/**
+ * The active warehouse's customers. Owner: inactive too. Staff: active only.
+ * The warehouse comes from the URL, then the user's default, like Mostrador.
+ */
+export const customersOverviewFn = createServerFn({ method: 'GET' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
     runWithActor(async (actor): Promise<CustomersOverview> => {
-      const customers = await listCustomers(actor)
+      const requested = parseInput(overviewInput, data).warehouseId
+      const { warehouses, selected, preferredId } =
+        await resolveActiveWarehouse(actor, requested)
+      const customers = selected
+        ? await listCustomers(actor, { warehouseId: selected.id })
+        : []
       const canManage = can(actor, 'customers.manage')
       const rules = await Promise.all(
         customers.map((customer) => listCommercialRules(actor, customer.id)),
       )
       return {
+        warehouses: warehouses.map(({ id, name }) => ({ id, name })),
+        selectedId: selected?.id ?? null,
+        preferredId,
         canManage,
         customers: customers.map(
           ({ id, name, contact, phone, addresses, notes, active, userId }) => ({
@@ -58,9 +76,11 @@ export const customersOverviewFn = createServerFn({ method: 'GET' }).handler(
         ),
       }
     }),
-)
+  )
 
-const customerPriceInput = z.object({
+const overviewInput = z.object({ warehouseId: z.string().min(1).optional() })
+
+const customerPriceInput = warehouseScope.extend({
   customerId: z.string().min(1),
   presentationId: z.string().min(1),
   priceCents: z.number().int(),
@@ -79,7 +99,11 @@ export const saveCustomerFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
     runWithActor((actor) =>
-      saveCustomer(actor, parseInput(saveCustomerInput, data)),
+      saveCustomer(
+        actor,
+        parseInput(saveCustomerRequest, data).customer,
+        parseInput(saveCustomerRequest, data).warehouseId,
+      ),
     ),
   )
 
@@ -93,6 +117,7 @@ export const setCustomerActiveFn = createServerFn({ method: 'POST' })
         actor,
         input.id,
         input.active,
+        input.warehouseId,
       )
       return { id, active }
     }),
@@ -105,6 +130,7 @@ export const customerOrdersFn = createServerFn({ method: 'GET' })
       listCustomerOrders(
         actor,
         parseInput(customerOrdersInput, data).customerId,
+        parseInput(customerOrdersInput, data).warehouseId,
       ),
     ),
   )

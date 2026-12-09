@@ -350,6 +350,7 @@ export async function seedDatabase({
   const customerId = {} as Record<string, string>
   for (const seed of customerSeed) {
     const created = await createCustomer(owner, {
+      warehouseId: warehouseId[seed.warehouse],
       name: seed.name,
       contact: seed.contact,
       phone: seed.phone,
@@ -370,7 +371,12 @@ export async function seedDatabase({
       )
     }
     if (seed.active === false) {
-      await updateCustomer(owner, created.id, { active: false })
+      await updateCustomer(
+        owner,
+        created.id,
+        { active: false },
+        warehouseId[seed.warehouse],
+      )
     }
   }
 
@@ -429,7 +435,7 @@ export async function seedDatabase({
     warehouseId: warehouseId.Arcelia,
     openingCents: 50_000,
   })
-  const yesterdaySale = await order('Arcelia', 'esquinita', [
+  const yesterdaySale = await order('Arcelia', 'pinos', [
     ['13455', 3],
     ['LU53', 2],
   ])
@@ -444,7 +450,7 @@ export async function seedDatabase({
   })
   const arceliaSale = await order('Arcelia', 'pinos', [['CA10', 2]])
   await pickup('Arcelia', arceliaSale.id, cash(arceliaSale.totalCents))
-  await order('Arcelia', 'sanchez', [['13455', 10]])
+  await order('Arcelia', 'pinos', [['13455', 10]])
 
   // Transfers: Tejupilco → Arcelia received one piece short, then another Tejupilco → Arcelia in transit.
   const toArcelia = await dispatchTransfer(managerOf('Tejupilco'), {

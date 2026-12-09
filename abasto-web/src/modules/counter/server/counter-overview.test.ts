@@ -39,11 +39,25 @@ describe('getCounterOverview', () => {
     })
   })
 
+  test('the customer selector only has the selected warehouse customers', async () => {
+    const fx = await setupOrders()
+    await createCustomer(fx.owner, { warehouseId: fx.b.id, name: 'Cliente B' })
+    const inA = await getCounterOverview(fx.owner, fx.a.id)
+    expect(inA.customers.map(({ name }) => name)).toEqual([
+      'Distribuidora Norte',
+    ])
+    const inB = await getCounterOverview(fx.owner, fx.b.id)
+    expect(inB.customers.map(({ name }) => name)).toEqual(['Cliente B'])
+  })
+
   test('lists the operable warehouse, its orders, active customers and priced stock', async () => {
     const fx = await setupOrders()
     await receive(fx, { productId: fx.milkBox.id, quantity: 30 })
-    const inactive = await createCustomer(fx.owner, { name: 'Inactivo' })
-    await updateCustomer(fx.owner, inactive.id, { active: false })
+    const inactive = await createCustomer(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Inactivo',
+    })
+    await updateCustomer(fx.owner, inactive.id, { active: false }, fx.a.id)
     const order = await createOrder(fx.staffA, {
       warehouseId: fx.a.id,
       customerId: fx.customer.id,
