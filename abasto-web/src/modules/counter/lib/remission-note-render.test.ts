@@ -44,6 +44,34 @@ describe('notes rendered end to end from real records', () => {
     expect(pdf).toContain('Copia')
   })
 
+  test('a picked-up order lists its articles A to Z', async () => {
+    const fx = await setupOrders()
+    await receive(fx, { productId: fx.milkBox.id, quantity: 40 })
+    const placed = await createOrder(fx.staffA, {
+      warehouseId: fx.a.id,
+      customerId: fx.customer.id,
+      lines: [{ presentationId: fx.pieceId, quantity: 2 }],
+    })
+    const order = await getOrder(fx.staffA, placed.id)
+    const line = order.lines[0]
+    const note = buildRemissionNote(
+      {
+        ...order,
+        lines: [
+          { ...line, productName: 'Yoghurt Batido', presentationName: 'Caja' },
+          { ...line, productName: 'crema Ácida', presentationName: 'Caja' },
+          { ...line, productName: 'Leche Entera', presentationName: 'Caja' },
+        ],
+      },
+      { business: 'Distribuidora', warehouseName: 'Tejupilco' },
+    )
+    expect(note.rows.map((row) => row[1])).toEqual([
+      'crema Ácida Caja',
+      'Leche Entera Caja',
+      'Yoghurt Batido Caja',
+    ])
+  })
+
   test('a settled reparto prints its nota on one sheet', async () => {
     const fx = await setupRiders()
     await receive(fx, { productId: fx.milkBox.id, quantity: 100 })

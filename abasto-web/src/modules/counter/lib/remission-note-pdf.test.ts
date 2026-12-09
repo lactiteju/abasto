@@ -24,12 +24,6 @@ const noteWith = (lines: number): RemissionNote => ({
   filename: 'nota-PED-F464FB55.pdf',
 })
 
-const pageTexts = (doc: Awaited<ReturnType<typeof renderRemissionNote>>) =>
-  Array.from({ length: doc.getNumberOfPages() }, (_, i) => {
-    doc.setPage(i + 1)
-    return doc.output()
-  })
-
 describe('remission note PDF', () => {
   test('a usual order prints original and copy on one letter sheet', async () => {
     const doc = await renderRemissionNote(noteWith(3))
@@ -43,10 +37,11 @@ describe('remission note PDF', () => {
     expect((await renderRemissionNote(noteWith(12))).getNumberOfPages()).toBe(1)
   })
 
-  test('a long order falls back to one sheet per copy', async () => {
+  test('a long order still prints both copies on one landscape sheet', async () => {
     const doc = await renderRemissionNote(noteWith(30))
-    expect(doc.getNumberOfPages()).toBe(2)
-    expect(pageTexts(doc)).toHaveLength(2)
+    expect(doc.getNumberOfPages()).toBe(1)
+    const { width, height } = doc.internal.pageSize
+    expect(width).toBeGreaterThan(height)
   })
 
   test('prints the party label and the summary lines under the total', async () => {
