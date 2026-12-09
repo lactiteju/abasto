@@ -92,12 +92,21 @@ export function buildRemissionNote(
     customer: order.customerName,
     warehouse: meta.warehouseName,
     head: ['CANT.', 'ARTÍCULO', 'PRECIO', 'IMPORTE'],
-    rows: order.lines.map((line) => [
-      String(line.quantity),
-      `${line.productName} ${line.presentationName}`,
-      formatCents(line.unitPriceCents),
-      formatCents(line.lineTotalCents),
-    ]),
+    // A to Z by article, so the sheet reads like the shelf.
+    rows: order.lines
+      .map((line) => ({
+        line,
+        article: `${line.productName} ${line.presentationName}`,
+      }))
+      .sort((a, b) =>
+        a.article.localeCompare(b.article, 'es', { sensitivity: 'base' }),
+      )
+      .map(({ line, article }) => [
+        String(line.quantity),
+        article,
+        formatCents(line.unitPriceCents),
+        formatCents(line.lineTotalCents),
+      ]),
     totalLabel: 'TOTAL',
     total: formatCents(order.totalCents),
     paidMark: 'PAGADO',
