@@ -71,6 +71,7 @@ export function PriceHistorySheet({ target, onClose }: PriceHistorySheetProps) {
                     {formatCents(entry.priceCents)}
                   </strong>
                   <span className="ml-2 text-xs text-[#89747b]">
+                    {entry.channel === 'route' ? 'Reparto · ' : 'Mostrador · '}
                     {sourceLabels[entry.source] ?? entry.source}
                   </span>
                   <time className="block text-xs text-[#a29096]">

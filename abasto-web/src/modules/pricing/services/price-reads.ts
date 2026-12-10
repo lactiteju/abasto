@@ -5,6 +5,7 @@ import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { presentations, products } from '#/modules/catalog/db/schema'
 import { presentationPrices } from '#/modules/pricing/db/schema'
+import type { PriceChannel } from '#/modules/pricing/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
 /** A database or an open transaction. */
@@ -23,6 +24,8 @@ export type PriceRow = {
   /** Null when the presentation has no price in this warehouse. */
   priceCents: number | null
   origin: PriceOrigin
+  /** Own rider-route price; null when the presentation has none (it then follows the counter price). */
+  routeCents?: number | null
 }
 
 export const priceKey = (warehouseId: string, presentationId: string) =>
@@ -47,6 +50,7 @@ export async function currentOwnPrices(
   executor: Executor,
   warehouseIds: Array<string>,
   presentationIds?: Array<string>,
+  channel: PriceChannel = 'counter',
 ): Promise<Map<string, number>> {
   if (!warehouseIds.length || presentationIds?.length === 0) return new Map()
   const rows = await executor
@@ -58,6 +62,7 @@ export async function currentOwnPrices(
     .where(
       and(
         inArray(presentationPrices.warehouseId, warehouseIds),
+        eq(presentationPrices.channel, channel),
         presentationIds
           ? inArray(presentationPrices.presentationId, presentationIds)
           : undefined,
@@ -121,14 +126,60 @@ export async function readWarehousePrices(
       asc(presentations.name),
     )
   const own = await currentOwnPrices(executor, [warehouseId])
+  const route = await currentOwnPrices(
+    executor,
+    [warehouseId],
+    undefined,
+    'route',
+  )
   return items
     .filter((item) => item.active)
     .map(({ active: _active, ...item }) => {
-      const ownPrice = own.get(priceKey(warehouseId, item.presentationId))
+      const key = priceKey(warehouseId, item.presentationId)
+      const ownPrice = own.get(key)
+      const routeCents = route.get(key) ?? null
       return ownPrice === undefined
-        ? { ...item, priceCents: null, origin: 'none' as const }
-        : { ...item, priceCents: ownPrice, origin: 'own' as const }
+        ? { ...item, priceCents: null, origin: 'none' as const, routeCents }
+        : { ...item, priceCents: ownPrice, origin: 'own' as const, routeCents }
     })
+}
+
+/**
+ * Effective rider-route prices of every presentation: its own route price,
+ * else the counter price. A piece without its own route price is prorated
+ * from the route price of its box when the product has one (route and counter
+ * prices are never mixed within a product); that piece reports origin `none`.
+ */
+export async function readRoutePrices(
+  executor: Executor,
+  warehouseId: string,
+): Promise<Array<PriceRow>> {
+  const rows = await readWarehousePrices(executor, warehouseId)
+  const routeBox = new Map<string, { cents: number; factor: number }>()
+  for (const row of rows) {
+    const known = routeBox.get(row.productId)
+    if (
+      row.routeCents != null &&
+      row.factor > 1 &&
+      (!known || row.factor > known.factor)
+    ) {
+      routeBox.set(row.productId, { cents: row.routeCents, factor: row.factor })
+    }
+  }
+  return rows.map((row) => {
+    if (row.routeCents != null) {
+      return { ...row, priceCents: row.routeCents, origin: 'own' as const }
+    }
+    const box = routeBox.get(row.productId)
+    if (row.factor === 1 && box) {
+      return {
+        ...row,
+        priceCents: roundDiv(BigInt(box.cents), BigInt(box.factor)),
+        origin: 'none' as const,
+      }
+    }
+    return row
+  })
 }
 
 /** Every price ever set for a presentation in a warehouse, newest first. */

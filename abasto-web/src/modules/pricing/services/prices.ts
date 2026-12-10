@@ -5,11 +5,16 @@ import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { presentations } from '#/modules/catalog/db/schema'
 import { presentationPrices } from '#/modules/pricing/db/schema'
-import type { PriceSource } from '#/modules/pricing/db/schema'
+import type { PriceChannel, PriceSource } from '#/modules/pricing/db/schema'
 import { requireWarehouse } from '#/modules/pricing/services/price-reads'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 
-export type PriceInput = { presentationId: string; priceCents: number }
+export type PriceInput = {
+  presentationId: string
+  priceCents: number
+  /** Defaults to the counter price. */
+  channel?: PriceChannel
+}
 export type PriceRowInput = PriceInput & { warehouseId: string }
 
 export function validatePrices(prices: Array<PriceInput>) {
@@ -22,7 +27,8 @@ export function validatePrices(prices: Array<PriceInput>) {
     }
   }
   if (
-    new Set(prices.map((price) => price.presentationId)).size !== prices.length
+    new Set(prices.map((p) => `${p.presentationId}:${p.channel ?? 'counter'}`))
+      .size !== prices.length
   ) {
     throw new AppError('invalid', 'Una presentación aparece más de una vez.')
   }

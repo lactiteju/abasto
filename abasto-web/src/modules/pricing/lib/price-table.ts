@@ -85,10 +85,43 @@ export function pendingPrices(
   return { prices, errors }
 }
 
+/** Typed rider-route prices that differ from the current one, plus per-row parse errors. */
+export function pendingRoutePrices(
+  rows: ReadonlyArray<PriceTableRow>,
+  edits: Readonly<Record<string, string>>,
+) {
+  const prices: Array<{
+    presentationId: string
+    priceCents: number
+    channel: 'route'
+  }> = []
+  const errors: Record<string, string> = {}
+  for (const row of rows) {
+    const text = (edits[row.presentationId] as string | undefined)?.trim()
+    if (!text) continue
+    const parsed = parsePesos(text)
+    if (!parsed.ok) errors[row.presentationId] = parsed.message
+    else if (parsed.value !== row.routeCents) {
+      prices.push({
+        presentationId: row.presentationId,
+        priceCents: parsed.value,
+        channel: 'route',
+      })
+    }
+  }
+  return { prices, errors }
+}
+
 /** Hint of the price input: the current price, or that there is none. */
 export function pricePlaceholder(row: PriceTableRow) {
   if (row.priceCents === null) return 'Sin precio'
   return (row.priceCents / 100).toFixed(2)
+}
+
+/** Hint of the route price input: its own price, or that it follows the counter. */
+export function routePlaceholder(row: PriceTableRow) {
+  if (row.routeCents == null) return 'Igual que mostrador'
+  return (row.routeCents / 100).toFixed(2)
 }
 
 /** Only an own price has been set (and so recorded) in this warehouse. */

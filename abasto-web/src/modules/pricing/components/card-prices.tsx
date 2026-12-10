@@ -47,6 +47,11 @@ export function CardPrices({
                 {row.priceCents === null
                   ? 'Sin precio'
                   : formatCents(row.priceCents)}
+                {row.routeCents != null && (
+                  <span className="ml-2 text-xs font-normal text-[#89747b]">
+                    Reparto {formatCents(row.routeCents)}
+                  </span>
+                )}
               </strong>
             </li>
           ))}

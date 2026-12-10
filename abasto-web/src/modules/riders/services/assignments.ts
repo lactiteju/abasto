@@ -28,7 +28,7 @@ import {
   lockLotsInOrder,
   releaseLots,
 } from '#/modules/orders/services/reservations'
-import { readWarehousePrices } from '#/modules/pricing/services/price-reads'
+import { readRoutePrices } from '#/modules/pricing/services/price-reads'
 import {
   riderAllocations,
   riderAssignmentLines,
@@ -142,12 +142,12 @@ export type Pricing = {
   ownPiece: Map<string, number | null>
 }
 
-/** Warehouse prices by presentation; without an own piece price the piece is the prorated box price. */
+/** Effective rider-route prices by presentation; without an own piece price the piece is the prorated box price. */
 export async function readPricing(
   tx: Tx,
   warehouseId: string,
 ): Promise<Pricing> {
-  const prices = await readWarehousePrices(tx, warehouseId)
+  const prices = await readRoutePrices(tx, warehouseId)
   return {
     standard: new Map(
       prices.map((row) => [row.presentationId, row.priceCents]),
