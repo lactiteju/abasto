@@ -15,6 +15,10 @@ import { warehouses } from '#/modules/warehouses/db/schema'
 export const priceSources = ['manual', 'bulk', 'purchase-suggestion'] as const
 export type PriceSource = (typeof priceSources)[number]
 
+/** `counter`: counter, orders and store. `route`: rider loads. */
+export const priceChannels = ['counter', 'route'] as const
+export type PriceChannel = (typeof priceChannels)[number]
+
 /** Append-only price history: a database trigger rejects UPDATE and DELETE. */
 export const presentationPrices = pgTable(
   'presentation_prices',
@@ -38,6 +42,9 @@ export const presentationPrices = pgTable(
       .references(() => user.id),
     reason: text('reason').notNull().default(''),
     source: text('source', { enum: priceSources }).notNull(),
+    channel: text('channel', { enum: priceChannels })
+      .notNull()
+      .default('counter'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
@@ -46,9 +53,14 @@ export const presentationPrices = pgTable(
       'presentation_prices_source_check',
       sql`${table.source} in ('manual', 'bulk', 'purchase-suggestion')`,
     ),
+    check(
+      'presentation_prices_channel_check',
+      sql`${table.channel} in ('counter', 'route')`,
+    ),
     index('presentation_prices_current_idx').on(
       table.warehouseId,
       table.presentationId,
+      table.channel,
       table.effectiveFrom,
     ),
   ],

@@ -7,7 +7,13 @@ export const pricingOverviewInput = z.object({ warehouseId: id.optional() })
 
 export const setPricesInput = z.object({
   warehouseId: id,
-  prices: z.array(z.object({ presentationId: id, priceCents: cents })),
+  prices: z.array(
+    z.object({
+      presentationId: id,
+      priceCents: cents,
+      channel: z.enum(['counter', 'route']).optional(),
+    }),
+  ),
   reason: z.string().optional(),
 })
 

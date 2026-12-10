@@ -23,7 +23,9 @@ import {
   hasOwnPriceHistory,
   originLabels,
   pendingPrices,
+  pendingRoutePrices,
   pricePlaceholder,
+  routePlaceholder,
 } from '#/modules/pricing/lib/price-table'
 import type {
   PriceTableRow,
@@ -59,7 +61,11 @@ type ProductPricesDialogProps = {
   /** Resolve to the server message when saving failed, or null on success. */
   onSaveCost: (patch: PieceCostAmounts) => Promise<string | null>
   onSavePrices: (
-    prices: Array<{ presentationId: string; priceCents: number }>,
+    prices: Array<{
+      presentationId: string
+      priceCents: number
+      channel?: 'counter' | 'route'
+    }>,
   ) => Promise<string | null>
   /** Absent where the price history is not reachable (order rows). */
   onHistory?: (row: PriceTableRow) => void
@@ -80,6 +86,7 @@ export function ProductPricesDialog({
 }: ProductPricesDialogProps) {
   const [cost, setCost] = useState(() => pieceCostDraftOf(product))
   const [edits, setEdits] = useState<Record<string, string>>({})
+  const [routeEdits, setRouteEdits] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [showCostErrors, setShowCostErrors] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -92,20 +99,38 @@ export function ProductPricesDialog({
   const costPatch = canEditCost ? costPatchIfChanged(cost, product) : null
   const costDirty = !costPatch || !costPatch.ok || costPatch.value !== null
   const pending = canEdit
-    ? Object.values(edits).filter((text) => text.trim()).length
+    ? [...Object.values(edits), ...Object.values(routeEdits)].filter((text) =>
+        text.trim(),
+      ).length
     : 0
   const dirty = (canEditCost && costDirty) || pending > 0
   const editable = canEdit || canEditCost
 
   async function save() {
     setFailure(null)
-    const result = canEdit
+    const counter = canEdit
       ? pendingPrices(group.rows, edits)
       : { prices: [], errors: {} }
-    setErrors(result.errors)
+    const route = canEdit
+      ? pendingRoutePrices(group.rows, routeEdits)
+      : { prices: [], errors: {} }
+    const result = {
+      prices: [...counter.prices, ...route.prices],
+      errors: counter.errors,
+    }
+    setErrors({
+      ...counter.errors,
+      ...Object.fromEntries(
+        Object.entries(route.errors).map(([id, message]) => [
+          `route:${id}`,
+          message,
+        ]),
+      ),
+    })
     setShowCostErrors(true)
     if (costPatch && !costPatch.ok) return
-    if (Object.keys(result.errors).length) return
+    if (Object.keys(counter.errors).length || Object.keys(route.errors).length)
+      return
     setSaving(true)
     const costToSave = costPatch?.ok ? costPatch.value : null
     const costMessage = costToSave ? await onSaveCost(costToSave) : null
@@ -251,31 +276,70 @@ export function ProductPricesDialog({
                         {originLabels[row.origin]}
                       </StatusBadge>
                     ) : (
-                      `Precio actual ${formatCents(row.priceCents)}`
+                      `Mostrador ${formatCents(row.priceCents)}`
+                    )}
+                    {row.priceCents !== null && (
+                      <span>
+                        · Reparto{' '}
+                        {row.routeCents == null
+                          ? 'igual que mostrador'
+                          : formatCents(row.routeCents)}
+                      </span>
                     )}
                   </span>
                 </div>
                 {canEdit && (
-                  <div className="flex flex-col items-end gap-1">
-                    <TextInput
-                      aria-label={`Nuevo precio de ${row.presentationName}`}
-                      inputMode="decimal"
-                      placeholder={pricePlaceholder(row)}
-                      className="min-h-[38px] w-[120px] py-1.5 text-right"
-                      value={edits[row.presentationId] ?? ''}
-                      onChange={(event) =>
-                        setEdits((current) => ({
-                          ...current,
-                          [row.presentationId]: event.target.value,
-                        }))
-                      }
-                      aria-invalid={Boolean(errors[row.presentationId])}
-                    />
-                    {errors[row.presentationId] && (
-                      <span className="text-xs text-[#b42318]">
-                        {errors[row.presentationId]}
+                  <div className="flex flex-wrap items-start justify-end gap-2">
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="text-[11px] text-[#89747b]">
+                        Mostrador
                       </span>
-                    )}
+                      <TextInput
+                        aria-label={`Nuevo precio de ${row.presentationName}`}
+                        inputMode="decimal"
+                        placeholder={pricePlaceholder(row)}
+                        className="min-h-[38px] w-[120px] py-1.5 text-right"
+                        value={edits[row.presentationId] ?? ''}
+                        onChange={(event) =>
+                          setEdits((current) => ({
+                            ...current,
+                            [row.presentationId]: event.target.value,
+                          }))
+                        }
+                        aria-invalid={Boolean(errors[row.presentationId])}
+                      />
+                      {errors[row.presentationId] && (
+                        <span className="text-xs text-[#b42318]">
+                          {errors[row.presentationId]}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="text-[11px] text-[#89747b]">
+                        Reparto
+                      </span>
+                      <TextInput
+                        aria-label={`Nuevo precio de reparto de ${row.presentationName}`}
+                        inputMode="decimal"
+                        placeholder={routePlaceholder(row)}
+                        className="min-h-[38px] w-[120px] py-1.5 text-right"
+                        value={routeEdits[row.presentationId] ?? ''}
+                        onChange={(event) =>
+                          setRouteEdits((current) => ({
+                            ...current,
+                            [row.presentationId]: event.target.value,
+                          }))
+                        }
+                        aria-invalid={Boolean(
+                          errors[`route:${row.presentationId}`],
+                        )}
+                      />
+                      {errors[`route:${row.presentationId}`] && (
+                        <span className="text-xs text-[#b42318]">
+                          {errors[`route:${row.presentationId}`]}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
                 {onHistory && hasOwnPriceHistory(row) && (

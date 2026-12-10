@@ -12,7 +12,11 @@ export function usePricingActions(warehouseId: string | null) {
      * Shows no toast: the dialog announces what it saved in one message.
      */
     savePrices: (
-      prices: Array<{ presentationId: string; priceCents: number }>,
+      prices: Array<{
+        presentationId: string
+        priceCents: number
+        channel?: 'counter' | 'route'
+      }>,
     ) =>
       inline(() =>
         setPricesFn({ data: { warehouseId: warehouseId ?? '', prices } }),
