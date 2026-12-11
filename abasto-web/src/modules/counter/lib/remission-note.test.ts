@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   buildRemissionNote,
+  noteCounts,
   noteFilename,
 } from '#/modules/counter/lib/remission-note'
 import { formatCents } from '#/modules/pricing/lib/money'
@@ -16,6 +17,7 @@ const order = {
     {
       productName: 'Arroz',
       presentationName: 'Caja 10 kg',
+      factor: 10,
       quantity: 2,
       unitPriceCents: 10000,
       lineTotalCents: 20000,
@@ -23,6 +25,7 @@ const order = {
     {
       productName: 'Frijol',
       presentationName: 'Bulto',
+      factor: 25,
       quantity: 3,
       unitPriceCents: 5000,
       lineTotalCents: 15000,
@@ -67,6 +70,27 @@ describe('remission note', () => {
     ])
     expect(note.total).toBe(formatCents(35000))
     expect(note.paidMark).toBe('PAGADO')
+  })
+
+  test('counts boxes, and pieces only when there are any', () => {
+    expect(note.counts).toEqual(['Total de cajas: 5'])
+    const mixed = buildRemissionNote(
+      {
+        ...order,
+        lines: [
+          ...order.lines,
+          {
+            ...order.lines[0],
+            presentationName: 'Pieza',
+            factor: 1,
+            quantity: 4,
+          },
+        ],
+      },
+      meta,
+    )
+    expect(mixed.counts).toEqual(['Total de cajas: 5', 'Piezas: 4'])
+    expect(noteCounts([])).toEqual(['Total de cajas: 0'])
   })
 
   test('falls back to the creation date when not closed', () => {

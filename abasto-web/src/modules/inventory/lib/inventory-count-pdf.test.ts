@@ -58,6 +58,23 @@ describe('buildInventoryCountPdf', () => {
     expect(doc.sections[0].rows[0][4]).toBe('')
   })
 
+  test('marks a divider where the product family changes', () => {
+    const doc = buildInventoryCountPdf({
+      ...base,
+      rows: [
+        row({ name: 'Yoghurt Bebible Fresa 220 g' }),
+        row({ name: 'Yoghurt Batido Fresa 125 g' }),
+        row({ name: 'Yoghurt Batido Vainilla 125 g' }),
+      ],
+    })
+    expect(doc.sections[0].rows.map((r) => r[0])).toEqual([
+      'Yoghurt Batido Fresa 125 g',
+      'Yoghurt Batido Vainilla 125 g',
+      'Yoghurt Bebible Fresa 220 g',
+    ])
+    expect(doc.sections[0].dividerBefore).toEqual([2])
+  })
+
   test('respects the supplier filter', () => {
     const doc = buildInventoryCountPdf({ ...base, rows, supplierId: 's2' })
     expect(doc.sections.map((s) => s.title)).toEqual(['Lala'])

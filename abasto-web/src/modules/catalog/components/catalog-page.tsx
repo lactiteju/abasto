@@ -214,6 +214,11 @@ export function CatalogPage({
                         netCostPerPiece={
                           canSeeCost ? netCostPerPieceOf(product) : undefined
                         }
+                        onSaveRoute={
+                          warehouse.canEditPrices
+                            ? pricingActions.savePrices
+                            : undefined
+                        }
                       />
                     ) : undefined
                   }

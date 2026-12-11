@@ -1,3 +1,4 @@
+import { groupForCount } from '#/modules/inventory/lib/count-groups'
 import { formatQuantity } from '#/modules/inventory/lib/quantity'
 import type { PackInfo } from '#/modules/inventory/lib/quantity'
 import type { PdfDocument, PdfSection } from '#/modules/reports/lib/pdf-report'
@@ -80,12 +81,13 @@ export function buildInventoryCountPdf({
       Number(a.name === noSupplier) - Number(b.name === noSupplier) ||
       collator.compare(a.name, b.name),
   )
-  const sections = ordered.map((group): PdfSection => ({
-    title: group.name,
-    head: ['Producto', 'SKU', 'Existencia', 'Caducidad', 'Conteo'],
-    rows: [...group.rows]
-      .sort((a, b) => collator.compare(a.name, b.name))
-      .map((row) => [
+  const sections = ordered.map((group): PdfSection => {
+    const grouped = groupForCount(group.rows, collator)
+    return {
+      title: group.name,
+      head: ['Producto', 'SKU', 'Existencia', 'Caducidad', 'Conteo'],
+      dividerBefore: grouped.breaks,
+      rows: grouped.rows.map((row) => [
         row.name,
         row.sku,
         formatQuantity(
@@ -99,8 +101,9 @@ export function buildInventoryCountPdf({
         nearestExpiry(row),
         '',
       ]),
-    minRowHeight: 17,
-  }))
+      minRowHeight: 17,
+    }
+  })
   return {
     heading: `Conteo de inventario · ${warehouseName}`,
     lines: [`${business} · ${warehouseName}`, `Fecha: ${dayLabel(today)}`],

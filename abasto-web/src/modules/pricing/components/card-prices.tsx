@@ -1,5 +1,8 @@
+import type { ComponentProps } from 'react'
+
 import { formatPieceCost } from '#/modules/pricing/lib/product-costs'
 import { formatCents } from '#/modules/pricing/lib/money'
+import { CardRoutePrices } from '#/modules/pricing/components/card-route-prices'
 import type { ProductGroup } from '#/modules/pricing/lib/price-table'
 
 type CardPricesProps = {
@@ -8,6 +11,8 @@ type CardPricesProps = {
   warehouseName: string
   /** Net cost per piece in ten-thousandths; omitted for anyone who may not see costs. */
   netCostPerPiece?: number
+  /** Owner only: makes the route price editable. */
+  onSaveRoute?: ComponentProps<typeof CardRoutePrices>['onSave']
 }
 
 /** Current price of each presentation of one product in the selected warehouse. */
@@ -15,6 +20,7 @@ export function CardPrices({
   group,
   warehouseName,
   netCostPerPiece,
+  onSaveRoute,
 }: CardPricesProps) {
   return (
     <div className="mb-3 border-b border-[#f4f1ed] pb-[15px] text-xs text-[#a29096] md:text-sm">
@@ -47,11 +53,6 @@ export function CardPrices({
                 {row.priceCents === null
                   ? 'Sin precio'
                   : formatCents(row.priceCents)}
-                {row.routeCents != null && (
-                  <span className="ml-2 text-xs font-normal text-[#89747b]">
-                    Reparto {formatCents(row.routeCents)}
-                  </span>
-                )}
               </strong>
             </li>
           ))}
@@ -59,6 +60,13 @@ export function CardPrices({
       ) : (
         <p className="mt-[7px] text-[#ae9fa4]">Sin presentaciones activas.</p>
       )}
+      {group?.rows.length ? (
+        <CardRoutePrices
+          group={group}
+          warehouseName={warehouseName}
+          onSave={onSaveRoute}
+        />
+      ) : null}
     </div>
   )
 }

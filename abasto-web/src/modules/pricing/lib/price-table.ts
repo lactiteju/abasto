@@ -126,3 +126,39 @@ export function routePlaceholder(row: PriceTableRow) {
 
 /** Only an own price has been set (and so recorded) in this warehouse. */
 export const hasOwnPriceHistory = (row: PriceTableRow) => row.origin === 'own'
+
+export type RouteDisplay = {
+  /** Effective rider-route price; null when nothing prices the presentation. */
+  cents: number | null
+  /** True when the product's route price is not its own (follows the counter). */
+  sameAsCounter: boolean
+}
+
+/**
+ * Route price shown per presentation of one product: its own, else the counter
+ * price. A piece without its own route price is prorated from the route box
+ * when the product has one, so route and counter prices are never mixed.
+ */
+export function routeDisplay(
+  rows: ReadonlyArray<PriceTableRow>,
+): Map<string, RouteDisplay> {
+  const box = rows
+    .filter((r) => r.routeCents != null && r.factor > 1)
+    .sort((a, b) => b.factor - a.factor)
+    .at(0)
+  return new Map(
+    rows.map((r): [string, RouteDisplay] => {
+      if (r.routeCents != null)
+        return [r.presentationId, { cents: r.routeCents, sameAsCounter: false }]
+      if (r.factor === 1 && box?.routeCents != null)
+        return [
+          r.presentationId,
+          {
+            cents: Math.round(box.routeCents / box.factor),
+            sameAsCounter: false,
+          },
+        ]
+      return [r.presentationId, { cents: r.priceCents, sameAsCounter: true }]
+    }),
+  )
+}

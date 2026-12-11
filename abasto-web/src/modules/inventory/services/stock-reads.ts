@@ -41,6 +41,8 @@ export type ProductStock = {
   name: string
   sku: string
   unit: string
+  /** Catalog category. */
+  category?: string
   /** Catalog photo; null when the product has none. */
   imageUrl: string | null
   /** Catalog supplier; null when the product has none. */
@@ -127,6 +129,7 @@ export async function getWarehouseStock(
       name: products.name,
       sku: products.sku,
       unit: products.unit,
+      category: products.category,
       imageUrl: products.imageUrl,
       supplierId: products.supplierId,
       supplierName: suppliers.name,
@@ -172,6 +175,7 @@ export async function getWarehouseStock(
         name: product.name,
         sku: product.sku,
         unit: product.unit,
+        category: product.category,
         imageUrl: product.imageUrl,
         supplierId: product.supplierId,
         supplierName: product.supplierName,

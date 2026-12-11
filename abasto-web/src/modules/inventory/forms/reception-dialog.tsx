@@ -347,9 +347,13 @@ export function ReceptionDialog({
             por pieza, corrígelo. Indica la caducidad de lo que entra o marca
             «Sin caducidad».
           </p>
-          <ListPanel className="overflow-auto">
+          {/* One scroller in both axes with a capped height: the horizontal bar stays at the bottom of the visible card. */}
+          <ListPanel
+            scroll
+            className="max-h-[max(15rem,calc(100dvh-28rem))] [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3"
+          >
             <ListTable>
-              <ListHead>
+              <ListHead sticky>
                 {[
                   'Producto',
                   'Pedidas',
@@ -410,7 +414,7 @@ export function ReceptionDialog({
                           maxDecimals={4}
                           aria-label={`Costo por pieza de ${line.productName}`}
                           aria-invalid={issue ? true : undefined}
-                          className={`${compact} w-[88px]`}
+                          className={`${compact} w-[80px]`}
                           value={entry?.price ?? piecePriceText(priced)}
                           onChange={(event) =>
                             patchLine(line.id, { price: event.target.value })
@@ -536,7 +540,7 @@ export function ReceptionDialog({
                       <ListCell>
                         <ExpiryField
                           label={line.productName}
-                          className={`${compact} w-[140px]`}
+                          className={`${compact} w-[132px]`}
                           expiresOn={entry?.expiresOn ?? ''}
                           noExpiry={entry?.noExpiry ?? false}
                           invalid={Boolean(issue)}

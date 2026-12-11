@@ -60,6 +60,18 @@ describe('remission note PDF', () => {
     expect(doc.getNumberOfPages()).toBe(1)
   })
 
+  test('prints the box and piece counts left of the total in every layout', async () => {
+    for (const lines of [3, 30, 70]) {
+      const doc = await renderRemissionNote({
+        ...noteWith(lines),
+        counts: ['Total de cajas: 12', 'Piezas: 3'],
+      })
+      const pdf = doc.output()
+      expect(pdf).toContain('Total de cajas: 12')
+      expect(pdf).toContain('Piezas: 3')
+    }
+  })
+
   test('Spanish text, long names and the stamp render without throwing', async () => {
     const doc = await renderRemissionNote({
       ...noteWith(0),
