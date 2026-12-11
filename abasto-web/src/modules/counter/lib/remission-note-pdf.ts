@@ -161,6 +161,11 @@ function drawCopy(
     (doc as Doc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY +
     18
 
+  // Box / piece counts sit on the left, level with the total.
+  doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(ink)
+  for (const [index, count] of (note.counts ?? []).entries()) {
+    doc.text(pdfText(count), x0, y + index * 14)
+  }
   doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(ink)
   doc.text(`${note.totalLabel}  ${pdfText(note.total)}`, x1, y, {
     align: 'right',

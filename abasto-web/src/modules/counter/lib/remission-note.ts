@@ -20,6 +20,8 @@ export type RemissionNote = {
   warehouse: string
   head: Array<string>
   rows: Array<Array<string>>
+  /** Quantity summary printed left of the total, one line each (e.g. «Total de cajas: 5»). */
+  counts?: Array<string>
   totalLabel: string
   total: string
   /** Summary lines under the total, as [label, amount]. */
@@ -74,6 +76,26 @@ export function noteFilename(party: string, date: Date, code: string) {
   return `${name} ${day} ${code}.pdf`
 }
 
+type CountedLine = { quantity: number; factor: number }
+
+/**
+ * Quantity summary of a note: «Total de cajas: N» adds the lines sold in a
+ * box presentation (factor > 1); «Piezas: M» the lines sold by the piece,
+ * and only appears when there are any.
+ */
+export function noteCounts(lines: ReadonlyArray<CountedLine>): Array<string> {
+  let boxes = 0
+  let pieces = 0
+  for (const line of lines) {
+    if (line.factor > 1) boxes += line.quantity
+    else pieces += line.quantity
+  }
+  return [
+    `Total de cajas: ${boxes}`,
+    ...(pieces > 0 ? [`Piezas: ${pieces}`] : []),
+  ]
+}
+
 /** Builds the «Nota de remisión» of a picked-up order: no layout, only text. */
 export function buildRemissionNote(
   order: Pick<
@@ -107,6 +129,7 @@ export function buildRemissionNote(
         formatCents(line.unitPriceCents),
         formatCents(line.lineTotalCents),
       ]),
+    counts: noteCounts(order.lines),
     totalLabel: 'TOTAL',
     total: formatCents(order.totalCents),
     paidMark: 'PAGADO',

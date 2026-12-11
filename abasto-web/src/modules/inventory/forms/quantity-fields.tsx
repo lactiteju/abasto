@@ -38,6 +38,8 @@ export function QuantityFields({
         { allowZero: true },
       )
     : null
+  // A table cell with one presentation needs no select: its name is just a word.
+  const single = compact && presentations.length === 1
   return (
     <div className="grid gap-1.5">
       <span
@@ -49,7 +51,11 @@ export function QuantityFields({
       </span>
       <div
         className={`grid gap-2 ${
-          compact ? 'grid-cols-[64px_auto_72px]' : 'grid-cols-[1fr_1.2fr_1fr]'
+          compact
+            ? single
+              ? 'grid-cols-[56px_auto_64px] items-center'
+              : 'grid-cols-[64px_auto_72px]'
+            : 'grid-cols-[1fr_1.2fr_1fr]'
         }`}
       >
         <FieldInput
@@ -59,18 +65,33 @@ export function QuantityFields({
           value={packs}
           onChange={(event) => onChange({ packs: event.target.value })}
         />
-        <FieldSelect
-          aria-label="Presentación"
-          value={presentationId}
-          onChange={(event) => onChange({ presentationId: event.target.value })}
-        >
-          {presentations.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-              {item.factor > 1 ? ` (${item.factor} ${unit})` : ''}
-            </option>
-          ))}
-        </FieldSelect>
+        {single ? (
+          <span
+            className="text-xs text-[#6f5c63]"
+            title={
+              presentations[0].factor > 1
+                ? `${presentations[0].name} (${presentations[0].factor} ${unit})`
+                : undefined
+            }
+          >
+            {presentations[0].name}
+          </span>
+        ) : (
+          <FieldSelect
+            aria-label="Presentación"
+            value={presentationId}
+            onChange={(event) =>
+              onChange({ presentationId: event.target.value })
+            }
+          >
+            {presentations.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+                {item.factor > 1 ? ` (${item.factor} ${unit})` : ''}
+              </option>
+            ))}
+          </FieldSelect>
+        )}
         <FieldInput
           inputMode="numeric"
           aria-label={

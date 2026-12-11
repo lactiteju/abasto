@@ -41,6 +41,8 @@ export type PdfSection = {
   note?: string
   /** Minimum row height in points, for tables filled in by hand. */
   minRowHeight?: number
+  /** Body row indexes that start a new group: a heavier line is drawn above them. */
+  dividerBefore?: Array<number>
 }
 
 /** A document ready to draw: plain strings only, so the renderer decides nothing. */

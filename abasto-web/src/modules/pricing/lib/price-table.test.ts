@@ -7,6 +7,7 @@ import {
   pendingPrices,
   pricePlaceholder,
   pricesByProduct,
+  routeDisplay,
 } from '#/modules/pricing/lib/price-table'
 import type { PriceTableRow } from '#/modules/pricing/lib/price-table'
 
@@ -101,5 +102,41 @@ describe('hasOwnPriceHistory', () => {
   test('only presentations with their own price have history to show', () => {
     expect(hasOwnPriceHistory(row({ origin: 'own' }))).toBe(true)
     expect(hasOwnPriceHistory(row({ origin: 'none' }))).toBe(false)
+  })
+})
+
+describe('routeDisplay', () => {
+  const piece = row({ routeCents: null })
+  const box = (routeCents: number | null) =>
+    row({
+      presentationId: 'b',
+      presentationName: 'Caja',
+      factor: 12,
+      priceCents: 24000,
+      routeCents,
+    })
+
+  test('falls back to the counter price', () => {
+    const shown = routeDisplay([piece, box(null)])
+    expect(shown.get('a')).toEqual({ cents: 2000, sameAsCounter: true })
+    expect(shown.get('b')).toEqual({ cents: 24000, sameAsCounter: true })
+  })
+
+  test('uses an own route price', () => {
+    expect(routeDisplay([piece, box(20000)]).get('b')).toEqual({
+      cents: 20000,
+      sameAsCounter: false,
+    })
+  })
+
+  test('prorates a piece from the route box, never the counter piece', () => {
+    expect(routeDisplay([piece, box(24000)]).get('a')).toEqual({
+      cents: 2000,
+      sameAsCounter: false,
+    })
+    expect(routeDisplay([piece, box(18000)]).get('a')).toEqual({
+      cents: 1500,
+      sameAsCounter: false,
+    })
   })
 })

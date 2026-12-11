@@ -79,6 +79,7 @@ function drawReport(
         ? ('right' as const)
         : ('left' as const),
     )
+    const dividers = new Set(section.dividerBefore ?? [])
     autoTable(doc, {
       startY: y,
       margin: { left: margin, right: margin, bottom: margin + 16 },
@@ -101,6 +102,12 @@ function drawReport(
       // Headings and totals follow the alignment of their column.
       didParseCell: ({ cell, column }) => {
         cell.styles.halign = aligns[column.index]
+      },
+      // Heavier line above the first row of each group.
+      didDrawCell: ({ cell, row, section: part }) => {
+        if (part !== 'body' || !dividers.has(row.index)) return
+        doc.setDrawColor(ink).setLineWidth(1.1 * k)
+        doc.line(cell.x, cell.y, cell.x + cell.width, cell.y)
       },
     })
     y =

@@ -19,3 +19,7 @@ Petición: cada producto tiene dos precios de venta por almacén: **mostrador** 
 - No insertar si el precio route vigente ya es igual. source `bulk`.
 
 Aceptación: typecheck, lint y tests de pricing/riders/orders/counter en verde.
+
+## T3 — Precio a reparto editable en la tarjeta del catálogo
+
+En la tarjeta de producto del catálogo (`pricing/components/card-prices.tsx` y donde se monte en catálogo), debajo de «Precio estándar en <almacén>» (Pieza/Caja), mostrar «Precio a reparto en <almacén>» (Pieza/Caja). Si no hay precio route propio, mostrar el efectivo (fallback a mostrador) marcado «igual que mostrador». El dueño puede editarlo ahí mismo (caja y pieza), guardando con `setPrices` canal `route`; staff solo lo ve. Tests de componente/servicio.
