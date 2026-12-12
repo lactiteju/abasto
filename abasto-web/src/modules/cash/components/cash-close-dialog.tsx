@@ -13,6 +13,7 @@ import {
   countedCash,
   differenceLabel,
   differenceTone,
+  exactCashText,
 } from '#/modules/cash/lib/cash-summary'
 import { formatCents } from '#/modules/pricing/lib/money'
 import type { CashSession } from '#/modules/cash/services/cash-ledger'
@@ -103,13 +104,22 @@ export function CashCloseDialog({
         </p>
       )}
       <Field label="Efectivo contado (pesos)">
-        <FieldInput
-          inputMode="decimal"
-          autoFocus
-          placeholder="0.00"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
+        <div className="flex gap-2">
+          <FieldInput
+            inputMode="decimal"
+            autoFocus
+            placeholder="0.00"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          {expectedCents !== undefined && (
+            <ActionButton
+              onClick={() => setText(exactCashText(expectedCents))}
+            >
+              Exacto
+            </ActionButton>
+          )}
+        </div>
       </Field>
       {counted && !counted.ok && (
         <p className="text-sm text-[#a1372e]">{counted.message}</p>

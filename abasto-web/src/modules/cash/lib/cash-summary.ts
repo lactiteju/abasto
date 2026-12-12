@@ -67,6 +67,10 @@ export function countedCash(countedText: string): Parsed<number> {
   return parsePesosToCents(countedText, { allowZero: true })
 }
 
+/** «Exacto»: the expected cash as pesos text for the counted field (difference 0). */
+export const exactCashText = (expectedCents: number) =>
+  (Math.max(0, expectedCents) / 100).toFixed(2)
+
 const labels: Record<Exclude<CashMovementType, 'rider_difference'>, string> = {
   sale: 'Venta',
   abono: 'Entrada', // legacy rows only; nothing creates them anymore

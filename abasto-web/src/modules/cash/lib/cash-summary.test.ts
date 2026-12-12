@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { formatCents } from '#/modules/pricing/lib/money'
 import {
   countedCash,
+  exactCashText,
   differenceLabel,
   differenceTone,
   phoneSummaryLine,
@@ -98,5 +99,18 @@ describe('phoneSummaryLine', () => {
     expect(phoneSummaryLine(52400)).toBe(
       `Caja abierta · ${formatCents(52400)} esperado`,
     )
+  })
+})
+
+describe('exactCashText', () => {
+  test('fills the counted field so the difference is 0', () => {
+    expect(exactCashText(123450)).toBe('1234.50')
+    expect(exactCashText(5)).toBe('0.05')
+    const counted = countedCash(exactCashText(123450))
+    expect(counted.ok && counted.value).toBe(123450)
+  })
+
+  test('never goes negative', () => {
+    expect(exactCashText(-300)).toBe('0.00')
   })
 })
