@@ -197,7 +197,9 @@ export function OrderAddProducts({
                     <span className={removed ? 'line-through' : undefined}>
                       {detail.productName}
                     </span>
-                    <CellNote>{detail.presentationName}</CellNote>
+                    <CellNote>
+                      {detail.sku} · {detail.presentationName}
+                    </CellNote>
                     {removed && (
                       <CellNote>Se quitará del pedido al guardar.</CellNote>
                     )}

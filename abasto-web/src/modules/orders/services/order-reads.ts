@@ -1,3 +1,4 @@
+import { sortOrderLines } from '#/modules/orders/lib/order-lines'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
@@ -31,6 +32,7 @@ export type OrderLineDetail = {
   id: string
   productId: string
   productName: string
+  sku: string
   presentationId: string
   presentationName: string
   factor: number
@@ -97,6 +99,7 @@ export async function readOrder(
       id: orderLines.id,
       productId: orderLines.productId,
       productName: products.name,
+      sku: products.sku,
       presentationId: orderLines.presentationId,
       presentationName: presentations.name,
       factor: presentations.factor,
@@ -135,7 +138,7 @@ export async function readOrder(
     : []
   return {
     ...order,
-    lines: lineRows.map(
+    lines: sortOrderLines(lineRows).map(
       ({ ruleMinQuantity, ruleDiscountBps, rulePriceCents, ...line }) => ({
         ...line,
         rule:

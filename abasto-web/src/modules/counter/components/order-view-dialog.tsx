@@ -141,7 +141,9 @@ export function OrderViewDialog({
               <tr key={line.id}>
                 <Td>
                   {line.productName}
-                  <CellNote>{line.presentationName}</CellNote>
+                  <CellNote>
+                    {line.sku} · {line.presentationName}
+                  </CellNote>
                 </Td>
                 <Td>{line.quantity}</Td>
                 {showRules && <Td>{formatCents(line.listPriceCents)}</Td>}
