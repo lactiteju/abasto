@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  capEditQuantity,
   draftToEdit,
+  editQuantityMax,
   initialEdits,
   isChanged,
   isRemoved,
@@ -86,5 +88,33 @@ describe('order edit draft', () => {
       cola: -4,
     })
     expect(stockBalance(setEditQuantity(edits(), 'box', 'x')).size).toBe(0)
+  })
+})
+
+describe('editQuantityMax / capEditQuantity', () => {
+  const lineEdits = initialEdits([
+    { presentationId: 'box', productId: 'p', factor: 10, quantity: 2 },
+    { presentationId: 'pc', productId: 'p', factor: 1, quantity: 5 },
+  ])
+  const available = new Map([['p', 30]])
+
+  test('allows what the line holds plus the free stock', () => {
+    // 30 free + 20 held = 50 pieces -> 5 boxes
+    expect(editQuantityMax(lineEdits, available, 'box')).toBe(5)
+    // 30 free + 5 held = 35 pieces
+    expect(editQuantityMax(lineEdits, available, 'pc')).toBe(35)
+  })
+
+  test('counts what sibling lines free or take, and what is being added', () => {
+    const lowered = setEditQuantity(lineEdits, 'pc', '0')
+    expect(editQuantityMax(lowered, available, 'box')).toBe(5 + 0) // 55/10
+    expect(editQuantityMax(lineEdits, available, 'box', 40)).toBe(1)
+    expect(editQuantityMax(lineEdits, available, 'box', 999)).toBe(0)
+  })
+
+  test('clamps over-typing and leaves partial text alone', () => {
+    expect(capEditQuantity('55555', 5)).toEqual({ quantity: '5', capped: true })
+    expect(capEditQuantity('4', 5)).toEqual({ quantity: '4', capped: false })
+    expect(capEditQuantity('', 5)).toEqual({ quantity: '', capped: false })
   })
 })

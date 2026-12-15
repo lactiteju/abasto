@@ -26,6 +26,7 @@ const line = (
   id: name,
   productId: name,
   productName: name,
+  sku: '',
   boxFactor: 12,
   assignedQuantity: assigned,
   leftoverQuantity: leftover,

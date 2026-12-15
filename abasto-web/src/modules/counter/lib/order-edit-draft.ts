@@ -127,3 +127,38 @@ export function draftToEdit(
   }
   return { ok: true, value: { changes, add } }
 }
+
+/**
+ * Most boxes or pieces a line can be raised to: what the line already holds,
+ * plus the product's free stock, plus what other lines of the same product
+ * free, minus what is being added of it. Never below zero.
+ */
+export function editQuantityMax(
+  edits: ReadonlyArray<LineEdit>,
+  availableBase: ReadonlyMap<string, number>,
+  presentationId: string,
+  addedBase = 0,
+): number {
+  const edit = edits.find((e) => e.presentationId === presentationId)
+  if (!edit) return 0
+  let freedByOthers = 0
+  for (const other of edits) {
+    if (other.presentationId === presentationId) continue
+    if (other.productId !== edit.productId) continue
+    const target = parseEditQuantity(other.quantity) ?? other.original
+    freedByOthers += (other.original - target) * other.factor
+  }
+  const base =
+    (availableBase.get(edit.productId) ?? 0) +
+    edit.original * edit.factor +
+    freedByOthers -
+    addedBase
+  return Math.max(0, Math.floor(base / edit.factor))
+}
+
+/** Clamps a typed quantity to `max`; text that is not a number is left alone. */
+export function capEditQuantity(text: string, max: number) {
+  const typed = parseEditQuantity(text)
+  if (typed === null || typed <= max) return { quantity: text, capped: false }
+  return { quantity: String(max), capped: true }
+}

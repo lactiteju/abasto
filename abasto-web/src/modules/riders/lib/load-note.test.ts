@@ -19,6 +19,7 @@ const line = (name: string, assigned: number, productId = name) => ({
   id: `${name}-${assigned}`,
   productId,
   productName: name,
+  sku: '',
   boxFactor: 12,
   assignedQuantity: assigned,
   leftoverQuantity: null,

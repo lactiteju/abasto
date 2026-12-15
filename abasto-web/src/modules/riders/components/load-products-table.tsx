@@ -28,6 +28,8 @@ type LoadProductsTableProps = {
     change: Partial<{ boxes: string; units: string }>,
   ) => void
   initialSupplierId: string
+  /** When given, the search lives outside (the dialog's top box) and this table follows it. */
+  query?: string
 }
 
 /**
@@ -40,8 +42,10 @@ export function LoadProductsTable({
   quantities,
   onChange,
   initialSupplierId,
+  query: sharedQuery,
 }: LoadProductsTableProps) {
-  const [query, setQuery] = useState('')
+  const [ownQuery, setQuery] = useState('')
+  const query = sharedQuery ?? ownQuery
   const [supplierId, setSupplierId] = useState(initialSupplierId)
   const [onlyAdded, setOnlyAdded] = useState(false)
   const suppliers = useMemo(
@@ -80,14 +84,16 @@ export function LoadProductsTable({
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex min-w-[240px] flex-1">
-          <SearchBox
-            label="Buscar producto"
-            placeholder="Buscar por nombre o SKU"
-            value={query}
-            onChange={setQuery}
-          />
-        </div>
+        {sharedQuery === undefined && (
+          <div className="flex min-w-[240px] flex-1">
+            <SearchBox
+              label="Buscar producto"
+              placeholder="Buscar por nombre o SKU"
+              value={query}
+              onChange={setQuery}
+            />
+          </div>
+        )}
         {suppliers.length > 0 && (
           <SupplierSelect
             suppliers={suppliers}

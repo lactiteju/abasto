@@ -9,9 +9,10 @@ const noteWith = (lines: number): RemissionNote => ({
   date: '9 dic 2026',
   customer: 'Victor Martínez Jiménez',
   warehouse: 'Tejupilco',
-  head: ['CANT.', 'ARTÍCULO', 'PRECIO', 'IMPORTE'],
+  head: ['CANT.', 'SKU', 'ARTÍCULO', 'PRECIO', 'IMPORTE'],
   rows: Array.from({ length: lines }, (_, i) => [
     '3',
+    `SKU-${i}`,
     `Yoghurt Cereal Fresa con Hojuelas Azucaradas ${i} 125 gr Caja`,
     '$219.55',
     '$658.65',

@@ -49,6 +49,7 @@ export type AssignmentLineDetail = {
   id: string
   productId: string
   productName: string
+  sku: string
   boxFactor: number
   /** Base units. */
   assignedQuantity: number
@@ -123,6 +124,7 @@ export async function readAssignment(
       id: riderAssignmentLines.id,
       productId: riderAssignmentLines.productId,
       productName: products.name,
+      sku: products.sku,
       boxFactor: riderAssignmentLines.boxFactor,
       assignedQuantity: riderAssignmentLines.assignedQuantity,
       leftoverQuantity: riderAssignmentLines.leftoverQuantity,

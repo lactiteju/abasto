@@ -2,6 +2,7 @@ import { Trash2Icon, Undo2Icon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { LargeDialog } from '#/components/large-dialog'
+import { SearchBox } from '#/components/search-box'
 import { ActionButton } from '#/modules/inventory/components/action-button'
 import { Field, FieldInput } from '#/modules/inventory/components/form-controls'
 import {
@@ -19,7 +20,10 @@ import {
   describeQuantity,
   splitBoxes,
 } from '#/modules/riders/lib/box-quantities'
-import { editLoadInputFromDraft } from '#/modules/riders/lib/edit-load-draft'
+import {
+  editLoadInputFromDraft,
+  filterLoadLines,
+} from '#/modules/riders/lib/edit-load-draft'
 import type { EditLoadLine } from '#/modules/riders/lib/edit-load-draft'
 import { draftLines, summarizeLoad } from '#/modules/riders/lib/load-picker'
 import type { LoadQuantities } from '#/modules/riders/lib/load-picker'
@@ -37,6 +41,7 @@ function startingLines(assignment: AssignmentDetail): Array<EditLoadLine> {
     return {
       productId: line.productId,
       productName: line.productName,
+      sku: line.sku,
       boxFactor: line.boxFactor,
       assignedQuantity: line.assignedQuantity,
       boxes: boxes > 0 ? String(boxes) : '',
@@ -59,12 +64,17 @@ export function EditLoadDialog({
     () => defaultSupplierId(assignableSuppliers(products)),
     [products],
   )
+  const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const added = draftLines(quantities)
   // Products already on the route are edited above, not added again.
   const onRoute = new Set(lines.map((line) => line.productId))
   const addable = products.filter((p) => !onRoute.has(p.productId))
+
+  const shown = new Set(
+    filterLoadLines(lines, query).map((line) => line.productId),
+  )
 
   const patch = (index: number, change: Partial<EditLoadLine>) =>
     setLines(
@@ -93,7 +103,21 @@ export function EditLoadDialog({
           Escribe la cantidad que debe llevar en total, en cajas, unidades o
           ambas. Para quitar un producto usa «Quitar».
         </SectionHelp>
+        <div className="flex">
+          <SearchBox
+            label="Buscar en la carga"
+            placeholder="Buscar por nombre o SKU"
+            value={query}
+            onChange={setQuery}
+          />
+        </div>
+        {filterLoadLines(lines, query).length === 0 && (
+          <p className="text-sm text-[#907e84]">
+            Ningún producto de la carga coincide; abajo puedes agregarlo.
+          </p>
+        )}
         {lines.map((line, index) => {
+          if (!shown.has(line.productId)) return null
           const available =
             products.find((p) => p.productId === line.productId)?.available ?? 0
           return (
@@ -107,6 +131,11 @@ export function EditLoadDialog({
                 >
                   {line.productName}
                 </span>
+                {line.sku && (
+                  <small className="text-[11px] font-normal text-[#9c888f]">
+                    SKU {line.sku}
+                  </small>
+                )}
                 <small className="text-[11px] font-normal text-[#9c888f]">
                   {line.removed
                     ? 'Se quitará y regresará al almacén.'
@@ -160,6 +189,7 @@ export function EditLoadDialog({
         allProducts={products}
         quantities={quantities}
         initialSupplierId={initialSupplierId}
+        query={query}
         onChange={(productId, change) =>
           setQuantities((current) => ({
             ...current,
