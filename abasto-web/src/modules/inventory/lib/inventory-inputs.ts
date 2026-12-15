@@ -65,6 +65,8 @@ export const orderIdInput = z.object({ purchaseId: id })
 export const supplierOrdersInput = z.object({
   warehouseId: id,
   status: z.enum(purchaseStatuses).optional(),
+  /** Newest first, at most this many (received history is read in pages). */
+  limit: z.number().int().min(1).max(500).optional(),
 })
 
 export const receiveOrderInput = z.object({

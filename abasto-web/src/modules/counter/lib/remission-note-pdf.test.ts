@@ -10,9 +10,10 @@ const noteWith = (lines: number): RemissionNote => ({
   date: '18 de noviembre de 2026',
   customer: 'Albino',
   warehouse: 'Tejupilco',
-  head: ['CANT.', 'ARTÍCULO', 'PRECIO', 'IMPORTE'],
+  head: ['CANT.', 'SKU', 'ARTÍCULO', 'PRECIO', 'IMPORTE'],
   rows: Array.from({ length: lines }, (_, i) => [
     String(i + 1),
+    `SKU-${i}`,
     `Alpura Vaquitas Fresa 180 ml Caja ${i}`,
     '$221.41',
     '$664.23',
@@ -77,12 +78,27 @@ describe('remission note PDF', () => {
       ...noteWith(0),
       customer: 'Niño Ñandú Peña',
       rows: [
-        ['1', 'Leche Ñandú ' + 'deslactosada '.repeat(12), '$1.00', '$1.00'],
-        ['2', 'Yogur día áéíóú ü', '$2.00', '$4.00'],
-        ['3', 'Emoji 🥛 y “comillas” – raya', '$3.00', '$9.00'],
+        [
+          '1',
+          'LE-1',
+          'Leche Ñandú ' + 'deslactosada '.repeat(12),
+          '$1.00',
+          '$1.00',
+        ],
+        ['2', '', 'Yogur día áéíóú ü', '$2.00', '$4.00'],
+        ['3', 'EM-3', 'Emoji 🥛 y “comillas” – raya', '$3.00', '$9.00'],
       ],
     })
     expect(doc.getNumberOfPages()).toBe(1)
     expect(doc.output()).toContain('PAGADO')
+  })
+
+  test('the SKU prints in its own column, or before the name in a narrow copy', async () => {
+    const half = (await renderRemissionNote(noteWith(3))).output()
+    expect(half).toContain('SKU')
+    expect(half).toContain('SKU-2')
+    const narrow = (await renderRemissionNote(noteWith(22))).output()
+    expect(narrow).not.toContain('(SKU) Tj')
+    expect(narrow).toMatch(/\(SKU-21 \S+ Alpura/)
   })
 })

@@ -15,6 +15,7 @@ const order = {
   closedAt: new Date('2026-11-17T18:00:00Z'),
   lines: [
     {
+      sku: 'ARR-10',
       productName: 'Arroz',
       presentationName: 'Caja 10 kg',
       factor: 10,
@@ -23,6 +24,7 @@ const order = {
       lineTotalCents: 20000,
     },
     {
+      sku: '',
       productName: 'Frijol',
       presentationName: 'Bulto',
       factor: 25,
@@ -65,9 +67,16 @@ describe('remission note', () => {
 
   test('one row per line and the total', () => {
     expect(note.rows).toEqual([
-      ['2', 'Arroz Caja 10 kg', formatCents(10000), formatCents(20000)],
-      ['3', 'Frijol Bulto', formatCents(5000), formatCents(15000)],
+      [
+        '2',
+        'ARR-10',
+        'Arroz Caja 10 kg',
+        formatCents(10000),
+        formatCents(20000),
+      ],
+      ['3', '', 'Frijol Bulto', formatCents(5000), formatCents(15000)],
     ])
+    expect(note.head).toEqual(['CANT.', 'SKU', 'ARTÍCULO', 'PRECIO', 'IMPORTE'])
     expect(note.total).toBe(formatCents(35000))
     expect(note.paidMark).toBe('PAGADO')
   })

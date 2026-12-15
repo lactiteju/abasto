@@ -113,7 +113,7 @@ export function buildRemissionNote(
     date: dateFormat.format(date),
     customer: order.customerName,
     warehouse: meta.warehouseName,
-    head: ['CANT.', 'ARTÍCULO', 'PRECIO', 'IMPORTE'],
+    head: ['CANT.', 'SKU', 'ARTÍCULO', 'PRECIO', 'IMPORTE'],
     // A to Z by article, so the sheet reads like the shelf.
     rows: order.lines
       .map((line) => ({
@@ -125,6 +125,7 @@ export function buildRemissionNote(
       )
       .map(({ line, article }) => [
         String(line.quantity),
+        line.sku,
         article,
         formatCents(line.unitPriceCents),
         formatCents(line.lineTotalCents),

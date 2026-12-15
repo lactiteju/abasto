@@ -13,6 +13,8 @@ import type {
 export type EditLoadLine = {
   productId: string
   productName: string
+  /** Shown and searchable next to the name. */
+  sku: string
   boxFactor: number
   /** Base units currently assigned. */
   assignedQuantity: number
@@ -100,4 +102,21 @@ export function editLoadInputFromDraft(
     )
   }
   return { ok: true, value: { assignmentId, changes, add } }
+}
+
+const fold = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Lines of the load whose name or SKU contains the search (accent- and case-insensitive). */
+export function filterLoadLines<T extends { productName: string; sku: string }>(
+  lines: ReadonlyArray<T>,
+  query: string,
+): Array<T> {
+  const needle = fold(query.trim())
+  if (!needle) return [...lines]
+  return lines.filter(
+    (line) =>
+      fold(line.productName).includes(needle) ||
+      fold(line.sku).includes(needle),
+  )
 }

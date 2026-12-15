@@ -23,7 +23,11 @@ import { StockBadge } from '#/modules/inventory/components/stock-badge'
 import { formatCents } from '#/modules/inventory/lib/cents'
 import { dateLabel } from '#/modules/inventory/lib/format'
 import { showsPayable } from '#/modules/inventory/lib/order-payable'
-import { orderFilters } from '#/modules/inventory/lib/pending-labels'
+import {
+  orderFilterLabels,
+  orderFilters,
+  sortOrdersForFilter,
+} from '#/modules/inventory/lib/pending-labels'
 import type { PurchaseStatus } from '#/modules/inventory/db/schema'
 import type { SupplierOrderSummary } from '#/modules/inventory/services/supplier-orders'
 
@@ -48,6 +52,8 @@ function Shortages({ order }: { order: SupplierOrderSummary }) {
   return <small className="block text-[#907e84]">{notes.join(' · ')}</small>
 }
 
+const PAGE = 20
+
 /** Queue of supplier orders of the warehouse; shows the waiting ones by default. */
 export function SupplierOrdersTab({
   orders,
@@ -58,9 +64,10 @@ export function SupplierOrdersTab({
   onCancel,
 }: SupplierOrdersTabProps) {
   const [filter, setFilter] = useState<PurchaseStatus | 'Todos'>('Pedido')
-  const visible = orders.filter(
-    (order) => filter === 'Todos' || order.status === filter,
-  )
+  const [shown, setShown] = useState(PAGE)
+  const matching = sortOrdersForFilter(orders, filter)
+  const visible = matching.slice(0, shown)
+  const received = filter === 'Recibido'
   return (
     <>
       <SectionRow
@@ -71,13 +78,14 @@ export function SupplierOrdersTab({
         <FieldSelect
           aria-label="Estado del pedido"
           value={filter}
-          onChange={(event) =>
+          onChange={(event) => {
             setFilter(event.target.value as PurchaseStatus | 'Todos')
-          }
+            setShown(PAGE)
+          }}
         >
           {orderFilters.map((option) => (
             <option key={option} value={option}>
-              {option === 'Pedido' ? 'Por recibir' : option}
+              {orderFilterLabels[option]}
             </option>
           ))}
         </FieldSelect>
@@ -89,7 +97,7 @@ export function SupplierOrdersTab({
               {[
                 'Proveedor',
                 'Estado',
-                'Entrega esperada',
+                received ? 'Fecha de recepción' : 'Entrega esperada',
                 'Productos',
                 'Total',
                 '',
@@ -112,7 +120,13 @@ export function SupplierOrdersTab({
                     <StockBadge value={order.status} />
                   </ListCell>
                   <ListCell>
-                    {order.expectedOn ? dateLabel(order.expectedOn) : '—'}
+                    {received
+                      ? order.receivedAt
+                        ? dateLabel(order.receivedAt.toISOString())
+                        : '—'
+                      : order.expectedOn
+                        ? dateLabel(order.expectedOn)
+                        : '—'}
                   </ListCell>
                   <ListCell>{order.lineCount}</ListCell>
                   <ListCell>
@@ -159,6 +173,13 @@ export function SupplierOrdersTab({
               ))}
             </ListBody>
           </ListTable>
+          {matching.length > visible.length && (
+            <div className="flex justify-center p-3">
+              <ActionButton onClick={() => setShown((n) => n + PAGE)}>
+                Mostrar más ({matching.length - visible.length})
+              </ActionButton>
+            </div>
+          )}
         </ListPanel>
       ) : (
         <EmptyPanel

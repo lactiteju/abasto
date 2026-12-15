@@ -48,6 +48,9 @@ export type SupplierOrderSummary = {
   damagedValueCents: number
 }
 
+/** Postgres reads `limit all` as no limit; an int that big says the same. */
+const ALL_ORDERS = 2147483647
+
 const noShortages = {
   missingQuantity: 0,
   missingValueCents: 0,
@@ -72,9 +75,14 @@ const withCode = <
   payableCents: row.totalCostCents - row.discountCents,
 })
 
+/**
+ * Supplier orders of a warehouse, newest first: by reception date when only
+ * received ones are asked for, by creation date otherwise. `limit` keeps the
+ * list short (the received history grows without end).
+ */
 export async function listSupplierOrders(
   actor: Actor,
-  input: { warehouseId: string; status?: PurchaseStatus },
+  input: { warehouseId: string; status?: PurchaseStatus; limit?: number },
 ): Promise<Array<SupplierOrderSummary>> {
   authorize(actor, 'warehouse.manage', input.warehouseId)
   await requireWarehouse(db, input.warehouseId)
@@ -105,7 +113,14 @@ export async function listSupplierOrders(
       ),
     )
     .groupBy(purchases.id, suppliers.name)
-    .orderBy(desc(purchases.createdAt), asc(purchases.id))
+    .orderBy(
+      ...(input.status === 'Recibido'
+        ? [sql`${purchases.receivedAt} desc nulls last`]
+        : []),
+      desc(purchases.createdAt),
+      asc(purchases.id),
+    )
+    .limit(input.limit ?? ALL_ORDERS)
   const shortages = await shortagesByOrder(rows.map((row) => row.id))
   return rows.map((row) =>
     withCode({ ...row, ...(shortages.get(row.id) ?? noShortages) }),

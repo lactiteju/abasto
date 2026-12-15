@@ -65,7 +65,7 @@ describe('notes rendered end to end from real records', () => {
       },
       { business: 'Distribuidora', warehouseName: 'Tejupilco' },
     )
-    expect(note.rows.map((row) => row[1])).toEqual([
+    expect(note.rows.map((row) => row[2])).toEqual([
       'crema Ácida Caja',
       'Leche Entera Caja',
       'Yoghurt Batido Caja',

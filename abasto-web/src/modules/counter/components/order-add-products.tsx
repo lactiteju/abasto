@@ -15,10 +15,15 @@ import {
 import { FieldInput } from '#/modules/counter/components/form-controls'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
 import { useOrderQuote } from '#/modules/counter/hooks/use-order-quote'
-import { typeLineQuantity } from '#/modules/counter/lib/order-draft'
+import {
+  parseQuantity,
+  typeLineQuantity,
+} from '#/modules/counter/lib/order-draft'
 import type { DraftLine } from '#/modules/counter/lib/order-draft'
 import {
+  capEditQuantity,
   draftToEdit,
+  editQuantityMax,
   initialEdits,
   isChanged,
   isRemoved,
@@ -66,6 +71,7 @@ export function OrderAddProducts({
   const [lines, setLines] = useState<Array<DraftLine>>([])
   const [query, setQuery] = useState('')
   const [supplierId, setSupplierId] = useState('')
+  const [capped, setCapped] = useState<Partial<Record<string, number>>>({})
   const quote = useOrderQuote(order.warehouseId, order.customerId, lines)
   const quoted = new Map(
     quote.status === 'ready'
@@ -93,6 +99,29 @@ export function OrderAddProducts({
   const availableOf = new Map(
     sellable.map((option) => [option.productId, option.availableBase]),
   )
+  const addedBase = (productId: string) =>
+    lines.reduce((sum, line) => {
+      const option = adjusted.get(line.presentationId)
+      return option?.productId === productId
+        ? sum + (parseQuantity(line.quantity) ?? 0) * option.factor
+        : sum
+    }, 0)
+  function typeEdit(presentationId: string, productId: string, text: string) {
+    const max = editQuantityMax(
+      edits,
+      availableOf,
+      presentationId,
+      addedBase(productId),
+    )
+    const next = capEditQuantity(text, max)
+    setCapped((current) => {
+      const { [presentationId]: _drop, ...rest } = current
+      return next.capped ? { ...rest, [presentationId]: max } : rest
+    })
+    setEdits((current) =>
+      setEditQuantity(current, presentationId, next.quantity),
+    )
+  }
   const raisedShort = (productId: string) =>
     (availableOf.get(productId) ?? 0) + (balance.get(productId) ?? 0) < 0
   const suppliers = useMemo(() => sellableSuppliers(sellable), [sellable])
@@ -174,6 +203,23 @@ export function OrderAddProducts({
         pedido) o agrega otro producto con el buscador. Lo que ya está en el
         pedido conserva su precio; un producto nuevo se cotiza al precio actual.
       </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-[240px] flex-1">
+          <SearchBox
+            label="Buscar producto"
+            placeholder="Buscar por nombre, SKU o código"
+            value={query}
+            onChange={setQuery}
+          />
+        </div>
+        {suppliers.length > 0 && (
+          <SupplierSelect
+            suppliers={suppliers}
+            value={supplierId}
+            onChange={setSupplierId}
+          />
+        )}
+      </div>
       <TableWrap className="rounded-xl border border-[#f1ebe5]">
         <DataTable>
           <thead>
@@ -217,15 +263,22 @@ export function OrderAddProducts({
                       className="w-20"
                       value={edit.quantity}
                       onChange={(event) =>
-                        setEdits((current) =>
-                          setEditQuantity(
-                            current,
-                            edit.presentationId,
-                            event.target.value,
-                          ),
+                        typeEdit(
+                          edit.presentationId,
+                          edit.productId,
+                          event.target.value,
                         )
                       }
                     />
+                    {capped[edit.presentationId] !== undefined &&
+                      edit.quantity === String(capped[edit.presentationId]) && (
+                        <p
+                          role="status"
+                          className="mt-1 text-xs text-[#a1372e]"
+                        >
+                          Máximo {capped[edit.presentationId]}
+                        </p>
+                      )}
                   </Td>
                   <Td>{formatCents(pricing.existing[index].unitPriceCents)}</Td>
                   <Td>
@@ -266,23 +319,6 @@ export function OrderAddProducts({
           </tbody>
         </DataTable>
       </TableWrap>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex min-w-[240px] flex-1">
-          <SearchBox
-            label="Buscar producto"
-            placeholder="Buscar por nombre, SKU o código"
-            value={query}
-            onChange={setQuery}
-          />
-        </div>
-        {suppliers.length > 0 && (
-          <SupplierSelect
-            suppliers={suppliers}
-            value={supplierId}
-            onChange={setSupplierId}
-          />
-        )}
-      </div>
       <TableWrap className="max-h-[22rem] overflow-y-auto rounded-xl border border-[#f1ebe5]">
         <DataTable>
           <thead className="sticky top-0 z-10">

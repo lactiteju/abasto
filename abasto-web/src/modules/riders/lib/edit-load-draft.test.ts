@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { AssignableProduct } from './assign-draft'
-import { editLoadInputFromDraft } from './edit-load-draft'
+import { editLoadInputFromDraft, filterLoadLines } from './edit-load-draft'
 import type { EditLoadLine } from './edit-load-draft'
 
 const milk: AssignableProduct = {
@@ -20,6 +20,7 @@ const cola: AssignableProduct = {
 const line = (change: Partial<EditLoadLine> = {}): EditLoadLine => ({
   productId: 'milk',
   productName: 'Leche',
+  sku: 'LEC-1',
   boxFactor: 12,
   assignedQuantity: 30,
   boxes: '2',
@@ -96,5 +97,25 @@ describe('editLoadInputFromDraft', () => {
         [{ productId: 'cola', boxes: '2', units: '' }],
       ).ok,
     ).toBe(false)
+  })
+})
+
+describe('filterLoadLines', () => {
+  const rows = [
+    line(),
+    line({ productId: 'cola', productName: 'Refresco Cola', sku: 'CO-9' }),
+  ]
+  test('matches name or SKU, ignoring case and accents', () => {
+    expect(filterLoadLines(rows, 'lec').map((r) => r.productId)).toEqual([
+      'milk',
+    ])
+    expect(filterLoadLines(rows, 'co-9').map((r) => r.productId)).toEqual([
+      'cola',
+    ])
+    expect(filterLoadLines(rows, 'REFRÉSCO')).toHaveLength(1)
+  })
+  test('a blank search keeps every line; no match leaves none', () => {
+    expect(filterLoadLines(rows, '  ')).toHaveLength(2)
+    expect(filterLoadLines(rows, 'zzz')).toHaveLength(0)
   })
 })

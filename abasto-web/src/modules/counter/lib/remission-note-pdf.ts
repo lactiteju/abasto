@@ -17,6 +17,9 @@ type Layout = {
   margin: number
   titleSize: number
   qtyWidth: number
+  /** SKU as its own column; when false it is printed before the article. */
+  skuColumn: boolean
+  skuWidth: number
   moneyWidth: number
   bodySize: number
   cellPadding: number
@@ -32,6 +35,8 @@ const fullPage: Layout = {
   margin: 48,
   titleSize: 16,
   qtyWidth: 56,
+  skuColumn: true,
+  skuWidth: 70,
   moneyWidth: 80,
   bodySize: 9,
   cellPadding: 4,
@@ -43,8 +48,10 @@ const fullPage: Layout = {
 const halfPage: Layout = {
   margin: 30,
   titleSize: 16,
-  qtyWidth: 56,
-  moneyWidth: 80,
+  qtyWidth: 50,
+  skuColumn: true,
+  skuWidth: 62,
+  moneyWidth: 76,
   bodySize: 8.5,
   cellPadding: 3,
   stampGap: 26,
@@ -57,6 +64,8 @@ const sideColumn: Layout = {
   margin: 24,
   titleSize: 12,
   qtyWidth: 30,
+  skuColumn: false,
+  skuWidth: 0,
   moneyWidth: 60,
   bodySize: 7.5,
   cellPadding: 2,
@@ -86,6 +95,8 @@ function drawCopy(
     margin,
     titleSize,
     qtyWidth,
+    skuColumn,
+    skuWidth,
     moneyWidth,
     bodySize,
     cellPadding,
@@ -127,6 +138,20 @@ function drawCopy(
   y += perColumn * 14
   doc.setDrawColor(rule).line(x0, y, x1, y)
 
+  // A narrow copy has no room for a SKU column: print it before the name.
+  const hasSku = note.head[1] === 'SKU'
+  const merge = hasSku && !skuColumn
+  const head = merge ? [note.head[0], ...note.head.slice(2)] : note.head
+  const rows = merge
+    ? note.rows.map(([qty, sku, article, ...rest]) => [
+        qty,
+        sku ? `${sku} · ${article}` : article,
+        ...rest,
+      ])
+    : note.rows
+  const moneyFrom = head.length - 2
+  const money = { halign: 'right', cellWidth: moneyWidth } as const
+
   autoTable(doc, {
     startY: y + 10,
     margin: {
@@ -136,8 +161,8 @@ function drawCopy(
     },
     // Never break a copy across pages: overflow is measured instead.
     pageBreak: 'avoid',
-    head: [note.head.map(pdfText)],
-    body: note.rows.map((row) => row.map(pdfText)),
+    head: [head.map(pdfText)],
+    body: rows.map((row) => row.map(pdfText)),
     theme: 'plain',
     styles: {
       font: 'helvetica',
@@ -150,11 +175,14 @@ function drawCopy(
     headStyles: { fillColor: headFill, textColor: muted, fontStyle: 'bold' },
     columnStyles: {
       0: { cellWidth: qtyWidth },
-      2: { halign: 'right', cellWidth: moneyWidth },
-      3: { halign: 'right', cellWidth: moneyWidth },
+      ...(hasSku && skuColumn ? { 1: { cellWidth: skuWidth } } : {}),
+      [moneyFrom]: money,
+      [moneyFrom + 1]: money,
     },
     didParseCell: ({ cell, column, section }) => {
-      if (section === 'head' && column.index >= 2) cell.styles.halign = 'right'
+      if (section === 'head' && column.index >= moneyFrom) {
+        cell.styles.halign = 'right'
+      }
     },
   })
   y =
