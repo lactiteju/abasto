@@ -10,20 +10,27 @@ import {
   joinProducts,
   pricesByProduct,
 } from '#/modules/pricing/lib/price-table'
+import type { PieceCostAmounts } from '#/modules/pricing/lib/piece-cost-draft'
+import { warehouseCostOf } from '#/modules/pricing/lib/product-costs'
 import type { ProductGroup } from '#/modules/pricing/lib/price-table'
 import { pricingOverviewFn } from '#/modules/pricing/server/pricing'
 
 type WarehousePricesDialogProps = {
   product: CatalogProduct
   warehouseId: string
-  /** Supplier cost is global; only the owner edits it. */
+  /** Supplier cost belongs to the warehouse; only the owner edits it. */
   canEditCost: boolean
   /** Called after the sale prices were saved, so the caller can reload what it shows. */
   onPricesSaved: () => void
   onClose: () => void
 }
 
-type Loaded = { group: ProductGroup; warehouseName: string; canEdit: boolean }
+type Loaded = {
+  group: ProductGroup
+  cost: PieceCostAmounts
+  warehouseName: string
+  canEdit: boolean
+}
 
 /**
  * Prices dialog for a product outside Catálogo (the supplier order row): it
@@ -64,6 +71,7 @@ export function WarehousePricesDialog({
         }
         setLoaded({
           group,
+          cost: warehouseCostOf(overview.costs, product.id),
           warehouseName: warehouse.name,
           canEdit: warehouse.canEditPrices,
         })
@@ -87,11 +95,14 @@ export function WarehousePricesDialog({
   return (
     <ProductPricesDialog
       product={product}
+      cost={loaded.cost}
       group={loaded.group}
       warehouseName={loaded.warehouseName}
       canEdit={loaded.canEdit}
       canEditCost={canEditCost && loaded.canEdit}
-      onSaveCost={(patch) => catalogActions.savePieceCost(product.id, patch)}
+      onSaveCost={(patch) =>
+        catalogActions.savePieceCost(product.id, patch, warehouseId)
+      }
       onSavePrices={async (prices) => {
         const message = await pricingActions.savePrices(prices)
         if (message === null) onPricesSaved()

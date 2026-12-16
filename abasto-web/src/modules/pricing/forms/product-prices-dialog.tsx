@@ -52,11 +52,13 @@ const costFields: ReadonlyArray<[keyof PieceCostDraft, string]> = [
 
 type ProductPricesDialogProps = {
   product: CatalogProduct
+  /** Supplier cost of this product in the warehouse shown. */
+  cost: PieceCostAmounts
   group: ProductGroup
   warehouseName: string
   /** Owner only; everyone else only reads the sale prices. */
   canEdit: boolean
-  /** Owner only: the supplier cost is global. */
+  /** Owner only: the supplier cost belongs to the warehouse shown. */
   canEditCost: boolean
   /** Resolve to the server message when saving failed, or null on success. */
   onSaveCost: (patch: PieceCostAmounts) => Promise<string | null>
@@ -72,9 +74,10 @@ type ProductPricesDialogProps = {
   onClose: () => void
 }
 
-/** Supplier cost (global) on top, standard sale prices of one warehouse below. */
+/** Supplier cost of the warehouse on top, standard sale prices of one warehouse below. */
 export function ProductPricesDialog({
   product,
+  cost: storedCost,
   group,
   warehouseName,
   canEdit,
@@ -84,7 +87,7 @@ export function ProductPricesDialog({
   onHistory,
   onClose,
 }: ProductPricesDialogProps) {
-  const [cost, setCost] = useState(() => pieceCostDraftOf(product))
+  const [cost, setCost] = useState(() => pieceCostDraftOf(storedCost))
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [routeEdits, setRouteEdits] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -96,7 +99,7 @@ export function ProductPricesDialog({
   const costErrors = pieceCostErrors(cost)
   const net = netCostOf(cost, boxFactor)
   const gross = grossCostOf(cost, boxFactor)
-  const costPatch = canEditCost ? costPatchIfChanged(cost, product) : null
+  const costPatch = canEditCost ? costPatchIfChanged(cost, storedCost) : null
   const costDirty = !costPatch || !costPatch.ok || costPatch.value !== null
   const pending = canEdit
     ? [...Object.values(edits), ...Object.values(routeEdits)].filter((text) =>

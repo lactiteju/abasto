@@ -3,6 +3,7 @@ import { count } from 'drizzle-orm'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
 import { presentationPrices } from '#/modules/pricing/db/schema'
+import { currentCost } from '#/modules/pricing/services/product-costs'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
 import {
   createProduct,
@@ -38,11 +39,13 @@ describe('createProduct with cost and price', () => {
       promotionPerPiece: 2_500,
       price: { warehouseId: fx.a.id, priceCents: 21_000 },
     })
-    expect(created).toMatchObject({
-      listPricePerPiece: 125_000,
-      fixedDiscountPerPiece: 5_000,
-      promotionPerPiece: 2_500,
-    })
+    for (const warehouse of [fx.a, fx.b]) {
+      expect(await currentCost(db, warehouse.id, created.id)).toEqual({
+        listPricePerPiece: 125_000,
+        fixedDiscountPerPiece: 5_000,
+        promotionPerPiece: 2_500,
+      })
+    }
     expect((await listProducts(fx.owner)).length).toBe(before + 1)
     const row = (await listWarehousePrices(fx.owner, fx.a.id)).find(
       (item) => item.presentationId === created.presentations[1]?.id,
@@ -147,13 +150,15 @@ describe('createProduct with cost and price', () => {
     expect(await priceRows()).toBe(0)
   })
 
-  test('creates with a cost and no price when there is no warehouse', async () => {
+  test('creates with a cost and no price when none is given', async () => {
     const fx = await setupInventory()
     const created = await createProduct(fx.owner, {
       ...newProduct,
       listPricePerPiece: 100_000,
     })
-    expect(created.listPricePerPiece).toBe(100_000)
+    expect((await currentCost(db, fx.a.id, created.id)).listPricePerPiece).toBe(
+      100_000,
+    )
     expect(await priceRows()).toBe(0)
   })
 })

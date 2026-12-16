@@ -217,11 +217,16 @@ const ownerCatalog: Array<
   [
     'catalog.cost savePieceCost',
     (actor, fx) =>
-      savePieceCost(actor, fx.product.id, {
-        listPricePerPiece: 100000,
-        fixedDiscountPerPiece: 0,
-        promotionPerPiece: 0,
-      }),
+      savePieceCost(
+        actor,
+        fx.product.id,
+        {
+          listPricePerPiece: 100000,
+          fixedDiscountPerPiece: 0,
+          promotionPerPiece: 0,
+        },
+        fx.north.id,
+      ),
   ],
   [
     'catalog.manage importProducts',

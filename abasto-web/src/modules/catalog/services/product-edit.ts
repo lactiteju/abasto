@@ -17,12 +17,12 @@ import type { ProductPatch } from '#/modules/catalog/services/products'
 export async function updateProductWithPresentations(
   actor: Actor,
   id: string,
-  input: { patch: ProductPatch; set: PresentationSet },
+  input: { patch: ProductPatch; set: PresentationSet; warehouseId?: string },
 ): Promise<Product> {
   authorize(actor, 'catalog.manage')
   try {
     return await db.transaction(async (tx) => {
-      await patchProduct(tx, id, input.patch)
+      await patchProduct(tx, actor, id, input.patch, input.warehouseId)
       return writePresentations(tx, id, input.set)
     })
   } catch (error) {

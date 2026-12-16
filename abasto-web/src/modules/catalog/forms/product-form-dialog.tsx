@@ -167,6 +167,11 @@ export function ProductFormDialog({
       Object.keys(priceErrors).length ||
       routePayMessage
     ) {
+      // Without a warehouse the rows show no hints; say why it did not save.
+      if (!warehouseName) {
+        const rowError = Object.values(priceErrors)[0]
+        if (rowError) setFailure(rowError)
+      }
       return
     }
     setSaving(true)

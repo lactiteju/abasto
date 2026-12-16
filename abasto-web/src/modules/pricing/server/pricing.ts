@@ -13,6 +13,8 @@ import {
   listWarehousePrices,
 } from '#/modules/pricing/services/price-reads'
 import { setPrices } from '#/modules/pricing/services/prices'
+import { currentCosts } from '#/modules/pricing/services/product-costs'
+import { db } from '#/db'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 
 /** Warehouses the actor sees, flagged with whether they may read costs (`canManage`) and change prices (`canEditPrices`, owner only). */
@@ -32,7 +34,12 @@ export const pricingOverviewFn = createServerFn({ method: 'GET' })
       const selected =
         warehouses.find(({ id }) => id === warehouseId) ?? warehouses.at(0)
       const rows = selected ? await listWarehousePrices(actor, selected.id) : []
-      return { warehouses, selectedId: selected?.id ?? null, rows }
+      // Supplier costs of the selected warehouse, only for those who may read them.
+      const costs =
+        selected && can(actor, 'warehouse.manage', selected.id)
+          ? Object.fromEntries(await currentCosts(db, selected.id))
+          : {}
+      return { warehouses, selectedId: selected?.id ?? null, rows, costs }
     })
   })
 

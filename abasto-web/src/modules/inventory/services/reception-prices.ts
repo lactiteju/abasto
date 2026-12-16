@@ -7,9 +7,9 @@ import {
 } from '#/lib/utils/supplier-cost'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
-import { products } from '#/modules/catalog/db/schema'
 import { purchaseLines } from '#/modules/inventory/db/schema'
 import type { BoxProduct } from '#/modules/inventory/services/box-products'
+import { insertCosts } from '#/modules/pricing/services/product-costs'
 import { fitsInt4 } from '#/modules/inventory/services/stock-ledger'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 
@@ -123,12 +123,14 @@ export async function applyReceivedPrices<TLine extends PricedLine>(
 }
 
 /**
- * Saves changed list prices on the catalog products, keeping their own
- * discount and promotion. Needs the supplier-cost permission.
+ * Saves changed list prices as a new cost of the order's warehouse, keeping
+ * the discount and promotion it already had; other warehouses are untouched.
+ * Needs the supplier-cost permission.
  */
 export async function saveCatalogPrices(
   tx: Tx,
   actor: Actor,
+  warehouseId: string,
   changed: ReadonlyArray<{ productId: string; listPricePerPiece: number }>,
   catalog: ReadonlyMap<string, BoxProduct>,
 ) {
@@ -143,9 +145,20 @@ export async function saveCatalogPrices(
     ) {
       throw aboveListPrice()
     }
-    await tx
-      .update(products)
-      .set({ listPricePerPiece: line.listPricePerPiece })
-      .where(eq(products.id, line.productId))
+    if (!product) continue
+    await insertCosts(
+      tx,
+      actor,
+      [
+        {
+          warehouseId,
+          productId: line.productId,
+          listPricePerPiece: line.listPricePerPiece,
+          fixedDiscountPerPiece: product.fixedDiscountPerPiece,
+          promotionPerPiece: product.promotionPerPiece,
+        },
+      ],
+      'reception',
+    )
   }
 }

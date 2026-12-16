@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
-import { products } from '#/modules/catalog/db/schema'
+import { currentCost } from '#/modules/pricing/services/product-costs'
 import { savePieceCost } from '#/modules/catalog/services/products'
 import { purchaseLines } from '#/modules/inventory/db/schema'
 import {
@@ -60,17 +60,14 @@ const arrive = (
   ...extra,
 })
 
-const catalogPrice = async (id: string) =>
-  (
-    await db
-      .select({
-        list: products.listPricePerPiece,
-        discount: products.fixedDiscountPerPiece,
-        promotion: products.promotionPerPiece,
-      })
-      .from(products)
-      .where(eq(products.id, id))
-  )[0]
+const catalogPrice = async (warehouseId: string, id: string) => {
+  const cost = await currentCost(db, warehouseId, id)
+  return {
+    list: cost.listPricePerPiece,
+    discount: cost.fixedDiscountPerPiece,
+    promotion: cost.promotionPerPiece,
+  }
+}
 
 describe('receiveSupplierOrder: list price per piece at reception', () => {
   test('a new order keeps the ordered price next to the list price', async () => {
@@ -111,7 +108,7 @@ describe('receiveSupplierOrder: list price per piece at reception', () => {
     })
     expect(stored.totalCostCents).toBe(14640 + 4032)
     // Without the catalog flag only this order changes.
-    expect(await catalogPrice(fx.milk.id)).toEqual({
+    expect(await catalogPrice(fx.a.id, fx.milk.id)).toEqual({
       list: 12000,
       discount: 500,
       promotion: 300,
@@ -147,7 +144,12 @@ describe('receiveSupplierOrder: list price per piece at reception', () => {
     const fx = await setupSupplierOrders()
     const order = await pendingOrder(fx)
     // The catalog moved after ordering; an unchanged reception price leaves it alone.
-    await savePieceCost(fx.owner, fx.soda.id, { listPricePerPiece: 9000 })
+    await savePieceCost(
+      fx.owner,
+      fx.soda.id,
+      { listPricePerPiece: 9000 },
+      fx.a.id,
+    )
     await receiveSupplierOrder(
       fx.owner,
       arrive(
@@ -156,12 +158,12 @@ describe('receiveSupplierOrder: list price per piece at reception', () => {
         { updateCatalogPrices: true },
       ),
     )
-    expect(await catalogPrice(fx.milk.id)).toEqual({
+    expect(await catalogPrice(fx.a.id, fx.milk.id)).toEqual({
       list: 13000,
       discount: 500,
       promotion: 300,
     })
-    expect((await catalogPrice(fx.soda.id)).list).toBe(9000)
+    expect((await catalogPrice(fx.a.id, fx.soda.id)).list).toBe(9000)
   })
 
   test('a manager cannot update the catalog price at reception, changing nothing', async () => {
@@ -178,7 +180,7 @@ describe('receiveSupplierOrder: list price per piece at reception', () => {
     )
     expect(error.code).toBe('forbidden')
     expect(await supplierState()).toEqual(before)
-    expect((await catalogPrice(fx.milk.id)).list).toBe(12000)
+    expect((await catalogPrice(fx.a.id, fx.milk.id)).list).toBe(12000)
   })
 
   test('rejects a price below the line discount and promotion, changing nothing', async () => {
@@ -198,7 +200,7 @@ describe('receiveSupplierOrder: list price per piece at reception', () => {
       'El descuento y la promoción no pueden superar el costo por pieza.',
     )
     expect(await supplierState()).toEqual(before)
-    expect((await catalogPrice(fx.milk.id)).list).toBe(12000)
+    expect((await catalogPrice(fx.a.id, fx.milk.id)).list).toBe(12000)
   })
 
   test('rejects a price that is not a whole amount of ten-thousandths, changing nothing', async () => {

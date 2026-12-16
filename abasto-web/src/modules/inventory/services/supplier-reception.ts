@@ -301,11 +301,15 @@ export async function receiveSupplierOrder(
         }
       }
     }
-    const boxProducts = await loadBoxProducts(tx, [
-      ...stored.map((line) => line.productId),
-      ...balances.map((balance) => balance.productId),
-      ...extras.map((extra) => extra.productId),
-    ])
+    const boxProducts = await loadBoxProducts(
+      tx,
+      [
+        ...stored.map((line) => line.productId),
+        ...balances.map((balance) => balance.productId),
+        ...extras.map((extra) => extra.productId),
+      ],
+      order.warehouseId,
+    )
     if (input.updateCatalogPrices) {
       const extraPrices = extras.flatMap((extra) =>
         extra.listPricePerPiece !== undefined &&
@@ -322,6 +326,7 @@ export async function receiveSupplierOrder(
       await saveCatalogPrices(
         tx,
         actor,
+        order.warehouseId,
         [...repriced.changed, ...extraPrices],
         boxProducts,
       )

@@ -61,9 +61,12 @@ async function orderMilk(
 ) {
   // A catalog price change before ordering; the order snapshots it.
   if (options.listPricePerPiece !== undefined) {
-    await updateProduct(fx.owner, fx.milk.id, {
-      listPricePerPiece: options.listPricePerPiece,
-    })
+    await updateProduct(
+      fx.owner,
+      fx.milk.id,
+      { listPricePerPiece: options.listPricePerPiece },
+      fx.a.id,
+    )
   }
   const created = await createSupplierOrder(fx.owner, {
     supplierId: fx.supplier.id,
@@ -237,11 +240,16 @@ describe('replacements at reception', () => {
   test('a partial arrival leaves the rest open and the pieces add up to the original value', async () => {
     const fx = await setupSupplierOrders()
     // 3.3333 a piece: the 3 missing boxes cost 3 × 12 × 33333 / 100 ... not divisible by 3 boxes.
-    await updateProduct(fx.owner, fx.milk.id, {
-      listPricePerPiece: 33333,
-      fixedDiscountPerPiece: 0,
-      promotionPerPiece: 0,
-    })
+    await updateProduct(
+      fx.owner,
+      fx.milk.id,
+      {
+        listPricePerPiece: 33333,
+        fixedDiscountPerPiece: 0,
+        promotionPerPiece: 0,
+      },
+      fx.a.id,
+    )
     await receiveMilk(fx, 3, 3, 0)
     const balance = (await restockMilk(fx))!
     const total = balance.owedValueCents

@@ -7,7 +7,10 @@ import {
   pieceCostErrors,
   pieceCostPatchOf,
 } from '#/modules/pricing/lib/piece-cost-draft'
-import type { PieceCostDraft } from '#/modules/pricing/lib/piece-cost-draft'
+import type {
+  PieceCostAmounts,
+  PieceCostDraft,
+} from '#/modules/pricing/lib/piece-cost-draft'
 import { formatCents } from '#/modules/pricing/lib/money'
 
 type StoredCost = {
@@ -82,10 +85,21 @@ export function saleCheck(
 export const formatPieceCost = (netPerPiece: number) =>
   formatCents(Math.floor((netPerPiece + 50) / 100))
 
-/** Net cost per piece of a stored product, in ten-thousandths. */
-export const netCostPerPieceOf = (product: StoredCost) =>
+/** Cost of a product in the selected warehouse; zeros while none was set. */
+export const warehouseCostOf = (
+  costs: Readonly<Record<string, PieceCostAmounts>>,
+  productId: string,
+): PieceCostAmounts =>
+  costs[productId] ?? {
+    listPricePerPiece: 0,
+    fixedDiscountPerPiece: 0,
+    promotionPerPiece: 0,
+  }
+
+/** Net cost per piece of a warehouse cost, in ten-thousandths. */
+export const netCostPerPieceOf = (cost: StoredCost) =>
   netCostPerPiece(
-    product.listPricePerPiece,
-    product.fixedDiscountPerPiece,
-    product.promotionPerPiece,
+    cost.listPricePerPiece,
+    cost.fixedDiscountPerPiece,
+    cost.promotionPerPiece,
   )

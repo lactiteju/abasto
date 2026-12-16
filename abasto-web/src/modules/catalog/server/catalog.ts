@@ -90,13 +90,18 @@ export const createProductFn = createServerFn({ method: 'POST' })
   )
 
 export const updateProductFn = createServerFn({ method: 'POST' })
-  .validator((data: { id: string; patch: ProductPatch }) => data)
+  .validator(
+    (data: { id: string; patch: ProductPatch; warehouseId?: string }) => data,
+  )
   .handler(({ data }) =>
     runWithActor((actor) =>
       updateProduct(
         actor,
         parseInput(idInput, data.id),
         parseInput(productPatchInput, data.patch),
+        data.warehouseId === undefined
+          ? undefined
+          : parseInput(idInput, data.warehouseId),
       ),
     ),
   )
@@ -117,15 +122,18 @@ export const updateProductWithPresentationsFn = createServerFn({
     ),
   )
 
-/** Supplier amounts only: allowed to the owner and to warehouse managers. */
+/** Supplier amounts of one warehouse only: allowed to those with `catalog.cost`. */
 export const savePieceCostFn = createServerFn({ method: 'POST' })
-  .validator((data: { id: string; cost: PieceCost }) => data)
+  .validator(
+    (data: { id: string; cost: PieceCost; warehouseId: string }) => data,
+  )
   .handler(({ data }) =>
     runWithActor((actor) =>
       savePieceCost(
         actor,
         parseInput(idInput, data.id),
         parseInput(pieceCostInput, data.cost),
+        parseInput(idInput, data.warehouseId),
       ),
     ),
   )

@@ -1,4 +1,5 @@
 import { parsePesos } from '#/modules/pricing/lib/money'
+import type { PieceCostAmounts } from '#/modules/pricing/lib/piece-cost-draft'
 import type { PriceRow } from '#/modules/pricing/services/price-reads'
 
 export type PriceTableRow = PriceRow & { supplierId: string | null }
@@ -15,6 +16,8 @@ export type PricingOverview = {
   }>
   selectedId: string | null
   rows: Array<PriceRow>
+  /** Supplier cost per product in the selected warehouse; absent means none set. */
+  costs: Record<string, PieceCostAmounts>
 }
 
 export const originLabels = {

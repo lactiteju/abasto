@@ -135,8 +135,18 @@ describe('editSupplierOrder', () => {
   test("existing lines keep their frozen price; added ones take today's catalog", async () => {
     const fx = await setupSupplierOrders()
     const id = await pending(fx)
-    await updateProduct(fx.owner, fx.milk.id, { listPricePerPiece: 20000 })
-    await updateProduct(fx.owner, fx.soda.id, { listPricePerPiece: 10000 })
+    await updateProduct(
+      fx.owner,
+      fx.milk.id,
+      { listPricePerPiece: 20000 },
+      fx.a.id,
+    )
+    await updateProduct(
+      fx.owner,
+      fx.soda.id,
+      { listPricePerPiece: 10000 },
+      fx.a.id,
+    )
     await edit(fx, id, [lineFor(fx.milk, 11), lineFor(fx.soda, 2)])
     const order = await getSupplierOrder(fx.owner, id)
     expect(order.lines.find((l) => l.productId === fx.milk.id)).toMatchObject({
