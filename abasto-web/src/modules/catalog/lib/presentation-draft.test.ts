@@ -115,6 +115,20 @@ describe('new product presentations', () => {
     expect(presentationPriceErrors([piece, box], piece.key, false)).toEqual({})
   })
 
+  test('a blank name or piece count is flagged, with or without a warehouse', () => {
+    const piece = { ...newPresentationDraft(), name: 'Pieza', price: '15' }
+    const box = { ...newPresentationDraft(), factor: 12, price: '180' }
+    const zero = { ...newPresentationDraft(), name: 'Caja', factor: 0 }
+    for (const needsPrice of [true, false]) {
+      expect(
+        presentationPriceErrors([piece, box, zero], piece.key, needsPrice),
+      ).toEqual({
+        [box.key]: 'Escribe el nombre de la presentación.',
+        [zero.key]: 'Indica cuántas piezas trae.',
+      })
+    }
+  })
+
   test('removing an unsaved default row falls back to the first active row', () => {
     const base = newPresentationDraft()
     const extra = { ...newPresentationDraft(), name: 'Caja', factor: 12 }

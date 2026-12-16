@@ -261,7 +261,10 @@ export function PresentationRows({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <CatalogButton
           onClick={() =>
-            onChange({ ...state, rows: [...rows, newPresentationDraft()] })
+            onChange({
+              ...state,
+              rows: [...rows, { ...newPresentationDraft(), name: 'Caja' }],
+            })
           }
         >
           <PlusIcon className="size-4" />

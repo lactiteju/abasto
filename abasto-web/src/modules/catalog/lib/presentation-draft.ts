@@ -38,7 +38,8 @@ export function initialPresentationDrafts(): {
 }
 
 /**
- * Sale price errors of a product being created, by row key. Without a
+ * Row errors of a product being created, by row key: a blank name or an
+ * invalid piece count always; sale prices only with a warehouse. Without a
  * warehouse there is nowhere to save prices, so nothing is checked. The
  * default presentation needs a price; the others may stay blank (set later in
  * Precios) but a typed one must be valid.
@@ -49,8 +50,15 @@ export function presentationPriceErrors(
   needsPrice: boolean,
 ): Record<string, string> {
   const errors: Record<string, string> = {}
+  for (const row of rows) {
+    if (!row.name.trim())
+      errors[row.key] = 'Escribe el nombre de la presentación.'
+    else if (!Number.isInteger(row.factor) || row.factor < 1)
+      errors[row.key] = 'Indica cuántas piezas trae.'
+  }
   if (!needsPrice) return errors
   for (const row of rows) {
+    if (errors[row.key]) continue
     if (row.key !== defaultKey && !row.price.trim()) continue
     const parsed = parsePesos(row.price)
     if (!parsed.ok) errors[row.key] = parsed.message
