@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { eq } from 'drizzle-orm'
+
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
-import { products } from '#/modules/catalog/db/schema'
+import { currentCost } from '#/modules/pricing/services/product-costs'
 import { savePieceCost } from '#/modules/catalog/services/products'
 import {
   createSupplierOrder,
@@ -44,13 +44,8 @@ const arrive = (order: Order, extras: Array<ReceptionExtraInput>) => ({
   extras,
 })
 
-const listPrice = async (id: string) =>
-  (
-    await db
-      .select({ list: products.listPricePerPiece })
-      .from(products)
-      .where(eq(products.id, id))
-  )[0].list
+const listPrice = async (warehouseId: string, id: string) =>
+  (await currentCost(db, warehouseId, id)).listPricePerPiece
 
 async function rejects(
   fx: SupplierFixture,
@@ -75,7 +70,12 @@ describe('receiveSupplierOrder: products that arrived without being ordered', ()
 
   test('an extra enters as a received, unordered line and a lot with the order code at the catalog price', async () => {
     const fx = await setupSupplierOrders()
-    await savePieceCost(fx.owner, fx.free.id, { listPricePerPiece: 5000 })
+    await savePieceCost(
+      fx.owner,
+      fx.free.id,
+      { listPricePerPiece: 5000 },
+      fx.a.id,
+    )
     const order = await pendingOrder(fx)
     const result = await receiveSupplierOrder(
       fx.managerA,
@@ -129,7 +129,7 @@ describe('receiveSupplierOrder: products that arrived without being ordered', ()
     })
     // 12 pieces × 0.7500 = 9.00.
     expect(result.lots[2]).toMatchObject({ receivedCostCents: 900 })
-    expect(await listPrice(fx.free.id)).toBe(7500)
+    expect(await listPrice(fx.a.id, fx.free.id)).toBe(7500)
   })
 
   test('without the catalog flag the product keeps its price', async () => {
@@ -146,7 +146,7 @@ describe('receiveSupplierOrder: products that arrived without being ordered', ()
         },
       ]),
     )
-    expect(await listPrice(fx.free.id)).toBe(0)
+    expect(await listPrice(fx.a.id, fx.free.id)).toBe(0)
   })
 
   test('rejects a product of another supplier, changing nothing', async () => {

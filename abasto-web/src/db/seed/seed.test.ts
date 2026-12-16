@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { count, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, count, eq, isNotNull, sql } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import { db } from '#/db'
 import { user } from '#/db/auth-schema'
@@ -22,6 +22,7 @@ import {
   orderLines,
   orders,
 } from '#/modules/orders/db/schema'
+import { productCosts } from '#/modules/pricing/db/schema'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
 import { transfers } from '#/modules/transfers/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
@@ -79,7 +80,33 @@ describe('seedDatabase', () => {
           .select()
           .from(presentations)
           .where(eq(presentations.productId, row.id))
-        return { row, presentations: rows }
+        // The supplier amounts live per warehouse and start equal in all of them.
+        const costs = await db
+          .select()
+          .from(productCosts)
+          .where(eq(productCosts.productId, row.id))
+        expect(costs).toHaveLength(2)
+        const [cost] = costs
+        for (const other of costs) {
+          expect([
+            other.listPricePerPiece,
+            other.fixedDiscountPerPiece,
+            other.promotionPerPiece,
+          ]).toEqual([
+            cost.listPricePerPiece,
+            cost.fixedDiscountPerPiece,
+            cost.promotionPerPiece,
+          ])
+        }
+        return {
+          row: {
+            ...row,
+            listPricePerPiece: cost.listPricePerPiece,
+            fixedDiscountPerPiece: cost.fixedDiscountPerPiece,
+            promotionPerPiece: cost.promotionPerPiece,
+          },
+          presentations: rows,
+        }
       }
       const crema = await productBySku('CR93')
       expect(crema.row).toMatchObject({
@@ -200,12 +227,19 @@ describe('seedDatabase', () => {
       const orderLinesWithPrice = await db
         .select({
           line: purchaseLines.listPricePerPiece,
-          product: products.listPricePerPiece,
+          product: productCosts.listPricePerPiece,
           quantity: purchaseLines.quantity,
           gross: purchaseLines.grossCostCents,
         })
         .from(purchaseLines)
-        .innerJoin(products, eq(products.id, purchaseLines.productId))
+        .innerJoin(purchases, eq(purchases.id, purchaseLines.purchaseId))
+        .innerJoin(
+          productCosts,
+          and(
+            eq(productCosts.productId, purchaseLines.productId),
+            eq(productCosts.warehouseId, purchases.warehouseId),
+          ),
+        )
       expect(orderLinesWithPrice.length).toBeGreaterThan(0)
       for (const row of orderLinesWithPrice) {
         expect(row.product).toBeGreaterThan(0)

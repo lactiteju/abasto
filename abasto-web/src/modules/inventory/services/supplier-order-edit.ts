@@ -91,7 +91,7 @@ export async function editSupplierOrder(
     const added = input.lines
       .filter((line) => !byProduct.has(line.productId))
       .map((line) => line.productId)
-    const found = await loadBoxProducts(tx, added)
+    const found = await loadBoxProducts(tx, added, order.warehouseId)
 
     const updates: Array<{
       id: string

@@ -24,7 +24,10 @@ import {
   publicationCounts,
   splitArchived,
 } from '#/modules/catalog/lib/catalog-search'
-import { netCostPerPieceOf } from '#/modules/pricing/lib/product-costs'
+import {
+  netCostPerPieceOf,
+  warehouseCostOf,
+} from '#/modules/pricing/lib/product-costs'
 import { CardPrices } from '#/modules/pricing/components/card-prices'
 import { PriceHistorySheet } from '#/modules/pricing/components/price-history-sheet'
 import { WarehouseSelect } from '#/modules/pricing/components/warehouse-select'
@@ -101,7 +104,7 @@ export function CatalogPage({
     ({ id }) => id === pricing.selectedId,
   )
   const managed = pricing.warehouses.filter((option) => option.canManage)
-  // Supplier cost is global: the owner and any warehouse manager read it, only the owner edits it.
+  // Supplier cost is per warehouse: the owner and its managers read it, only the owner edits it.
   const canSeeCost = canManage || managed.length > 0
   const priceRows = useMemo(
     () => joinProducts(pricing.rows, products),
@@ -184,7 +187,14 @@ export function CatalogPage({
             groups={priceGroups}
             supplierNames={supplierNames}
             showPrices={Boolean(warehouse)}
-            costOf={canSeeCost ? netCostPerPieceOf : undefined}
+            costOf={
+              canSeeCost
+                ? (product) =>
+                    netCostPerPieceOf(
+                      warehouseCostOf(pricing.costs, product.id),
+                    )
+                : undefined
+            }
             canManage={canManage}
             onPrices={canManage ? setPricesId : undefined}
             onEdit={(productId) => setEditor({ productId })}
@@ -212,7 +222,11 @@ export function CatalogPage({
                         group={priceGroups.get(product.id)}
                         warehouseName={warehouse.name}
                         netCostPerPiece={
-                          canSeeCost ? netCostPerPieceOf(product) : undefined
+                          canSeeCost
+                            ? netCostPerPieceOf(
+                                warehouseCostOf(pricing.costs, product.id),
+                              )
+                            : undefined
                         }
                         onSaveRoute={
                           warehouse.canEditPrices
@@ -242,11 +256,14 @@ export function CatalogPage({
         <ProductPricesDialog
           key={`${warehouse.id}:${openPrices.productId}`}
           product={openProduct}
+          cost={warehouseCostOf(pricing.costs, openProduct.id)}
           group={openPrices}
           warehouseName={warehouse.name}
           canEdit={warehouse.canEditPrices}
           canEditCost={canManage}
-          onSaveCost={(patch) => actions.savePieceCost(openProduct.id, patch)}
+          onSaveCost={(patch) =>
+            actions.savePieceCost(openProduct.id, patch, warehouse.id)
+          }
           onSavePrices={pricingActions.savePrices}
           onHistory={(row) => {
             setPricesId(undefined)

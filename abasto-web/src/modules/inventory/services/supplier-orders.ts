@@ -167,6 +167,7 @@ export async function createSupplierOrder(
     const found = await loadBoxProducts(
       tx,
       input.lines.map((line) => line.productId),
+      input.warehouseId,
     )
     const values = input.lines.map((line) => {
       const product = found.get(line.productId)

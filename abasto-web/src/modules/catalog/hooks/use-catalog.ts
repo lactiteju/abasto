@@ -73,7 +73,7 @@ export function useCatalogActions() {
         'Producto guardado.',
       ),
     /**
-     * Saves only the supplier amounts of a product. Resolves to the error
+     * Saves only the supplier amounts of a product in one warehouse. Resolves to the error
      * message (shown by the caller in its dialog) or null on success. Shows no
      * toast: the Prices dialog announces what it saved in one message.
      */
@@ -83,8 +83,11 @@ export function useCatalogActions() {
         ProductPatch,
         'listPricePerPiece' | 'fixedDiscountPerPiece' | 'promotionPerPiece'
       >,
+      warehouseId: string,
     ) =>
-      inline(() => savePieceCostFn({ data: { id: productId, cost: patch } })),
+      inline(() =>
+        savePieceCostFn({ data: { id: productId, cost: patch, warehouseId } }),
+      ),
     /** Resolves to the refusal message (shown in the dialog) or null once archived. */
     archiveProduct: (productId: string) =>
       inline(

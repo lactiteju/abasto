@@ -9,7 +9,10 @@ export type Product = typeof products.$inferSelect & {
 }
 
 /** A database or an open transaction. */
-export type Executor = Pick<typeof db, 'select' | 'insert' | 'update'>
+export type Executor = Pick<
+  typeof db,
+  'select' | 'selectDistinctOn' | 'insert' | 'update' | 'execute'
+>
 
 export const productNotFound = () =>
   new AppError('not_found', 'No encontramos ese producto.')

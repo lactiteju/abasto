@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { presentations, products } from '#/modules/catalog/db/schema'
+import { currentCosts, noCost } from '#/modules/pricing/services/product-costs'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 
 export type BoxProduct = {
@@ -16,10 +17,14 @@ export type BoxProduct = {
   presentationId: string | null
 }
 
-/** Products with the factor and id of their default presentation (the box). */
+/**
+ * Products with the factor and id of their default presentation (the box) and
+ * their supplier cost in `warehouseId` (the order's warehouse).
+ */
 export async function loadBoxProducts(
   tx: Tx,
   ids: Array<string>,
+  warehouseId: string,
 ): Promise<Map<string, BoxProduct>> {
   if (!ids.length) return new Map()
   const rows = await tx
@@ -27,9 +32,6 @@ export async function loadBoxProducts(
       id: products.id,
       archivedAt: products.archivedAt,
       supplierId: products.supplierId,
-      listPricePerPiece: products.listPricePerPiece,
-      fixedDiscountPerPiece: products.fixedDiscountPerPiece,
-      promotionPerPiece: products.promotionPerPiece,
       factor: presentations.factor,
       presentationId: presentations.id,
     })
@@ -42,7 +44,11 @@ export async function loadBoxProducts(
       ),
     )
     .where(inArray(products.id, ids))
+  const costs = await currentCosts(tx, warehouseId, ids)
   return new Map(
-    rows.map((row) => [row.id, { ...row, factor: row.factor ?? 1 }]),
+    rows.map((row) => [
+      row.id,
+      { ...row, ...(costs.get(row.id) ?? noCost), factor: row.factor ?? 1 },
+    ]),
   )
 }

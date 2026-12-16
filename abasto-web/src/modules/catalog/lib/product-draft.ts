@@ -4,10 +4,7 @@ import type {
   ProductDraft,
 } from '#/modules/catalog/lib/catalog-types'
 import { presentationSetFromDrafts } from '#/modules/catalog/lib/presentation-draft'
-import {
-  formatTenThousandths,
-  parseTenThousandths,
-} from '#/lib/utils/supplier-cost'
+import { parseTenThousandths } from '#/lib/utils/supplier-cost'
 import { parsePesosToCents } from '#/modules/inventory/lib/cents'
 import { parsePesos } from '#/modules/pricing/lib/money'
 import type {
@@ -60,9 +57,10 @@ export const draftFromProduct = (product: CatalogProduct): ProductDraft => ({
   supplierId: product.supplierId ?? '',
   published: product.published,
   supplierCode: product.supplierCode,
-  listPrice: formatTenThousandths(product.listPricePerPiece),
-  fixedDiscount: formatTenThousandths(product.fixedDiscountPerPiece),
-  promotion: formatTenThousandths(product.promotionPerPiece),
+  // The cost lives per warehouse (see `product_costs`); the form never edits it.
+  listPrice: '',
+  fixedDiscount: '',
+  promotion: '',
   routePay: product.routePayCents ? centsText(product.routePayCents) : '',
 })
 

@@ -9,7 +9,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { user } from '#/db/auth-schema'
-import { presentations } from '#/modules/catalog/db/schema'
+import { presentations, products } from '#/modules/catalog/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
 export const priceSources = ['manual', 'bulk', 'purchase-suggestion'] as const
@@ -61,6 +61,58 @@ export const presentationPrices = pgTable(
       table.warehouseId,
       table.presentationId,
       table.channel,
+      table.effectiveFrom,
+    ),
+  ],
+)
+
+export const costSources = ['manual', 'bulk', 'reception', 'migration'] as const
+export type CostSource = (typeof costSources)[number]
+
+/**
+ * Append-only supplier cost history per warehouse and product: a database
+ * trigger rejects UPDATE, DELETE and TRUNCATE. Amounts are per piece, in
+ * ten-thousandths of a peso (0.1055 → 1055); the net cost is list − discount −
+ * promotion. The current cost is the latest row in effect.
+ */
+export const productCosts = pgTable(
+  'product_costs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    warehouseId: uuid('warehouse_id')
+      .notNull()
+      .references(() => warehouses.id),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    listPricePerPiece: integer('list_price_per_piece').notNull().default(0),
+    fixedDiscountPerPiece: integer('fixed_discount_per_piece')
+      .notNull()
+      .default(0),
+    promotionPerPiece: integer('promotion_per_piece').notNull().default(0),
+    // clock_timestamp(), not now(): see presentation_prices.
+    effectiveFrom: timestamp('effective_from')
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => user.id),
+    reason: text('reason').notNull().default(''),
+    source: text('source', { enum: costSources }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'product_costs_amounts_min',
+      sql`${table.listPricePerPiece} >= 0 and ${table.fixedDiscountPerPiece} >= 0 and ${table.promotionPerPiece} >= 0`,
+    ),
+    check(
+      'product_costs_source_check',
+      sql`${table.source} in ('manual', 'bulk', 'reception', 'migration')`,
+    ),
+    index('product_costs_current_idx').on(
+      table.warehouseId,
+      table.productId,
       table.effectiveFrom,
     ),
   ],

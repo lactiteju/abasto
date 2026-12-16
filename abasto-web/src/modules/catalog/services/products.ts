@@ -9,6 +9,12 @@ import { maxTenThousandths } from '#/lib/utils/supplier-cost'
 import { insertPrices, validatePrices } from '#/modules/pricing/services/prices'
 import { requireWarehouse } from '#/modules/pricing/services/price-reads'
 import {
+  currentCost,
+  insertCostInAllWarehouses,
+  insertCosts,
+} from '#/modules/pricing/services/product-costs'
+import type { CostAmounts } from '#/modules/pricing/services/product-costs'
+import {
   messages,
   validateSet,
   writeSet,
@@ -61,6 +67,25 @@ export type NewProductInput = ProductInput & {
   prices?: InitialPrices
 }
 export type ProductPatch = Partial<ProductFields>
+
+/** Splits the supplier amounts (kept per warehouse) from the product's own columns. */
+function splitAmounts(values: ProductPatch) {
+  const {
+    listPricePerPiece,
+    fixedDiscountPerPiece,
+    promotionPerPiece,
+    ...own
+  } = values
+  const typed = [listPricePerPiece, fixedDiscountPerPiece, promotionPerPiece]
+  return {
+    own,
+    touched: typed.some((amount) => amount !== undefined),
+    amounts: { listPricePerPiece, fixedDiscountPerPiece, promotionPerPiece },
+  }
+}
+
+const needsWarehouse = () =>
+  new AppError('invalid', 'Indica el almacén del costo del proveedor.')
 
 const required = () =>
   new AppError(
@@ -199,12 +224,17 @@ export function mapConflict(error: unknown): unknown {
 export async function insertProduct(
   tx: Executor,
   input: ProductInput,
+  actor?: Actor,
 ): Promise<Product> {
-  return (await insertProductRows(tx, input)).product
+  return (await insertProductRows(tx, input, actor)).product
 }
 
 /** `insertProduct` that also reports the presentation ids in input order. */
-async function insertProductRows(tx: Executor, input: ProductInput) {
+async function insertProductRows(
+  tx: Executor,
+  input: ProductInput,
+  actor?: Actor,
+) {
   const { presentations: rawRows, defaultIndex, ...fields } = input
   const values = cleaned(fields) as ProductFields
   if (!rawRows.length || requiredKeys.some((key) => !values[key])) {
@@ -215,13 +245,23 @@ async function insertProductRows(tx: Executor, input: ProductInput) {
     new Map(),
     'El código de barras ya existe.',
   )
-  requireNetCost({
+  const amounts = {
     listPricePerPiece: values.listPricePerPiece ?? 0,
     fixedDiscountPerPiece: values.fixedDiscountPerPiece ?? 0,
     promotionPerPiece: values.promotionPerPiece ?? 0,
-  })
+  }
+  requireNetCost(amounts)
   await requireSupplier(tx, values.supplierId)
-  const [created] = await tx.insert(products).values(values).returning()
+  const { own } = splitAmounts(values)
+  const [created] = await tx
+    .insert(products)
+    .values(own as typeof products.$inferInsert)
+    .returning()
+  // The cost starts equal in every warehouse and diverges from there.
+  // Without an actor (CSV import, no cost typed) no row is written: zero is the default.
+  if (actor) {
+    await insertCostInAllWarehouses(tx, actor, created.id, amounts, 'manual')
+  }
   const presentationIds = await writeSet(tx, created.id, rows, defaultIndex)
   return { product: await loadProduct(tx, created.id), presentationIds }
 }
@@ -260,6 +300,7 @@ export async function createProduct(
       const { product, presentationIds } = await insertProductRows(
         tx,
         productFields,
+        actor,
       )
       if (warehouseId && wanted.length) {
         await requireWarehouse(tx, warehouseId)
@@ -281,44 +322,73 @@ export async function createProduct(
   }
 }
 
-/** Applies a validated patch inside the caller's transaction; no permission check. */
+/**
+ * Applies a validated patch inside the caller's transaction; no permission
+ * check. Supplier amounts in the patch are saved as a new cost of
+ * `warehouseId` (required then), merged with that warehouse's current cost.
+ */
 export async function patchProduct(
   tx: Executor,
+  actor: Actor,
   id: string,
   patch: ProductPatch,
+  warehouseId?: string,
 ): Promise<Product> {
   const values = cleaned(patch)
+  const { own, touched, amounts } = splitAmounts(values)
   const stored = await loadProduct(tx, id)
   await requireSupplier(tx, values.supplierId)
-  // Only a patch that touches an amount is checked, merged with the stored ones.
-  if (amountKeys.some((key) => values[key] !== undefined)) {
-    requireNetCost({
-      listPricePerPiece: values.listPricePerPiece ?? stored.listPricePerPiece,
-      fixedDiscountPerPiece:
-        values.fixedDiscountPerPiece ?? stored.fixedDiscountPerPiece,
-      promotionPerPiece: values.promotionPerPiece ?? stored.promotionPerPiece,
-    })
+  if (touched) {
+    if (!warehouseId) throw needsWarehouse()
+    await requireWarehouse(tx, warehouseId)
+    const merged = await mergedCost(tx, warehouseId, id, amounts)
+    requireNetCost(merged)
+    await insertCosts(
+      tx,
+      actor,
+      [{ ...merged, warehouseId, productId: id }],
+      'manual',
+    )
   }
-  if (Object.keys(values).length) {
+  if (Object.keys(own).length) {
     const updated = await tx
       .update(products)
-      .set(values)
-      .where(eq(products.id, id))
+      .set(own)
+      .where(eq(products.id, stored.id))
       .returning({ id: products.id })
     if (!updated.length) throw productNotFound()
   }
   return loadProduct(tx, id)
 }
 
+/** The warehouse's current cost with the given amounts laid over it. */
+async function mergedCost(
+  tx: Executor,
+  warehouseId: string,
+  productId: string,
+  amounts: Partial<CostAmounts>,
+): Promise<CostAmounts> {
+  const stored = await currentCost(tx, warehouseId, productId)
+  return {
+    listPricePerPiece: amounts.listPricePerPiece ?? stored.listPricePerPiece,
+    fixedDiscountPerPiece:
+      amounts.fixedDiscountPerPiece ?? stored.fixedDiscountPerPiece,
+    promotionPerPiece: amounts.promotionPerPiece ?? stored.promotionPerPiece,
+  }
+}
+
 export async function updateProduct(
   actor: Actor,
   id: string,
   patch: ProductPatch,
+  warehouseId?: string,
 ): Promise<Product> {
   authorize(actor, 'catalog.manage')
   cleaned(patch)
   try {
-    return await db.transaction((tx) => patchProduct(tx, id, patch))
+    return await db.transaction((tx) =>
+      patchProduct(tx, actor, id, patch, warehouseId),
+    )
   } catch (error) {
     throw mapConflict(error)
   }
@@ -328,30 +398,37 @@ export async function updateProduct(
 export type PieceCost = Pick<ProductFields, (typeof amountKeys)[number]>
 
 /**
- * Saves only the supplier amounts of a product; only the owner may. Keys other than the three amounts are ignored, and the result
- * is checked merged with the stored amounts.
+ * Saves the supplier amounts of a product in one warehouse as a new cost row;
+ * only the owner may. Keys other than the three amounts are ignored, and the
+ * result is checked merged with the warehouse's current amounts. Other
+ * warehouses keep their cost.
  */
 export async function savePieceCost(
   actor: Actor,
   id: string,
   cost: PieceCost,
+  warehouseId: string,
 ): Promise<Product> {
   authorize(actor, 'catalog.cost')
-  const values = cleaned({
-    listPricePerPiece: cost.listPricePerPiece,
-    fixedDiscountPerPiece: cost.fixedDiscountPerPiece,
-    promotionPerPiece: cost.promotionPerPiece,
-  })
+  const { amounts, touched } = splitAmounts(
+    cleaned({
+      listPricePerPiece: cost.listPricePerPiece,
+      fixedDiscountPerPiece: cost.fixedDiscountPerPiece,
+      promotionPerPiece: cost.promotionPerPiece,
+    }),
+  )
   return db.transaction(async (tx) => {
-    const stored = await loadProduct(tx, id)
-    requireNetCost({
-      listPricePerPiece: values.listPricePerPiece ?? stored.listPricePerPiece,
-      fixedDiscountPerPiece:
-        values.fixedDiscountPerPiece ?? stored.fixedDiscountPerPiece,
-      promotionPerPiece: values.promotionPerPiece ?? stored.promotionPerPiece,
-    })
-    if (Object.keys(values).length) {
-      await tx.update(products).set(values).where(eq(products.id, id))
+    await loadProduct(tx, id)
+    await requireWarehouse(tx, warehouseId)
+    if (touched) {
+      const merged = await mergedCost(tx, warehouseId, id, amounts)
+      requireNetCost(merged)
+      await insertCosts(
+        tx,
+        actor,
+        [{ ...merged, warehouseId, productId: id }],
+        'manual',
+      )
     }
     return loadProduct(tx, id)
   })

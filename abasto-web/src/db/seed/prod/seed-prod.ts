@@ -14,6 +14,7 @@ import { bootstrapOwner } from '#/modules/access/services/access'
 import { businessSettings } from '#/modules/business/db/schema'
 import { presentations, products, suppliers } from '#/modules/catalog/db/schema'
 import { customers } from '#/modules/customers/db/schema'
+import { productCosts } from '#/modules/pricing/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 import businessSnapshot from '#/db/seed/prod/business-settings.json'
 import customerSnapshot from '#/db/seed/prod/customers.json'
@@ -86,6 +87,23 @@ export async function seedProd(input: ProdSeedInput): Promise<ProdSeedSummary> {
   })
 
   const owner = await bootstrapOwner({ name, email, password: input.password })
+  // The snapshot's supplier amounts become the cost of every product in every
+  // warehouse; they need the owner as author, so they follow the bootstrap.
+  const costRows = warehouseSnapshot.flatMap(({ id: warehouseId }) =>
+    productSnapshot.map((row) => ({
+      warehouseId,
+      productId: row.id,
+      listPricePerPiece: row.listPricePerPiece,
+      fixedDiscountPerPiece: row.fixedDiscountPerPiece,
+      promotionPerPiece: row.promotionPerPiece,
+      createdBy: owner.id,
+      reason: 'Catálogo inicial',
+      source: 'migration' as const,
+    })),
+  )
+  for (let start = 0; start < costRows.length; start += 1000) {
+    await db.insert(productCosts).values(costRows.slice(start, start + 1000))
+  }
   return {
     warehouses: warehouseSnapshot.length,
     suppliers: supplierSnapshot.length,

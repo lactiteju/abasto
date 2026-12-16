@@ -6,6 +6,7 @@ import { resetDatabase } from '#/db/testing'
 import type { AppErrorCode } from '#/lib/errors'
 import { presentations, products } from '#/modules/catalog/db/schema'
 import { updateProduct } from '#/modules/catalog/services/products'
+import { productCosts } from '#/modules/pricing/db/schema'
 import { updateSupplier } from '#/modules/catalog/services/suppliers'
 import {
   lots,
@@ -161,11 +162,16 @@ describe('createSupplierOrder', () => {
 
   test('the discount is rounded once on the whole line, half up', async () => {
     const fx = await setupSupplierOrders()
-    await updateProduct(fx.owner, fx.free.id, {
-      listPricePerPiece: 56,
-      fixedDiscountPerPiece: 25,
-      promotionPerPiece: 0,
-    })
+    await updateProduct(
+      fx.owner,
+      fx.free.id,
+      {
+        listPricePerPiece: 56,
+        fixedDiscountPerPiece: 25,
+        promotionPerPiece: 0,
+      },
+      fx.a.id,
+    )
     // Gross: 18 pieces × 0.0056 = 10.08 cents → 10. Discount: 18 × 0.0025 = 0.0450 → 4.5 cents → 5;
     // per box (2.5 → 3) × 3 would be 9.
     const created = await createSupplierOrder(
@@ -182,11 +188,16 @@ describe('createSupplierOrder', () => {
 
   test('the worked example: 192 boxes of 12 at 33.4201 a piece net 71562.47', async () => {
     const fx = await setupSupplierOrders()
-    await updateProduct(fx.owner, fx.milk.id, {
-      listPricePerPiece: 334201,
-      fixedDiscountPerPiece: 800,
-      promotionPerPiece: 22800,
-    })
+    await updateProduct(
+      fx.owner,
+      fx.milk.id,
+      {
+        listPricePerPiece: 334201,
+        fixedDiscountPerPiece: 800,
+        promotionPerPiece: 22800,
+      },
+      fx.a.id,
+    )
     const created = await createSupplierOrder(
       fx.owner,
       orderOf(fx, { lines: [lineFor(fx.milk, 192)] }),
@@ -204,7 +215,12 @@ describe('createSupplierOrder', () => {
 
   test('a discount and promotion equal to the list price cost nothing', async () => {
     const fx = await setupSupplierOrders()
-    await updateProduct(fx.owner, fx.milk.id, { listPricePerPiece: 800 })
+    await updateProduct(
+      fx.owner,
+      fx.milk.id,
+      { listPricePerPiece: 800 },
+      fx.a.id,
+    )
     // 24 pieces × 0.0800 = 1.92 gross and 1.92 of discount.
     const created = await createSupplierOrder(
       fx.owner,
@@ -220,10 +236,15 @@ describe('createSupplierOrder', () => {
   test('rejects a product whose discount and promotion exceed its list price', async () => {
     const fx = await setupSupplierOrders()
     // Legacy state the catalog rules no longer allow: milk carries 0.0800 of discounts but a zero list price.
-    await db
-      .update(products)
-      .set({ listPricePerPiece: 0 })
-      .where(eq(products.id, fx.milk.id))
+    await db.insert(productCosts).values({
+      warehouseId: fx.a.id,
+      productId: fx.milk.id,
+      listPricePerPiece: 0,
+      fixedDiscountPerPiece: 500,
+      promotionPerPiece: 300,
+      createdBy: fx.owner.userId,
+      source: 'migration',
+    })
     await rejectsCreate(
       fx,
       orderOf(fx, { lines: [lineFor(fx.milk, 1)] }),
@@ -1188,11 +1209,16 @@ describe('legacy and listing', () => {
   test('catalog price, discount and promotion changes after ordering do not alter the order', async () => {
     const fx = await setupSupplierOrders()
     const order = await pendingOrder(fx)
-    await updateProduct(fx.owner, fx.milk.id, {
-      listPricePerPiece: 20000,
-      fixedDiscountPerPiece: 0,
-      promotionPerPiece: 0,
-    })
+    await updateProduct(
+      fx.owner,
+      fx.milk.id,
+      {
+        listPricePerPiece: 20000,
+        fixedDiscountPerPiece: 0,
+        promotionPerPiece: 0,
+      },
+      fx.a.id,
+    )
     expect(
       (await getSupplierOrder(fx.owner, order.id)).lines.find(
         (line) => line.productId === fx.milk.id,
