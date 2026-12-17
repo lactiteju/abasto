@@ -13,7 +13,7 @@ import { getWarehouseStock } from '#/modules/inventory/services/stock-reads'
 import { listOrders } from '#/modules/orders/services/order-reads'
 import { getReservationHours } from '#/modules/orders/services/reservation-settings'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
-import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
 import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 
 /** The selected warehouse (or the first operable one) with its orders and composer data. */

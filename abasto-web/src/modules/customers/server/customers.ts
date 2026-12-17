@@ -11,7 +11,7 @@ import {
 import { listCustomerOrders } from '#/modules/customers/server/customer-orders'
 import { saveCustomer } from '#/modules/customers/server/save-customer'
 import { z } from 'zod'
-import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
 import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 import {
   listCommercialRules,

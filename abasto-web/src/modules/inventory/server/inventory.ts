@@ -35,7 +35,7 @@ import {
 } from '#/modules/inventory/services/stock-reads'
 import type { InventoryOverview } from '#/modules/inventory/types/stock'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
-import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
 import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 import { businessDate } from '#/lib/utils/format'

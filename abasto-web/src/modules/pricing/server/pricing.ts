@@ -15,7 +15,7 @@ import {
 import { setPrices } from '#/modules/pricing/services/prices'
 import { currentCosts } from '#/modules/pricing/services/product-costs'
 import { db } from '#/db'
-import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
 import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 

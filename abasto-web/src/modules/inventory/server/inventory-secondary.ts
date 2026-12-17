@@ -11,7 +11,7 @@ import {
   listTransferDestinations,
   listWarehouseTransfers,
 } from '#/modules/transfers/services/transfer-reads'
-import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
 import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 
