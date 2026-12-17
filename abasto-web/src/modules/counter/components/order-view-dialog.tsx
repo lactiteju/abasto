@@ -232,7 +232,7 @@ export function OrderViewDialog({
               }}
             />
           )}
-          {order.status === 'Recogido' && (
+          {(order.status === 'Recogido' || order.status === 'Reservado') && (
             <RemissionNoteButton
               orderId={order.id}
               order={order}

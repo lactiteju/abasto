@@ -17,9 +17,10 @@ const labels = (input: Parameters<typeof orderRowMenuItems>[0]) =>
   orderRowMenuItems(input).map((item) => item.label)
 
 describe('orderRowMenuItems', () => {
-  test('Reservado only offers Ver pedido', () => {
+  test('Reservado offers Nota PDF so the customer can pay before pickup, never Editar venta', () => {
     expect(labels({ ...base, status: 'Reservado', canReopen: true })).toEqual([
       'Ver pedido',
+      'Nota PDF',
     ])
   })
 

@@ -17,7 +17,8 @@ export function orderRowMenuItems(input: RowMenuInput): RowMenuItem[] {
   const items: RowMenuItem[] = [
     { key: 'view', label: 'Ver pedido', onSelect: input.onView },
   ]
-  if (delivered) {
+  // A reserved sale prints its note too: the customer pays from it before pickup.
+  if (delivered || input.status === 'Reservado') {
     items.push({
       key: 'pdf',
       label: input.pdfPending ? 'Generando…' : 'Nota PDF',
