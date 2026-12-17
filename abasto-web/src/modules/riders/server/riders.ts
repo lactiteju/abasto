@@ -21,7 +21,7 @@ import {
 import { editSettlement } from '#/modules/riders/services/settlement-edit'
 import { editAssignmentLoad } from '#/modules/riders/services/assignment-edit'
 import { rechargeAssignment } from '#/modules/riders/services/recharge'
-import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
 import {
   createRider,
   renameRider,
