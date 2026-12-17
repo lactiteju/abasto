@@ -12,18 +12,22 @@ import {
 } from '#/modules/riders/services/assignment-reads'
 import { listRiders } from '#/modules/riders/services/riders'
 import type { RidersOverview } from '#/modules/riders/lib/riders-view'
+import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 
 /** The selected warehouse (or the first operable one) with riders and today's assignments. */
 export async function getRidersOverview(
   actor: Actor,
   warehouseId?: string,
+  cookieId?: string | null,
 ): Promise<RidersOverview> {
   const warehouses = (await listWarehouses(actor)).filter(({ id }) =>
     can(actor, 'warehouse.operate', id),
   )
-  const selected =
-    warehouses.find(({ id }) => id === warehouseId) ?? warehouses.at(0)
+  const selected = pickWarehouse(warehouses, {
+    requestedId: warehouseId,
+    cookieId,
+  })
   const now = new Date()
   if (!selected) {
     return {

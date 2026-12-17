@@ -11,6 +11,8 @@ import {
   listTransferDestinations,
   listWarehouseTransfers,
 } from '#/modules/transfers/services/transfer-reads'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 
 const emptyPendings = { restock: [], returns: [], credits: [], history: [] }
@@ -48,8 +50,10 @@ export const inventorySecondaryFn = createServerFn({ method: 'GET' })
     runWithActor(async (actor): Promise<InventorySecondary> => {
       const { warehouseId } = parseInput(overviewInput, data)
       const warehouses = await listWarehouses(actor)
-      const selected =
-        warehouses.find(({ id }) => id === warehouseId) ?? warehouses.at(0)
+      const selected = pickWarehouse(warehouses, {
+        requestedId: warehouseId,
+        cookieId: warehouseRequest(warehouseId).cookieId,
+      })
       if (!selected) {
         return {
           transfers: { transfers: [], destinations: [] },

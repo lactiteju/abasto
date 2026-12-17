@@ -84,9 +84,6 @@ function InventoryRoute() {
           search: ({ accion: _a, producto: _p, lote: _l, ...rest }) => rest,
         })
       }
-      onSelectWarehouse={(almacen) =>
-        void navigate({ search: (current) => ({ ...current, almacen }) })
-      }
     />
   )
 }

@@ -23,15 +23,11 @@ export const Route = createFileRoute('/mostrador')({
 
 function CounterRoute() {
   const overview = Route.useLoaderData()
-  const navigate = Route.useNavigate()
   return (
     <CounterPage
       // A different warehouse starts with fresh filters.
       key={overview.selectedId ?? 'none'}
       overview={overview}
-      onSelectWarehouse={(almacen) =>
-        void navigate({ search: (current) => ({ ...current, almacen }) })
-      }
     />
   )
 }

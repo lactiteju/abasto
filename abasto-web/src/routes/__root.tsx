@@ -19,6 +19,8 @@ import {
   isStorePath,
 } from '#/modules/access/lib/route-access'
 import { getSessionUser } from '#/modules/access/server/session'
+import { activeWarehouseFn } from '#/modules/warehouses/server/active-warehouse'
+import type { WarehouseNav } from '#/modules/warehouses/types/warehouse-nav'
 import { workspace } from '#/config/workspace'
 import { getBusinessFn } from '#/modules/business/server/business'
 import { Toaster } from '#/components/ui/sonner'
@@ -32,19 +34,44 @@ interface MyRouterContext {
   queryClient: QueryClient
 }
 
+/** `?almacen=` of the URL being loaded, if any. */
+function requestedWarehouse(search: unknown): string | undefined {
+  const value = (search as { almacen?: unknown } | undefined)?.almacen
+  return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+/** Topbar warehouse selector data; the shell must still render if it fails. */
+async function loadWarehouseNav(
+  requested?: string,
+): Promise<WarehouseNav | null> {
+  try {
+    const result = await activeWarehouseFn({ data: { requested } })
+    return result.ok ? result.data : null
+  } catch {
+    return null
+  }
+}
+
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   beforeLoad: async ({ location }) => {
-    const { user, business } = await loadRootSession(async () => {
-      const [sessionUser, businessInfo] = await Promise.all([
+    const requested = requestedWarehouse(location.search)
+    const { user, business, warehouseNav } = await loadRootSession(async () => {
+      const [sessionUser, businessInfo, nav] = await Promise.all([
         getSessionUser(),
         // Loaded once for the whole app; a failed read must not take the app down.
         getBusinessFn().then(
           (result) => (result.ok ? result.data : { ...workspace.business }),
           () => ({ ...workspace.business }),
         ),
+        loadWarehouseNav(requested),
       ])
-      return { user: sessionUser, business: businessInfo }
+      return { user: sessionUser, business: businessInfo, warehouseNav: nav }
     })
+    // A deep link (?almacen=) changes the active warehouse: the cached nav is stale.
+    const nav =
+      requested && warehouseNav?.selectedId !== requested
+        ? await loadWarehouseNav(requested)
+        : warehouseNav
     const access = decideRouteAccess(user?.role ?? null, location.pathname)
     if (access.kind === 'redirect') {
       if (access.to === '/login') {
@@ -55,7 +82,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       }
       throw redirect({ to: access.to })
     }
-    return { user, business }
+    return { user, business, warehouseNav: nav }
   },
   head: ({ match }) => ({
     meta: [
@@ -87,7 +114,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 /** Login and the customer store render bare; staff pages sit inside the shell. */
 function RootLayout() {
-  const { user } = Route.useRouteContext()
+  const { user, warehouseNav } = Route.useRouteContext()
   const pathname = useLocation({ select: (location) => location.pathname })
   if (!user || pathname === '/login' || isStorePath(pathname)) {
     return (
@@ -97,7 +124,7 @@ function RootLayout() {
     )
   }
   return (
-    <AppShell user={user}>
+    <AppShell user={user} warehouseNav={warehouseNav}>
       <RoutePending>
         <Outlet />
       </RoutePending>

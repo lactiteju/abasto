@@ -23,15 +23,11 @@ export const Route = createFileRoute('/repartos')({
 
 function RepartosRoute() {
   const overview = Route.useLoaderData()
-  const navigate = Route.useNavigate()
   return (
     <RepartosPage
       // A different warehouse starts with fresh dialogs.
       key={overview.selectedId ?? 'none'}
       overview={overview}
-      onSelectWarehouse={(almacen) =>
-        void navigate({ search: (current) => ({ ...current, almacen }) })
-      }
     />
   )
 }

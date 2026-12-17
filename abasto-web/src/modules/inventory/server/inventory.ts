@@ -35,6 +35,8 @@ import {
 } from '#/modules/inventory/services/stock-reads'
 import type { InventoryOverview } from '#/modules/inventory/types/stock'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 import { businessDate } from '#/lib/utils/format'
 
@@ -52,8 +54,12 @@ export const inventoryOverviewFn = createServerFn({ method: 'GET' })
         canManage: can(actor, 'warehouse.manage', warehouse.id),
         canAdjustStock: can(actor, 'stock.adjust', warehouse.id),
       }))
-      const selected =
-        warehouses.find(({ id }) => id === warehouseId) ?? warehouses.at(0)
+      const request = warehouseRequest(warehouseId)
+      const selected = pickWarehouse(warehouses, {
+        requestedId: warehouseId,
+        cookieId: request.cookieId,
+      })
+      request.remember(selected?.id)
       const today = businessDate()
       if (!selected) {
         return {

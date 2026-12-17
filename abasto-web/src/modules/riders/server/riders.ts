@@ -21,6 +21,7 @@ import {
 import { editSettlement } from '#/modules/riders/services/settlement-edit'
 import { editAssignmentLoad } from '#/modules/riders/services/assignment-edit'
 import { rechargeAssignment } from '#/modules/riders/services/recharge'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
 import {
   createRider,
   renameRider,
@@ -30,9 +31,17 @@ import {
 export const ridersOverviewFn = createServerFn({ method: 'GET' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
-    runWithActor((actor) =>
-      getRidersOverview(actor, parseInput(overviewInput, data).warehouseId),
-    ),
+    runWithActor(async (actor) => {
+      const { warehouseId } = parseInput(overviewInput, data)
+      const request = warehouseRequest(warehouseId)
+      const overview = await getRidersOverview(
+        actor,
+        warehouseId,
+        request.cookieId,
+      )
+      request.remember(overview.selectedId)
+      return overview
+    }),
   )
 
 export const createRiderFn = createServerFn({ method: 'POST' })

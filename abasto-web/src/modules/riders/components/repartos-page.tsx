@@ -2,9 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { PageHeading } from '#/components/page-heading'
-import { FieldSelect } from '#/modules/counter/components/form-controls'
 import { WarningInline } from '#/modules/inventory/components/info-blocks'
-import { hasWarehouseChoice } from '#/modules/warehouses/lib/warehouse-choice'
 import { AssignmentProductsDialog } from '#/modules/riders/components/assignment-products-dialog'
 import { AssignmentsSection } from '#/modules/riders/components/assignments-section'
 import { printLoadNote } from '#/modules/riders/hooks/use-load-note'
@@ -28,7 +26,6 @@ import type { Rider } from '#/modules/riders/services/riders'
 
 type RepartosPageProps = {
   overview: RidersOverview
-  onSelectWarehouse: (warehouseId: string) => void
 }
 
 type Open =
@@ -70,10 +67,7 @@ function NextAssignmentDialog({
 }
 
 /** Repartos: stock loaned to delivery riders for the day, settled at night. */
-export function RepartosPage({
-  overview,
-  onSelectWarehouse,
-}: RepartosPageProps) {
+export function RepartosPage({ overview }: RepartosPageProps) {
   const business = useBusiness()
   const [open, setOpen] = useState<Open>()
   const close = () => setOpen(undefined)
@@ -116,30 +110,6 @@ export function RepartosPage({
   return (
     <>
       {heading}
-      <div className="mb-5 flex flex-wrap items-end gap-4">
-        {hasWarehouseChoice(overview.warehouses) ? (
-          <label className="flex min-w-[220px] flex-col gap-[7px] text-[13px] font-medium text-[#513f45]">
-            Almacén
-            <FieldSelect
-              value={selected.id}
-              onChange={(event) => onSelectWarehouse(event.target.value)}
-            >
-              {overview.warehouses.map((warehouse) => (
-                <option key={warehouse.id} value={warehouse.id}>
-                  {warehouse.name}
-                </option>
-              ))}
-            </FieldSelect>
-          </label>
-        ) : (
-          <p className="flex min-w-[220px] flex-col gap-[7px] text-[13px] font-medium text-[#513f45]">
-            Almacén
-            <span className="text-[15px] font-semibold text-[#2f2328]">
-              {selected.name}
-            </span>
-          </p>
-        )}
-      </div>
       {!overview.cash && (
         <WarningInline className="mt-0 mb-5">
           {hasOpen
