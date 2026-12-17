@@ -15,6 +15,8 @@ import {
 import { setPrices } from '#/modules/pricing/services/prices'
 import { currentCosts } from '#/modules/pricing/services/product-costs'
 import { db } from '#/db'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
+import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 
 /** Warehouses the actor sees, flagged with whether they may read costs (`canManage`) and change prices (`canEditPrices`, owner only). */
@@ -31,8 +33,12 @@ export const pricingOverviewFn = createServerFn({ method: 'GET' })
         canManage: can(actor, 'warehouse.manage', warehouse.id),
         canEditPrices: can(actor, 'catalog.manage'),
       }))
-      const selected =
-        warehouses.find(({ id }) => id === warehouseId) ?? warehouses.at(0)
+      const request = warehouseRequest(warehouseId)
+      const selected = pickWarehouse(warehouses, {
+        requestedId: warehouseId,
+        cookieId: request.cookieId,
+      })
+      request.remember(selected?.id)
       const rows = selected ? await listWarehousePrices(actor, selected.id) : []
       // Supplier costs of the selected warehouse, only for those who may read them.
       const costs =

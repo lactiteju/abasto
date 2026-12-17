@@ -1,8 +1,6 @@
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
-import { FieldSelect } from '#/modules/counter/components/form-controls'
-import { hasWarehouseChoice } from '#/modules/warehouses/lib/warehouse-choice'
 import { PageHeading } from '#/components/page-heading'
 import { CustomerButton } from '#/modules/customers/components/customer-button'
 import { CustomerDetailDialog } from '#/modules/customers/components/customer-detail-dialog'
@@ -21,15 +19,10 @@ type Editor = { customerId?: string } | undefined
 type CustomersPageProps = {
   overview: CustomersOverview
   presentations: ReadonlyArray<PresentationOption>
-  onSelectWarehouse: (warehouseId: string) => void
 }
 
-export function CustomersPage({
-  overview,
-  presentations,
-  onSelectWarehouse,
-}: CustomersPageProps) {
-  const { canManage, customers, rules, warehouses, selectedId } = overview
+export function CustomersPage({ overview, presentations }: CustomersPageProps) {
+  const { canManage, customers, rules, selectedId } = overview
   const warehouseId = selectedId ?? ''
   const save = useSaveCustomer(warehouseId)
   const [query, setQuery] = useState('')
@@ -51,25 +44,6 @@ export function CustomersPage({
         description="Conoce a quién le vendes y bajo qué condiciones."
         actions={
           <>
-            {hasWarehouseChoice(warehouses) && (
-              <label className="flex min-w-[200px] items-center gap-2 text-[13px] font-medium text-[#513f45]">
-                <span className="shrink-0">Almacén</span>
-                <FieldSelect
-                  value={warehouseId}
-                  onChange={(event) => {
-                    setDetailId(undefined)
-                    setEditor(undefined)
-                    onSelectWarehouse(event.target.value)
-                  }}
-                >
-                  {warehouses.map((warehouse) => (
-                    <option key={warehouse.id} value={warehouse.id}>
-                      {warehouse.name}
-                    </option>
-                  ))}
-                </FieldSelect>
-              </label>
-            )}
             {canManage && selectedId && (
               <CustomerButton
                 tone="primary"

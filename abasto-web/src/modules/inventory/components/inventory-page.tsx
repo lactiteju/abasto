@@ -93,7 +93,6 @@ type InventoryPageProps = {
   initialAction?: InventoryAction
   /** Called when that dialog closes, so a reload does not reopen it. */
   onActionDone?: () => void
-  onSelectWarehouse: (warehouseId: string) => void
 }
 
 const tabs: Array<{ name: string; icon: LucideIcon }> = [
@@ -137,7 +136,6 @@ export function InventoryPage({
   initialQuery,
   initialAction,
   onActionDone,
-  onSelectWarehouse,
 }: InventoryPageProps) {
   const business = useBusiness()
   const [tab, setTab] = useState('Productos')
@@ -309,10 +307,6 @@ export function InventoryPage({
       <WarehouseSummary
         warehouses={overview.warehouses}
         selectedId={selected.id}
-        onWarehouseChange={(id) => {
-          setFilter('Todos')
-          onSelectWarehouse(id)
-        }}
         counts={{ products: stock.length, low, soldOut }}
         canManage={canManage}
         onStat={(next) => {

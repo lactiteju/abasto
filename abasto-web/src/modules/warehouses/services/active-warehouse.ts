@@ -1,17 +1,19 @@
 import { can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
+import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { getPreferredWarehouseId } from '#/modules/warehouses/services/preferred-warehouse'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 import type { ListedWarehouse } from '#/modules/warehouses/services/warehouses'
 
 /**
- * The warehouse the actor works in: URL choice → the user's default → the
- * business default → the first one. Only warehouses the actor operates
- * (owner: all; staff: assigned) can be selected.
+ * The warehouse the actor works in: URL choice → the topbar cookie → the
+ * user's default → the business default → the first one. Only warehouses the
+ * actor operates (owner: all; staff: assigned) can be selected.
  */
 export async function resolveActiveWarehouse(
   actor: Actor,
   requestedId?: string,
+  cookieId?: string | null,
 ): Promise<{
   warehouses: Array<ListedWarehouse>
   selected: ListedWarehouse | undefined
@@ -22,14 +24,13 @@ export async function resolveActiveWarehouse(
     can(actor, 'warehouse.operate', id),
   )
   const preferred = await getPreferredWarehouseId(actor)
-  const selected =
-    warehouses.find(({ id }) => id === requestedId) ??
-    warehouses.find(({ id }) => id === preferred) ??
-    warehouses.find(({ isDefault }) => isDefault) ??
-    warehouses.at(0)
   return {
     warehouses,
-    selected,
+    selected: pickWarehouse(warehouses, {
+      requestedId,
+      cookieId,
+      preferredId: preferred,
+    }),
     preferredId: warehouses.some(({ id }) => id === preferred)
       ? preferred
       : null,

@@ -27,14 +27,12 @@ export const Route = createFileRoute('/catalogo')({
   component: function Catalog() {
     const { products, suppliers, pricing } = Route.useLoaderData()
     const { user } = Route.useRouteContext()
-    const navigate = Route.useNavigate()
     return (
       <CatalogPage
         products={products}
         suppliers={suppliers}
         canManage={user?.role === 'owner'}
         pricing={pricing}
-        onSelectWarehouse={(almacen) => void navigate({ search: { almacen } })}
       />
     )
   },

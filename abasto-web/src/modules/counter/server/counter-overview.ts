@@ -13,6 +13,7 @@ import { getWarehouseStock } from '#/modules/inventory/services/stock-reads'
 import { listOrders } from '#/modules/orders/services/order-reads'
 import { getReservationHours } from '#/modules/orders/services/reservation-settings'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
 import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 
 /** The selected warehouse (or the first operable one) with its orders and composer data. */
@@ -20,10 +21,13 @@ export async function getCounterOverview(
   actor: Actor,
   warehouseId?: string,
 ): Promise<CounterOverview> {
+  const request = warehouseRequest(warehouseId)
   const { warehouses, selected, preferredId } = await resolveActiveWarehouse(
     actor,
     warehouseId,
+    request.cookieId,
   )
+  request.remember(selected?.id)
   const base = {
     warehouses,
     preferredId,

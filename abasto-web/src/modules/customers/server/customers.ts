@@ -11,6 +11,7 @@ import {
 import { listCustomerOrders } from '#/modules/customers/server/customer-orders'
 import { saveCustomer } from '#/modules/customers/server/save-customer'
 import { z } from 'zod'
+import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse'
 import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 import {
   listCommercialRules,
@@ -45,8 +46,10 @@ export const customersOverviewFn = createServerFn({ method: 'GET' })
   .handler(({ data }) =>
     runWithActor(async (actor): Promise<CustomersOverview> => {
       const requested = parseInput(overviewInput, data).warehouseId
+      const request = warehouseRequest(requested)
       const { warehouses, selected, preferredId } =
-        await resolveActiveWarehouse(actor, requested)
+        await resolveActiveWarehouse(actor, requested, request.cookieId)
+      request.remember(selected?.id)
       const customers = selected
         ? await listCustomers(actor, { warehouseId: selected.id })
         : []

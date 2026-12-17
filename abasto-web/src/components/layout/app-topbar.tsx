@@ -5,9 +5,17 @@ import { Button } from '#/components/ui/button'
 import { SidebarTrigger } from '#/components/ui/sidebar'
 import { navItemForPath } from '#/config/navigation'
 import { authClient } from '#/lib/auth-client'
+import { WarehouseSwitcher } from '#/modules/warehouses/components/warehouse-switcher'
+import type { WarehouseNav } from '#/modules/warehouses/types/warehouse-nav'
 import type { SessionUser } from '#/modules/access/lib/session-user'
 
-export function AppTopbar({ user }: { user: SessionUser }) {
+export function AppTopbar({
+  user,
+  warehouseNav,
+}: {
+  user: SessionUser
+  warehouseNav?: WarehouseNav | null
+}) {
   const router = useRouter()
   const pathname = useLocation({ select: (location) => location.pathname })
   const current = navItemForPath(pathname)
@@ -23,6 +31,9 @@ export function AppTopbar({ user }: { user: SessionUser }) {
         >
           {current?.label ?? ''}
         </strong>
+        {warehouseNav && user.role !== 'customer' && (
+          <WarehouseSwitcher nav={warehouseNav} />
+        )}
       </div>
 
       <div className="flex items-center gap-2.5 tablet:gap-4">

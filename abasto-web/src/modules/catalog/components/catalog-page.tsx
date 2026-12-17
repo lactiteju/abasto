@@ -30,7 +30,6 @@ import {
 } from '#/modules/pricing/lib/product-costs'
 import { CardPrices } from '#/modules/pricing/components/card-prices'
 import { PriceHistorySheet } from '#/modules/pricing/components/price-history-sheet'
-import { WarehouseSelect } from '#/modules/pricing/components/warehouse-select'
 import { ProductPricesDialog } from '#/modules/pricing/forms/product-prices-dialog'
 import { usePricingActions } from '#/modules/pricing/hooks/use-pricing'
 import {
@@ -44,7 +43,6 @@ import type {
   CatalogSupplier,
 } from '#/modules/catalog/lib/catalog-types'
 import type { PricingOverview } from '#/modules/pricing/lib/price-table'
-import { hasWarehouseChoice } from '#/modules/warehouses/lib/warehouse-choice'
 
 type CatalogPageProps = {
   products: Array<CatalogProduct>
@@ -52,7 +50,6 @@ type CatalogPageProps = {
   /** `catalog.manage`: owner only; managers and other staff browse. */
   canManage: boolean
   pricing: PricingOverview
-  onSelectWarehouse: (id: string) => void
 }
 
 /** Editor target: `{}` creates a product, `{ productId }` edits one. */
@@ -72,7 +69,6 @@ export function CatalogPage({
   suppliers,
   canManage,
   pricing,
-  onSelectWarehouse,
 }: CatalogPageProps) {
   const actions = useCatalogActions()
   const pricingActions = usePricingActions(pricing.selectedId)
@@ -152,13 +148,6 @@ export function CatalogPage({
         published={published}
         paused={paused}
       >
-        {warehouse && hasWarehouseChoice(pricing.warehouses) && (
-          <WarehouseSelect
-            warehouses={pricing.warehouses}
-            value={warehouse.id}
-            onChange={onSelectWarehouse}
-          />
-        )}
         <SupplierSelect
           suppliers={suppliers}
           value={supplierId}

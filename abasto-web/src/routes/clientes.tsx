@@ -33,16 +33,12 @@ export const Route = createFileRoute('/clientes')({
 
 function CustomersRoute() {
   const { overview, presentations } = Route.useLoaderData()
-  const navigate = Route.useNavigate()
   return (
     <CustomersPage
       // A different warehouse starts with fresh filters.
       key={overview.selectedId ?? 'none'}
       overview={overview}
       presentations={presentations}
-      onSelectWarehouse={(almacen) =>
-        void navigate({ search: (current) => ({ ...current, almacen }) })
-      }
     />
   )
 }
