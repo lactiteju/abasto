@@ -14,6 +14,7 @@ const line = (
   productId: id,
   productName: name,
   sku: id === 'b' ? '' : 'SKU-' + id,
+  imageUrl: null,
   unit: 'pieza',
   packName: 'Caja',
   factor: 12,

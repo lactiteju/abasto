@@ -16,6 +16,8 @@ export type TransferLineView = {
   productId: string
   productName: string
   sku: string
+  /** Product photo URL; null when it has none. */
+  imageUrl: string | null
   unit: string
   /** Default box presentation name (the unit itself when there is none). */
   packName: string
@@ -67,6 +69,7 @@ async function hydrate(
         productId: transferLines.productId,
         productName: products.name,
         sku: products.sku,
+        imageUrl: products.imageUrl,
         unit: products.unit,
         presentationName: presentations.name,
         presentationFactor: presentations.factor,

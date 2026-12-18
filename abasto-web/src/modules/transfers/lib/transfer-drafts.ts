@@ -85,6 +85,23 @@ export function receiveInputFromDraft(
   return { ok: true, value: { transferId, lines: parsed } }
 }
 
+/** Received boxes + loose pieces as typed → base units text; blank when unreadable. */
+export function receivedUnitsText(entered: {
+  packs: string
+  loose: string
+  factor: number
+}): string {
+  const total = toBaseUnits(
+    {
+      packs: entered.packs.trim() || '0',
+      loose: entered.loose.trim() || '0',
+      factor: entered.factor,
+    },
+    { allowZero: true },
+  )
+  return total.ok ? String(total.value) : ''
+}
+
 /** Units that will not arrive, from the lines whose typed quantity is valid. */
 export function shortageOf(
   lines: ReadonlyArray<{ sent: number; received: string }>,
