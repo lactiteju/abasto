@@ -1,13 +1,19 @@
+import { useState } from 'react'
+
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
   PackageCheckIcon,
   PlusIcon,
+  EyeIcon,
   TruckIcon,
   XIcon,
 } from 'lucide-react'
 
-import { ActionButton } from '#/modules/inventory/components/action-button'
+import {
+  ActionButton,
+  IconButton,
+} from '#/modules/inventory/components/action-button'
 import { EmptyPanel } from '#/modules/inventory/components/empty-panel'
 import {
   ListBody,
@@ -20,10 +26,10 @@ import {
 import { SectionRow } from '#/modules/inventory/components/section-row'
 import { StockBadge } from '#/modules/inventory/components/stock-badge'
 import { dateLabel, timeLabel } from '#/modules/inventory/lib/format'
+import { TransferLoadDialog } from '#/modules/transfers/components/transfer-load-dialog'
 import { transferActions } from '#/modules/transfers/lib/transfer-drafts'
 import {
-  lineQuantityLabel,
-  rowSubtitle,
+  loadSummary,
   shortageLabel,
   transferStatusLabel,
 } from '#/modules/transfers/lib/transfer-labels'
@@ -49,6 +55,8 @@ export function TransfersTab({
   onReceive,
   onCancel,
 }: TransfersTabProps) {
+  const [viewingId, setViewingId] = useState<string | null>(null)
+  const viewing = transfers.find((transfer) => transfer.id === viewingId)
   return (
     <>
       <SectionRow
@@ -66,9 +74,7 @@ export function TransfersTab({
       {transfers.length ? (
         <ListPanel>
           <ListTable>
-            <ListHead>
-              {['Traslado', 'Productos', 'Estado', 'Fecha', '']}
-            </ListHead>
+            <ListHead>{['Traslado', 'Carga', 'Estado', 'Fecha', '']}</ListHead>
             <ListBody>
               {transfers.map((transfer) => (
                 <TransferRow
@@ -77,6 +83,7 @@ export function TransfersTab({
                   manages={manages}
                   onReceive={onReceive}
                   onCancel={onCancel}
+                  onView={(item) => setViewingId(item.id)}
                 />
               ))}
             </ListBody>
@@ -93,6 +100,17 @@ export function TransfersTab({
           }
         />
       )}
+      {viewing && (
+        <TransferLoadDialog
+          transfer={viewing}
+          canReceive={transferActions(viewing, manages).canReceive}
+          onReceive={(item) => {
+            setViewingId(null)
+            onReceive(item)
+          }}
+          onClose={() => setViewingId(null)}
+        />
+      )}
     </>
   )
 }
@@ -102,18 +120,20 @@ function TransferRow({
   manages,
   onReceive,
   onCancel,
+  onView,
 }: {
   transfer: TransferListItem
   manages: ReadonlySet<string>
   onReceive: (transfer: TransferListItem) => void
   onCancel: (transfer: TransferListItem) => void
+  onView: (transfer: TransferListItem) => void
 }) {
   const outgoing = transfer.direction === 'out'
   const Icon = outgoing ? ArrowUpRightIcon : ArrowDownLeftIcon
   const { canReceive, canCancel } = transferActions(transfer, manages)
   const created = new Date(transfer.createdAt).toISOString()
   return (
-    <ListRow>
+    <ListRow className="cursor-pointer" onClick={() => onView(transfer)}>
       <ListCell>
         <span className="flex items-center gap-[11px]">
           <span
@@ -132,20 +152,16 @@ function TransferRow({
                 : `Desde ${transfer.fromWarehouseName}`}
             </strong>
             <small className="block text-[#907e84]">
-              {rowSubtitle(transfer)}
+              {outgoing
+                ? `Desde ${transfer.fromWarehouseName}`
+                : `Hacia ${transfer.toWarehouseName}`}
+              {' · '}Enviado por {transfer.createdByName}
             </small>
           </span>
         </span>
       </ListCell>
       <ListCell>
-        {transfer.lines.map((line) => (
-          <span key={line.id} className="block">
-            <strong>{line.productName}</strong> {lineQuantityLabel(line)}
-            {line.lotCode ? (
-              <small className="ml-1 text-[#907e84]">lote {line.lotCode}</small>
-            ) : null}
-          </span>
-        ))}
+        {loadSummary(transfer)}
         {transfer.notes && (
           <small className="block text-[#907e84]">{transfer.notes}</small>
         )}
@@ -163,7 +179,13 @@ function TransferRow({
         <small className="block text-[#907e84]">{timeLabel(created)}</small>
       </ListCell>
       <ListCell>
-        <span className="flex flex-wrap justify-end gap-2">
+        <span
+          className="flex flex-wrap items-center justify-end gap-2"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <IconButton aria-label="Ver carga" onClick={() => onView(transfer)}>
+            <EyeIcon size={18} />
+          </IconButton>
           {canReceive && (
             <ActionButton
               tone="primary"
