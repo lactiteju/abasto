@@ -78,3 +78,25 @@ export function rowSubtitle(transfer: {
   const direction = transfer.direction === 'out' ? 'Salida' : 'Entrada'
   return `${direction} · Enviado por ${transfer.createdByName} desde ${transfer.fromWarehouseName}`
 }
+
+/** `3 productos · 24 piezas`: distinct products and the total sent. */
+export function loadSummary(transfer: {
+  sentTotal: number
+  lines: ReadonlyArray<{ productId: string; unit: string }>
+}): string {
+  const products = new Set(transfer.lines.map((line) => line.productId)).size
+  const noun = products === 1 ? 'producto' : 'productos'
+  const total = unitCount(transfer.sentTotal, sharedUnit(transfer.lines))
+  return `${products} ${noun} · ${total}`
+}
+
+/** Lines ordered by product name, then lot, without touching the input. */
+export function sortedLines<T extends { productName: string; lotCode: string }>(
+  lines: ReadonlyArray<T>,
+): Array<T> {
+  return [...lines].sort(
+    (a, b) =>
+      a.productName.localeCompare(b.productName, 'es') ||
+      a.lotCode.localeCompare(b.lotCode, 'es'),
+  )
+}
