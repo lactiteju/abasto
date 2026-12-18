@@ -37,7 +37,10 @@ interface MyRouterContext {
 /** `?almacen=` of the URL being loaded, if any. */
 function requestedWarehouse(search: unknown): string | undefined {
   const value = (search as { almacen?: unknown } | undefined)?.almacen
-  return typeof value === 'string' && value !== '' ? value : undefined
+  // `todos` is the reports' "no filter" value, not a warehouse.
+  return typeof value === 'string' && value !== '' && value !== 'todos'
+    ? value
+    : undefined
 }
 
 /** Topbar warehouse selector data; the shell must still render if it fails. */

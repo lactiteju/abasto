@@ -15,9 +15,8 @@ import {
   requireWarehouse,
 } from '#/modules/inventory/services/stock-ledger'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
-import { businessDate, now } from '#/modules/orders/services/clock'
+import { businessDate } from '#/modules/orders/services/clock'
 import { expireOverdueOrders } from '#/modules/orders/services/expiry'
-import { transferredCostCents } from '#/modules/transfers/lib/transfer-cost'
 import { transferLines, transfers } from '#/modules/transfers/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
@@ -170,10 +169,12 @@ async function planLine(
 }
 
 /**
- * Owner-only immediate transfer in whole boxes: units leave the origin and
- * enter the destination at once (earliest expiry first, only free non-expired
- * units), recorded as ONE already received transfer so it shows in history.
- * Every line is validated and applied in the same transaction.
+ * Owner-only transfer in whole boxes, in two steps like every transfer: units
+ * leave the origin now (earliest expiry first, only free non-expired units)
+ * and the transfer stays "En tránsito"; the destination adds them to its
+ * stock when it confirms the reception (`receiveTransfer`), and whatever did
+ * not arrive goes back to the origin. Every line is validated and applied in
+ * the same transaction.
  */
 export async function transferBoxes(
   actor: Actor,
@@ -237,11 +238,9 @@ export async function transferBoxes(
       .values({
         fromWarehouseId: input.fromWarehouseId,
         toWarehouseId: input.toWarehouseId,
-        status: 'Recibido',
-        notes: `Traspaso inmediato de ${totalBoxes} ${totalBoxes === 1 ? 'caja' : 'cajas'}`,
+        status: 'En tránsito',
+        notes: `Traspaso de ${totalBoxes} ${totalBoxes === 1 ? 'caja' : 'cajas'}`,
         createdBy: actor.userId,
-        closedBy: actor.userId,
-        closedAt: now(),
       })
       .returning({ id: transfers.id })
     for (const { lot, quantity: units } of taken) {
@@ -252,37 +251,11 @@ export async function transferBoxes(
         reference: transfer.id,
         actorId: actor.userId,
       })
-      const [created] = await tx
-        .insert(lots)
-        .values({
-          productId: lot.productId,
-          warehouseId: input.toWarehouseId,
-          sourceLotId: lot.id,
-          code: lot.code,
-          expiresOn: lot.expiresOn,
-          receivedQuantity: units,
-          receivedCostCents: transferredCostCents(
-            lot.receivedCostCents,
-            lot.receivedQuantity,
-            units,
-          ),
-          onHand: 0,
-        })
-        .returning()
-      await appendMovement(tx, created, {
-        type: 'transfer_in',
-        quantity: units,
-        reason: `Traspaso desde ${names.get(input.fromWarehouseId)}`,
-        reference: transfer.id,
-        actorId: actor.userId,
-      })
       await tx.insert(transferLines).values({
         transferId: transfer.id,
         productId: lot.productId,
         sourceLotId: lot.id,
         quantity: units,
-        receivedQuantity: units,
-        destinationLotId: created.id,
       })
     }
     return { id: transfer.id }

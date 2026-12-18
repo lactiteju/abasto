@@ -36,8 +36,7 @@ import {
 import type { InventoryOverview } from '#/modules/inventory/types/stock'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
 import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
-import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
-import { listWarehouses } from '#/modules/warehouses/services/warehouses'
+import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 import { businessDate } from '#/lib/utils/format'
 
 /** How many ledger rows the Movimientos tab loads. */
@@ -49,16 +48,19 @@ export const inventoryOverviewFn = createServerFn({ method: 'GET' })
   .handler(({ data }) =>
     runWithActor(async (actor): Promise<InventoryOverview> => {
       const { warehouseId } = parseInput(overviewInput, data)
-      const warehouses = (await listWarehouses(actor)).map((warehouse) => ({
+      const request = warehouseRequest(warehouseId)
+      // Same resolution as the secondary panels, so both show one warehouse.
+      const active = await resolveActiveWarehouse(
+        actor,
+        warehouseId,
+        request.cookieId,
+      )
+      const warehouses = active.warehouses.map((warehouse) => ({
         ...warehouse,
         canManage: can(actor, 'warehouse.manage', warehouse.id),
         canAdjustStock: can(actor, 'stock.adjust', warehouse.id),
       }))
-      const request = warehouseRequest(warehouseId)
-      const selected = pickWarehouse(warehouses, {
-        requestedId: warehouseId,
-        cookieId: request.cookieId,
-      })
+      const selected = warehouses.find(({ id }) => id === active.selected?.id)
       request.remember(selected?.id)
       const today = businessDate()
       if (!selected) {

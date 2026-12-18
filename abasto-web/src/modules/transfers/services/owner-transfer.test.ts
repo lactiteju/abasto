@@ -9,6 +9,7 @@ import {
   listTransferableBoxes,
   transferBoxes,
 } from '#/modules/transfers/services/owner-transfer'
+import { receiveTransfer } from '#/modules/transfers/services/transfer-receive'
 import {
   errorOf,
   ledgerSum,
@@ -32,6 +33,21 @@ const move = (
   toWarehouseId: overrides.toWarehouseId ?? fx.b.id,
   lines: [{ productId: overrides.productId ?? fx.water.id, boxes }],
 })
+
+/** The destination manager confirms everything that was sent. */
+async function confirmAll(fx: Fx, transferId: string) {
+  const lines = await db
+    .select()
+    .from(transferLines)
+    .where(eq(transferLines.transferId, transferId))
+  return receiveTransfer(fx.managerB, {
+    transferId,
+    lines: lines.map((line) => ({
+      lineId: line.id,
+      receivedQuantity: line.quantity,
+    })),
+  })
+}
 
 async function rejects(
   run: () => Promise<unknown>,
@@ -63,9 +79,36 @@ describe('transferBoxes', () => {
       expiresOn: '2099-01-01',
     })
     const { id } = await transferBoxes(fx.owner, move(fx, 2))
-    // 24 units: 18 from EARLY, 6 from LATE.
+    // 24 units leave the origin (18 from EARLY, 6 from LATE) and are on their way.
     expect(await onHandOf(early.id)).toBe(0)
     expect(await onHandOf(late.id)).toBe(18)
+    expect(
+      await db.select().from(lots).where(eq(lots.warehouseId, fx.b.id)),
+    ).toEqual([])
+    const [sent] = await db.select().from(transfers).where(eq(transfers.id, id))
+    expect(sent.status).toBe('En tránsito')
+    expect(sent.closedBy).toBeNull()
+    const movements = await db
+      .select()
+      .from(stockMovements)
+      .where(eq(stockMovements.reference, id))
+    expect(movements.map((m) => m.type)).toEqual([
+      'transfer_out',
+      'transfer_out',
+    ])
+    const lines = await db
+      .select()
+      .from(transferLines)
+      .where(eq(transferLines.transferId, id))
+    expect(
+      lines.map((line) => [line.quantity, line.receivedQuantity]).sort(),
+    ).toEqual([
+      [18, null],
+      [6, null],
+    ])
+
+    // Only the destination's confirmation adds them to its stock.
+    expect((await confirmAll(fx, id)).status).toBe('Recibido')
     const destination = await db
       .select()
       .from(lots)
@@ -87,33 +130,12 @@ describe('transferBoxes', () => {
       expect(await ledgerSum(lot.id)).toBe(lot.onHand)
     expect(await ledgerSum(early.id)).toBe(0)
     expect(await ledgerSum(late.id)).toBe(18)
-    const movements = await db
-      .select()
-      .from(stockMovements)
-      .where(eq(stockMovements.reference, id))
-    expect(movements.map((m) => m.type).sort()).toEqual([
-      'transfer_in',
-      'transfer_in',
-      'transfer_out',
-      'transfer_out',
-    ])
-    const [transfer] = await db
+    const [received] = await db
       .select()
       .from(transfers)
       .where(eq(transfers.id, id))
-    expect(transfer.status).toBe('Recibido')
-    expect(transfer.closedBy).toBe(fx.owner.userId)
-    const lines = await db
-      .select()
-      .from(transferLines)
-      .where(eq(transferLines.transferId, id))
-    expect(
-      lines.map((line) => [line.quantity, line.receivedQuantity]).sort(),
-    ).toEqual([
-      [18, 18],
-      [6, 6],
-    ])
-    expect(lines.every((line) => line.destinationLotId)).toBe(true)
+    expect(received.status).toBe('Recibido')
+    expect(received.closedBy).toBe(fx.managerB.userId)
   })
 
   test('does not take reserved or expired units', async () => {
@@ -200,7 +222,8 @@ describe('transferBoxes', () => {
   test('uses the default presentation factor, not a piece', async () => {
     const fx = await setupTransfers()
     await receive(fx, { productId: fx.water.id, quantity: 36 })
-    await transferBoxes(fx.owner, move(fx, 3))
+    const { id } = await transferBoxes(fx.owner, move(fx, 3))
+    await confirmAll(fx, id)
     const moved = await db
       .select()
       .from(lots)
@@ -211,7 +234,11 @@ describe('transferBoxes', () => {
   test('a product whose default is the piece moves one unit per box', async () => {
     const fx = await setupTransfers()
     await receive(fx, { productId: fx.milkBox.id, quantity: 5 })
-    await transferBoxes(fx.owner, move(fx, 2, { productId: fx.milkBox.id }))
+    const { id } = await transferBoxes(
+      fx.owner,
+      move(fx, 2, { productId: fx.milkBox.id }),
+    )
+    await confirmAll(fx, id)
     const moved = await db
       .select()
       .from(lots)
@@ -238,6 +265,7 @@ describe('transferBoxes with several lines', () => {
       .select()
       .from(transferLines)
       .where(eq(transferLines.transferId, id))
+    await confirmAll(fx, id)
     expect(lines.map((line) => [line.productId, line.quantity]).sort()).toEqual(
       [
         [fx.water.id, 24],

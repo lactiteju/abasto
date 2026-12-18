@@ -17,6 +17,10 @@ import { loadMonthlyResults } from '#/modules/reports/server/load-monthly-result
 import { parseRiderWeeklySearch } from '#/modules/reports/lib/rider-weekly-search'
 import type { RiderWeeklySearch } from '#/modules/reports/lib/rider-weekly-search'
 import { loadOwnerReports } from '#/modules/reports/server/load-owner-reports'
+import {
+  effectiveWarehouse,
+  withExplicitWarehouse,
+} from '#/modules/reports/lib/warehouse-filter'
 import { loadRiderWeekly } from '#/modules/reports/server/load-rider-weekly'
 
 /** The owner and manager views share one URL; each reads only its own keys. */
@@ -39,7 +43,15 @@ export const Route = createFileRoute('/reportes')({
   // The on-screen sales report loads itself; its keys must not reload the dashboard.
   loaderDeps: ({ search }) => withoutSalesReport(search),
   // One loader per view and role: a manager never reaches an owner server function.
-  loader: async ({ context, deps }) => {
+  loader: async ({ context, deps: rawDeps }) => {
+    // No ?almacen= follows the top bar's warehouse; `todos` means no filter.
+    const deps = {
+      ...rawDeps,
+      almacen: effectiveWarehouse(
+        rawDeps.almacen,
+        context.warehouseNav?.selectedId,
+      ),
+    }
     if (deps.vista === 'resultados') {
       return {
         role: 'resultados',
@@ -59,12 +71,17 @@ export const Route = createFileRoute('/reportes')({
 
 function ReportsRoute() {
   const data = Route.useLoaderData()
-  const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { user } = Route.useRouteContext()
+  const { user, warehouseNav } = Route.useRouteContext()
+  const rawSearch = Route.useSearch()
+  const search: ReportsSearch = {
+    ...rawSearch,
+    almacen: effectiveWarehouse(rawSearch.almacen, warehouseNav?.selectedId),
+  }
   const onSearch = (patch: Partial<ReportsSearch>) =>
     void navigate({
-      search: (current) => parseReportsSearch({ ...current, ...patch }),
+      search: (current) =>
+        parseReportsSearch({ ...current, ...withExplicitWarehouse(patch) }),
     })
   if (data.role === 'resultados') {
     return (

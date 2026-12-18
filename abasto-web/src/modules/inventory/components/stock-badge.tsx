@@ -16,6 +16,8 @@ const tones: Record<string, StatusTone> = {
   Pedido: 'blue',
   Recibido: 'green',
   'Recibido con diferencia': 'amber',
+  'En camino': 'blue',
+  'Recibido parcial': 'amber',
 }
 
 /** Status badge with the reference dot and tone mapping. */

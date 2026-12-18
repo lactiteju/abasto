@@ -106,7 +106,7 @@ function OwnerTransferPanel({
         transferBoxesFn({
           data: { fromWarehouseId: from, toWarehouseId: to, lines },
         }),
-      { success: 'Traspaso realizado.', onSuccess: onClose },
+      { success: 'Traspaso enviado: queda en camino.', onSuccess: onClose },
     )
   }
 
@@ -114,7 +114,7 @@ function OwnerTransferPanel({
     <LargeDialog
       full
       title="Traspasar cajas"
-      description="Las cajas salen del origen y llegan al destino de inmediato."
+      description="Las cajas salen del origen y quedan en camino hasta que el destino confirme la recepción."
       onClose={onClose}
     >
       <div className="grid gap-3 sm:grid-cols-2 md:max-w-2xl">

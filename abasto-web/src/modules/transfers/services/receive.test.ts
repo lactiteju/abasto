@@ -130,7 +130,7 @@ describe('receiveTransfer', () => {
     expect(milk?.lots[0]).toMatchObject({ code: 'L-77' })
   })
 
-  test('a shortage is recorded and is stock nowhere', async () => {
+  test('a shortage goes back to the source lot and stays recorded on the transfer', async () => {
     const fx = await setupTransfers()
     const { lot, id, line } = await inTransit(fx, 6, 10)
     const result = await receiveTransfer(fx.managerB, {
@@ -144,7 +144,21 @@ describe('receiveTransfer', () => {
       .where(eq(lots.warehouseId, fx.b.id))
     expect(created.onHand).toBe(4)
     expect(created.receivedCostCents).toBe(400)
-    expect(await onHandOf(lot.id)).toBe(4)
+    // 10 − 6 sent = 4 left; the 2 that did not arrive come back to the source lot.
+    expect(await onHandOf(lot.id)).toBe(6)
+    expect(await ledgerSum(lot.id)).toBe(6)
+    const returns = await db
+      .select()
+      .from(stockMovements)
+      .where(eq(stockMovements.type, 'transfer_return'))
+    expect(returns).toHaveLength(1)
+    expect(returns[0]).toMatchObject({
+      lotId: lot.id,
+      quantity: 2,
+      warehouseId: fx.a.id,
+      reference: id,
+      actorId: fx.managerB.userId,
+    })
     const [stored] = await db
       .select()
       .from(transferLines)
@@ -158,7 +172,7 @@ describe('receiveTransfer', () => {
 
   test('nothing received creates no lot but still closes the transfer', async () => {
     const fx = await setupTransfers()
-    const { id, line } = await inTransit(fx)
+    const { lot, id, line } = await inTransit(fx)
     const result = await receiveTransfer(fx.managerB, {
       transferId: id,
       lines: [{ lineId: line.id, receivedQuantity: 0 }],
@@ -167,6 +181,8 @@ describe('receiveTransfer', () => {
     expect(
       await db.select().from(lots).where(eq(lots.warehouseId, fx.b.id)),
     ).toHaveLength(0)
+    // Everything that was sent is back in the source lot.
+    expect(await onHandOf(lot.id)).toBe(10)
   })
 
   test('cost is prorated from the source lot and rounded half up once', async () => {

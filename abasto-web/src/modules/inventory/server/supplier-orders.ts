@@ -91,9 +91,10 @@ export const supplierOrderFn = createServerFn({ method: 'POST' })
 export const supplierPendingsFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
-    runWithActor((actor) =>
-      listSupplierPendings(actor, parseInput(pendingsInput, data).supplierId),
-    ),
+    runWithActor((actor) => {
+      const { supplierId, warehouseId } = parseInput(pendingsInput, data)
+      return listSupplierPendings(actor, supplierId, warehouseId)
+    }),
   )
 
 export const returnPendingsFn = createServerFn({ method: 'POST' })

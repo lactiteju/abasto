@@ -53,9 +53,9 @@ export function ReceiveDialog({ transfer, onClose }: ReceiveDialogProps) {
 
   return (
     <InventoryDialog
-      title="Recibir traslado"
+      title="Confirmar recepción"
       eyebrow={`DESDE ${transfer.fromWarehouseName.toUpperCase()}`}
-      description="Escribe lo que llegó de cada lote. Lo que llegue entra a tu almacén con el mismo código, caducidad y costo."
+      description="Escribe lo que llegó de cada lote. Lo que llegue entra a tu almacén con el mismo código, caducidad y costo; lo que no llegó regresa al almacén de origen."
       onClose={onClose}
     >
       <form
@@ -99,7 +99,7 @@ export function ReceiveDialog({ transfer, onClose }: ReceiveDialogProps) {
             Cancelar
           </ActionButton>
           <ActionButton tone="primary" type="submit" disabled={actions.pending}>
-            {shortage > 0 ? 'Recibir con diferencia' : 'Recibir traslado'}
+            {shortage > 0 ? 'Recibir parcial' : 'Confirmar recepción'}
           </ActionButton>
         </DialogActions>
       </form>

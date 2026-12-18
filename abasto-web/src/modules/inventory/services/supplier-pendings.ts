@@ -1,8 +1,8 @@
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import type { Actor } from '#/modules/access/lib/policy'
-import { supplierPendings } from '#/modules/inventory/db/schema'
+import { purchases, supplierPendings } from '#/modules/inventory/db/schema'
 import type {
   PendingKind,
   PendingType,
@@ -10,6 +10,7 @@ import type {
 } from '#/modules/inventory/db/schema'
 import { openOf, settleBoxes } from '#/modules/inventory/lib/pending-value'
 import {
+  authorizeBalance,
   authorizeSupplierBalance,
   balanceNotFound,
   loadBalances,
@@ -79,7 +80,8 @@ function toPendingBalance(balance: Balance): PendingBalance {
 }
 
 /**
- * Open balances of a supplier (all suppliers without `supplierId`), split into
+ * Open balances of a warehouse (all warehouses without `warehouseId`) of a
+ * supplier (all suppliers without `supplierId`), split into
  * "Por reponer" (`restock`: boxes that never arrived) and "Por devolver"
  * (`returns`: boxes that arrived unsellable) and "Descuentos a favor"
  * (`credits`: amounts credited for returned boxes), oldest first, plus the ledger
@@ -89,20 +91,29 @@ function toPendingBalance(balance: Balance): PendingBalance {
 export async function listSupplierPendings(
   actor: Actor,
   supplierId?: string,
+  warehouseId?: string,
 ): Promise<{
   restock: Array<PendingBalance>
   returns: Array<PendingBalance>
   credits: Array<PendingBalance>
   history: Array<PendingEntry>
 }> {
-  authorizeSupplierBalance(actor)
-  const open = (await loadBalances(db, { supplierId }))
+  authorizeSupplierBalance(actor, warehouseId)
+  const open = (await loadBalances(db, { supplierId, warehouseId }))
     .filter((balance) => openOf(balance).units > 0)
     .map(toPendingBalance)
   const history = await db
     .select()
     .from(supplierPendings)
-    .where(supplierId ? eq(supplierPendings.supplierId, supplierId) : undefined)
+    .where(
+      and(
+        supplierId ? eq(supplierPendings.supplierId, supplierId) : undefined,
+        // An entry belongs to the warehouse of the order behind its origin.
+        warehouseId
+          ? sql`coalesce(${supplierPendings.settlesId}, ${supplierPendings.id}) in (select origin.id from supplier_pendings as origin inner join ${purchases} on ${purchases.id} = origin.purchase_id where ${purchases.warehouseId} = ${warehouseId})`
+          : undefined,
+      ),
+    )
     .orderBy(desc(supplierPendings.createdAt), desc(supplierPendings.id))
   return {
     restock: open.filter((row) => row.kind === 'restock'),
@@ -121,6 +132,17 @@ async function lockedBalance(
   if (!first) throw balanceNotFound()
   await lockSupplier(tx, first.supplierId)
   return (await loadBalances(tx, { ids: [pendingId] }))[0]
+}
+
+/** The balance under lock, after checking the actor manages its warehouse. */
+async function authorizedBalance(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  actor: Actor,
+  pendingId: string,
+) {
+  const balance = await lockedBalance(tx, pendingId)
+  authorizeBalance(actor, balance)
+  return balance
 }
 
 const badBoxes = (verb: string) =>
@@ -161,7 +183,7 @@ export async function returnPendings(
     )
   }
   return db.transaction(async (tx) => {
-    const balance = await lockedBalance(tx, input.pendingId)
+    const balance = await authorizedBalance(tx, actor, input.pendingId)
     if (balance.kind !== 'return') {
       throw new AppError(
         'invalid',
@@ -222,7 +244,7 @@ export async function scrapPendings(
     throw badBoxes('dar por merma')
   }
   return db.transaction(async (tx) => {
-    const balance = await lockedBalance(tx, input.pendingId)
+    const balance = await authorizedBalance(tx, actor, input.pendingId)
     if (balance.kind !== 'return') {
       throw new AppError(
         'invalid',

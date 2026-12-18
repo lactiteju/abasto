@@ -5,6 +5,7 @@ import {
   receiveShortageWarning,
   rowSubtitle,
   shortageLabel,
+  transferStatusLabel,
   unitCount,
 } from '#/modules/transfers/lib/transfer-labels'
 
@@ -58,12 +59,21 @@ describe('transfer sentences', () => {
     ).toBe('Lo que va hacia Norte (3 unidades) regresa a sus lotes de origen.')
   })
 
+  test('statuses read En camino and Recibido parcial', () => {
+    expect(transferStatusLabel('En tránsito')).toBe('En camino')
+    expect(transferStatusLabel('Recibido con diferencia')).toBe(
+      'Recibido parcial',
+    )
+    expect(transferStatusLabel('Recibido')).toBe('Recibido')
+    expect(transferStatusLabel('Cancelado')).toBe('Cancelado')
+  })
+
   test('receive warning agrees in number', () => {
     expect(receiveShortageWarning(1, lines)).toBe(
-      'Falta 1 pieza. Esa diferencia quedará registrada y no cuenta como existencia en ningún almacén.',
+      'Falta 1 pieza. Esa diferencia regresa al almacén de origen y queda registrada en el traslado.',
     )
     expect(receiveShortageWarning(3, [piezas(8)])).toBe(
-      'Faltan 3 piezas. Esa diferencia quedará registrada y no cuenta como existencia en ningún almacén.',
+      'Faltan 3 piezas. Esa diferencia regresa al almacén de origen y queda registrada en el traslado.',
     )
   })
 

@@ -131,7 +131,10 @@ describe('supplier order input shapes', () => {
       purchaseId: 'o1',
     })
     expect(fails(orderIdInput, {})).toBe(true)
-    expect(parseInput(pendingsInput, {})).toEqual({})
+    expect(fails(pendingsInput, {})).toBe(true)
+    expect(parseInput(pendingsInput, { warehouseId: 'w1' })).toEqual({
+      warehouseId: 'w1',
+    })
     const giveBack = {
       pendingId: 'b2',
       boxes: 1,

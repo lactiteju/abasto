@@ -392,6 +392,155 @@ describe('replacements at reception', () => {
   })
 })
 
+/** Orders and receives milk in warehouse B (owner), with missing and damaged boxes. */
+async function receiveMilkInB(
+  fx: SupplierFixture,
+  boxes: number,
+  missing: number,
+  damaged: number,
+) {
+  const created = await createSupplierOrder(fx.owner, {
+    supplierId: fx.supplier.id,
+    warehouseId: fx.b.id,
+    lines: [lineFor(fx.milk, boxes)],
+  })
+  const order = await getSupplierOrder(fx.owner, created.id)
+  await receiveSupplierOrder(fx.owner, {
+    purchaseId: order.id,
+    lines: [
+      {
+        lineId: order.lines[0].id,
+        receivedBoxes: boxes - missing,
+        damagedBoxes: damaged,
+        noExpiry: true,
+      },
+    ],
+  })
+  return order
+}
+
+describe('balances belong to the warehouse of their order', () => {
+  test('each warehouse lists only the balances (and history) of its own orders', async () => {
+    const fx = await setupSupplierOrders()
+    const orderA = await receiveMilk(fx, 10, 3, 2)
+    const orderB = await receiveMilkInB(fx, 8, 1, 0)
+    const a = await listSupplierPendings(fx.owner, undefined, fx.a.id)
+    const b = await listSupplierPendings(fx.owner, undefined, fx.b.id)
+    expect(a.restock.map((row) => row.purchaseId)).toEqual([orderA.order.id])
+    expect(a.returns.map((row) => row.purchaseId)).toEqual([orderA.order.id])
+    expect(b.restock.map((row) => row.purchaseId)).toEqual([orderB.id])
+    expect(b.returns).toEqual([])
+    expect(a.history).toHaveLength(2)
+    expect(b.history.map((row) => [row.type, row.quantity])).toEqual([
+      ['missing', 12],
+    ])
+    const all = await listSupplierPendings(fx.owner)
+    expect(all.restock).toHaveLength(2)
+  })
+
+  test('settlements stay in the history of the origin warehouse', async () => {
+    const fx = await setupSupplierOrders()
+    await receiveMilk(fx, 10, 0, 2)
+    await receiveMilkInB(fx, 8, 1, 0)
+    const damaged = await returnMilk(fx)
+    await scrapPendings(fx.owner, { pendingId: damaged!.pendingId, boxes: 1 })
+    const a = await listSupplierPendings(fx.owner, undefined, fx.a.id)
+    const b = await listSupplierPendings(fx.owner, undefined, fx.b.id)
+    expect(a.history.map((row) => row.type).sort()).toEqual([
+      'damaged',
+      'scrapped',
+    ])
+    expect(b.history.map((row) => row.type)).toEqual(['missing'])
+  })
+
+  test('only managers of the warehouse list or settle its balances', async () => {
+    const fx = await setupSupplierOrders()
+    await receiveMilk(fx, 10, 0, 2)
+    const error = await errorOf(() =>
+      listSupplierPendings(fx.managerB, undefined, fx.a.id),
+    )
+    expect([error.code, error.message]).toEqual(['forbidden', forbidden])
+    const damaged = await returnMilk(fx)
+    const settle = await errorOf(() =>
+      scrapPendings(fx.managerB, { pendingId: damaged!.pendingId, boxes: 1 }),
+    )
+    expect([settle.code, settle.message]).toEqual(['forbidden', forbidden])
+    await scrapPendings(fx.managerA, {
+      pendingId: damaged!.pendingId,
+      boxes: 1,
+    })
+  })
+
+  test('an order cannot discount a balance of another warehouse', async () => {
+    const fx = await setupSupplierOrders()
+    await receiveMilk(fx, 10, 3, 0)
+    const missing = await restockMilk(fx)
+    const before = await supplierState()
+    const error = await errorOf(() =>
+      createSupplierOrder(fx.owner, {
+        supplierId: fx.supplier.id,
+        warehouseId: fx.b.id,
+        lines: [lineFor(fx.milk, 5)],
+        discounts: [{ pendingId: missing!.pendingId }],
+      }),
+    )
+    expect([error.code, error.message]).toEqual([
+      'invalid',
+      'Ese saldo pertenece a otro almacén.',
+    ])
+    expect(await supplierState()).toEqual(before)
+  })
+
+  test('a replacement cannot settle a balance of another warehouse', async () => {
+    const fx = await setupSupplierOrders()
+    await receiveMilk(fx, 10, 3, 0)
+    const missing = await restockMilk(fx)
+    const created = await createSupplierOrder(fx.owner, {
+      supplierId: fx.supplier.id,
+      warehouseId: fx.b.id,
+      lines: [lineFor(fx.milk, 2)],
+    })
+    const order = await getSupplierOrder(fx.owner, created.id)
+    const before = await supplierState()
+    const error = await errorOf(() =>
+      receiveSupplierOrder(fx.owner, {
+        purchaseId: order.id,
+        lines: [
+          {
+            lineId: order.lines[0].id,
+            receivedBoxes: 2,
+            damagedBoxes: 0,
+            noExpiry: true,
+          },
+        ],
+        replacements: [
+          { pendingId: missing!.pendingId, boxes: 1, noExpiry: true },
+        ],
+      }),
+    )
+    expect([error.code, error.message]).toEqual([
+      'invalid',
+      'Ese saldo pertenece a otro almacén.',
+    ])
+    expect(await supplierState()).toEqual(before)
+  })
+
+  test('a credit stays in the warehouse of the balance it came from', async () => {
+    const fx = await setupSupplierOrders()
+    await receiveMilk(fx, 10, 0, 2)
+    const damaged = await returnMilk(fx)
+    await returnPendings(fx.owner, {
+      pendingId: damaged!.pendingId,
+      boxes: 1,
+      resolution: 'discount',
+    })
+    const a = await listSupplierPendings(fx.owner, undefined, fx.a.id)
+    const b = await listSupplierPendings(fx.owner, undefined, fx.b.id)
+    expect(a.credits).toHaveLength(1)
+    expect(b.credits).toEqual([])
+  })
+})
+
 describe('discounts on a new order', () => {
   test('closes the balance "a lo chino", stores the amount and exposes net, discounts and payable', async () => {
     const fx = await setupSupplierOrders()

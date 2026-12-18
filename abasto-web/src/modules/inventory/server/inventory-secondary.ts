@@ -12,8 +12,7 @@ import {
   listWarehouseTransfers,
 } from '#/modules/transfers/services/transfer-reads'
 import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
-import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
-import { listWarehouses } from '#/modules/warehouses/services/warehouses'
+import { resolveActiveWarehouse } from '#/modules/warehouses/services/active-warehouse'
 
 const emptyPendings = { restock: [], returns: [], credits: [], history: [] }
 
@@ -49,11 +48,11 @@ export const inventorySecondaryFn = createServerFn({ method: 'GET' })
   .handler(({ data }) =>
     runWithActor(async (actor): Promise<InventorySecondary> => {
       const { warehouseId } = parseInput(overviewInput, data)
-      const warehouses = await listWarehouses(actor)
-      const selected = pickWarehouse(warehouses, {
-        requestedId: warehouseId,
-        cookieId: warehouseRequest(warehouseId).cookieId,
-      })
+      const { selected } = await resolveActiveWarehouse(
+        actor,
+        warehouseId,
+        warehouseRequest(warehouseId).cookieId,
+      )
       if (!selected) {
         return {
           transfers: { transfers: [], destinations: [] },
@@ -68,7 +67,9 @@ export const inventorySecondaryFn = createServerFn({ method: 'GET' })
           listWarehouseTransfers(actor, selected.id),
           manages ? listTransferDestinations(actor, selected.id) : [],
           manages ? listOrdersForTab(actor, selected.id) : [],
-          manages ? listSupplierPendings(actor) : emptyPendings,
+          manages
+            ? listSupplierPendings(actor, undefined, selected.id)
+            : emptyPendings,
         ])
       return {
         transfers: { transfers, destinations },
