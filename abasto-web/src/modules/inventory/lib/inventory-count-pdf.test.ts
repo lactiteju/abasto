@@ -75,6 +75,20 @@ describe('buildInventoryCountPdf', () => {
     expect(doc.sections[0].dividerBefore).toEqual([2])
   })
 
+  test('keeps sizes and flavors of one line together', () => {
+    const doc = buildInventoryCountPdf({
+      ...base,
+      rows: [
+        row({ name: 'Crema Ácida Alpura 190 ml' }),
+        row({ name: 'Crema Ácida Alpura Cubeta 4 L' }),
+        row({ name: 'Saborizada Chocolate UHT 1 L' }),
+        row({ name: 'Saborizada Fresa UHT 1 L' }),
+        row({ name: 'Saborizada Vaquitas Fresa 180 ml' }),
+      ],
+    })
+    expect(doc.sections[0].dividerBefore).toEqual([2, 4])
+  })
+
   test('respects the supplier filter', () => {
     const doc = buildInventoryCountPdf({ ...base, rows, supplierId: 's2' })
     expect(doc.sections.map((s) => s.title)).toEqual(['Lala'])

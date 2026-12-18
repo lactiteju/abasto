@@ -17,8 +17,7 @@ const measure =
 const fold = (text: string) =>
   text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-/** «Yoghurt Batido Fresa 125 g» → «yoghurt batido|125 g». */
-export function nameFamily(name: string) {
+function nameParts(name: string) {
   const words = fold(name).replace(measure, ' ').split(/\s+/).filter(Boolean)
   const found = [...fold(name).matchAll(measure)].at(-1)
   const size = found
@@ -27,7 +26,29 @@ export function nameFamily(name: string) {
         .replace(/^kgs?$/, 'kg')
         .replace(/^grs?$/, 'g')}`
     : ''
+  return { words, size }
+}
+
+/** «Yoghurt Batido Fresa 125 g» → «yoghurt batido|125 g». */
+export function nameFamily(name: string) {
+  const { words, size } = nameParts(name)
   return `${words.slice(0, 2).join(' ')}|${size}`
+}
+
+/**
+ * Whether the sheet draws a line between two consecutive rows. Only a real
+ * change of line breaks: another category, another first word, or another
+ * second word *and* another size. So sizes of one product («Crema Ácida» 190 ml,
+ * 4 L) and flavors of one presentation («Saborizada Chocolate / Fresa 1 L»)
+ * stay together, while «Saborizada … 1 L» → «Saborizada Vaquitas … 180 ml»
+ * and «Yoghurt Batido» → «Yoghurt Bebible» still split.
+ */
+function startsGroup(prev: Groupable, cur: Groupable) {
+  if (fold(prev.category ?? '') !== fold(cur.category ?? '')) return true
+  const a = nameParts(prev.name)
+  const b = nameParts(cur.name)
+  if (a.words[0] !== b.words[0]) return true
+  return a.words[1] !== b.words[1] && a.size !== b.size
 }
 
 /** Key shared by the products that belong together on the sheet. */
@@ -47,8 +68,8 @@ export function groupForCount<T extends Groupable>(
       collator.compare(a.row.name, b.row.name),
   )
   const breaks: Array<number> = []
-  keyed.forEach(({ key }, index) => {
-    if (index > 0 && key !== keyed[index - 1].key) breaks.push(index)
+  keyed.forEach(({ row }, index) => {
+    if (index > 0 && startsGroup(keyed[index - 1].row, row)) breaks.push(index)
   })
   return { rows: keyed.map(({ row }) => row), breaks }
 }
