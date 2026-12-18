@@ -73,7 +73,11 @@ export function LoadProductsTable({
         aria-label={`${label} de ${product.name}`}
         placeholder="0"
         className="w-20"
-        disabled={product.available <= 0}
+        disabled={
+          product.available <= 0 ||
+          (field === 'boxes' &&
+            (product.boxFactor <= 1 || product.available < product.boxFactor))
+        }
         value={quantities[product.productId]?.[field] ?? ''}
         onChange={(event) =>
           onChange(product.productId, {

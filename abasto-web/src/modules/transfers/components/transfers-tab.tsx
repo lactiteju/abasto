@@ -14,10 +14,7 @@ import {
 
 import { RowActionsMenu } from '#/components/row-actions-menu'
 import type { RowMenuItem } from '#/components/row-actions-menu'
-import {
-  ActionButton,
-  IconButton,
-} from '#/modules/inventory/components/action-button'
+import { ActionButton } from '#/modules/inventory/components/action-button'
 import { EmptyPanel } from '#/modules/inventory/components/empty-panel'
 import {
   ListBody,
@@ -148,6 +145,12 @@ function TransferRow({
   const { canReceive, canCancel } = transferActions(transfer, manages)
   const created = new Date(transfer.createdAt).toISOString()
   const items: Array<RowMenuItem> = [
+    {
+      key: 'view',
+      label: 'Ver traslado',
+      icon: <EyeIcon size={17} />,
+      onSelect: () => onView(transfer),
+    },
     ...(canReceive
       ? [
           {
@@ -227,9 +230,6 @@ function TransferRow({
           className="flex flex-wrap items-center justify-end gap-2"
           onClick={(event) => event.stopPropagation()}
         >
-          <IconButton aria-label="Ver carga" onClick={() => onView(transfer)}>
-            <EyeIcon size={18} />
-          </IconButton>
           <RowActionsMenu
             label={`Acciones del traslado ${outgoing ? 'hacia' : 'desde'} ${outgoing ? transfer.toWarehouseName : transfer.fromWarehouseName}`}
             items={items}
