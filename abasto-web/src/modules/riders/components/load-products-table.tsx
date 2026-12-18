@@ -10,6 +10,7 @@ import { FieldInput } from '#/modules/inventory/components/form-controls'
 import { assignableSuppliers } from '#/modules/riders/lib/assign-supplier-filter'
 import {
   availabilityLabel,
+  clampQuantity,
   draftLines,
   productNote,
   visibleProducts,
@@ -75,7 +76,14 @@ export function LoadProductsTable({
         disabled={product.available <= 0}
         value={quantities[product.productId]?.[field] ?? ''}
         onChange={(event) =>
-          onChange(product.productId, { [field]: event.target.value })
+          onChange(product.productId, {
+            [field]: clampQuantity(
+              product,
+              field,
+              event.target.value,
+              quantities[product.productId] ?? { boxes: '', units: '' },
+            ),
+          })
         }
       />
     </label>

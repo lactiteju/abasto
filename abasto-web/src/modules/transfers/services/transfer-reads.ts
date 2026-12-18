@@ -1,10 +1,10 @@
-import { desc, eq, inArray, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, or } from 'drizzle-orm'
 import { db } from '#/db'
 import { user } from '#/db/auth-schema'
 import { AppError } from '#/lib/errors'
 import { authorize, can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
-import { products } from '#/modules/catalog/db/schema'
+import { presentations, products } from '#/modules/catalog/db/schema'
 import { lots } from '#/modules/inventory/db/schema'
 import { transferLines, transfers } from '#/modules/transfers/db/schema'
 import type { TransferStatus } from '#/modules/transfers/db/schema'
@@ -17,6 +17,10 @@ export type TransferLineView = {
   productName: string
   sku: string
   unit: string
+  /** Default box presentation name (the unit itself when there is none). */
+  packName: string
+  /** Base units per box; 1 when the product has no box presentation. */
+  factor: number
   lotCode: string
   expiresOn: string | null
   /** Base units sent. */
@@ -64,6 +68,8 @@ async function hydrate(
         productName: products.name,
         sku: products.sku,
         unit: products.unit,
+        presentationName: presentations.name,
+        presentationFactor: presentations.factor,
         lotCode: lots.code,
         expiresOn: lots.expiresOn,
         quantity: transferLines.quantity,
@@ -72,6 +78,14 @@ async function hydrate(
       .from(transferLines)
       .innerJoin(products, eq(products.id, transferLines.productId))
       .innerJoin(lots, eq(lots.id, transferLines.sourceLotId))
+      .leftJoin(
+        presentations,
+        and(
+          eq(presentations.productId, products.id),
+          eq(presentations.isDefault, true),
+          eq(presentations.active, true),
+        ),
+      )
       .where(inArray(transferLines.transferId, ids))
       .orderBy(products.name, lots.expiresOn, transferLines.id),
     db.select({ id: warehouses.id, name: warehouses.name }).from(warehouses),
@@ -82,7 +96,18 @@ async function hydrate(
   return rows.map((row) => {
     const lines = lineRows
       .filter((line) => line.transferId === row.id)
-      .map(({ transferId: _transferId, ...line }) => line)
+      .map(
+        ({
+          transferId: _transferId,
+          presentationName,
+          presentationFactor,
+          ...line
+        }) => ({
+          ...line,
+          packName: presentationName ?? line.unit,
+          factor: presentationFactor ?? 1,
+        }),
+      )
     const sentTotal = lines.reduce((sum, line) => sum + line.quantity, 0)
     const received = row.status.startsWith('Recibido')
     const receivedTotal = received

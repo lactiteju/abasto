@@ -100,6 +100,24 @@ describe('assignInputFromDraft', () => {
         [{ productId: 'p1', boxes: '9', units: '' }],
         products,
       ),
-    ).toEqual({ ok: false, message: 'De Leche solo hay 100 disponibles.' })
+    ).toEqual({
+      ok: false,
+      message: 'De Leche solo hay 8 cajas en existencia.',
+    })
+  })
+})
+
+describe('assignInputFromDraft stock cap', () => {
+  test('blocks more boxes than exist with a clear message', () => {
+    expect(
+      assignInputFromDraft(
+        'r1',
+        [{ productId: 'p1', boxes: '999999', units: '' }],
+        products,
+      ),
+    ).toEqual({
+      ok: false,
+      message: 'De Leche solo hay 8 cajas en existencia.',
+    })
   })
 })

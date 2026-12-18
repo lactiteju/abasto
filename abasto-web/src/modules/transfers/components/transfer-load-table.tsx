@@ -6,7 +6,7 @@ import {
   ListRow,
   ListTable,
 } from '#/modules/inventory/components/list-panel'
-import { sortedLines, unitCount } from '#/modules/transfers/lib/transfer-labels'
+import { lineBoxes, sortedLines } from '#/modules/transfers/lib/transfer-labels'
 import type { TransferListItem } from '#/modules/transfers/services/transfer-reads'
 
 /** What a transfer carries: sent and (once received) received per line, sorted by product. */
@@ -41,12 +41,12 @@ export function TransferLoadTable({
                 </ListCell>
                 <ListCell>{line.sku || '—'}</ListCell>
                 <ListCell>{line.lotCode || '—'}</ListCell>
-                <ListCell>{unitCount(line.quantity, line.unit)}</ListCell>
+                <ListCell>{lineBoxes(line.quantity, line)}</ListCell>
                 {received && (
                   <ListCell className={short ? 'text-[#a08442]' : undefined}>
                     {line.receivedQuantity === null
                       ? '—'
-                      : unitCount(line.receivedQuantity, line.unit)}
+                      : lineBoxes(line.receivedQuantity, line)}
                   </ListCell>
                 )}
               </ListRow>

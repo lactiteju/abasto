@@ -17,7 +17,7 @@ import {
 } from '#/modules/transfers/lib/transfer-drafts'
 import {
   receiveShortageWarning,
-  unitCount,
+  lineBoxes,
 } from '#/modules/transfers/lib/transfer-labels'
 import type { TransferListItem } from '#/modules/transfers/services/transfer-reads'
 
@@ -75,7 +75,7 @@ export function ReceiveDialog({ transfer, onClose }: ReceiveDialogProps) {
               {line.lotCode ? ` · lote ${line.lotCode}` : ''}
             </span>
             <small className="text-[11px] font-normal text-[#9c888f]">
-              Enviado: {unitCount(line.quantity, line.unit)}
+              Enviado: {lineBoxes(line.quantity, line)}
               {line.expiresOn ? ` · caduca ${line.expiresOn}` : ''}
             </small>
             <FieldInput

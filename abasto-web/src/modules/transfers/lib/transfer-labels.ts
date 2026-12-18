@@ -79,14 +79,53 @@ export function rowSubtitle(transfer: {
   return `${direction} · Enviado por ${transfer.createdByName} desde ${transfer.fromWarehouseName}`
 }
 
+type PackedLine = { unit: string; packName: string; factor: number }
+
+/** `3 cajas + 5 piezas` using the line's own default box presentation. */
+export function lineBoxes(quantity: number, line: PackedLine): string {
+  return formatQuantity(quantity, {
+    packName: line.packName,
+    factor: line.factor,
+    unit: line.unit,
+  })
+}
+
+/** Total of several lines as boxes + loose pieces (`12 cajas + 7 piezas`). */
+export function totalBoxes<L extends PackedLine>(
+  lines: ReadonlyArray<L>,
+  pick: (line: L) => number,
+): string {
+  let packs = 0
+  let loose = 0
+  for (const line of lines) {
+    const quantity = pick(line)
+    if (line.factor > 1) {
+      packs += Math.floor(quantity / line.factor)
+      loose += quantity % line.factor
+    } else loose += quantity
+  }
+  const boxed = lines.find((line) => line.factor > 1)
+  const unit = sharedUnit(lines)
+  const parts: Array<string> = []
+  if (boxed && packs > 0) {
+    const names = new Set(
+      lines.filter((l) => l.factor > 1).map((l) => l.packName),
+    )
+    const name = names.size === 1 ? boxed.packName : 'cajas'
+    parts.push(formatQuantity(packs, { packName: '', factor: 1, unit: name }))
+  }
+  if (loose > 0 || !parts.length) parts.push(unitCount(loose, unit))
+  return parts.join(' + ')
+}
+
 /** `3 productos · 24 piezas`: distinct products and the total sent. */
 export function loadSummary(transfer: {
   sentTotal: number
-  lines: ReadonlyArray<{ productId: string; unit: string }>
+  lines: ReadonlyArray<PackedLine & { productId: string; quantity: number }>
 }): string {
   const products = new Set(transfer.lines.map((line) => line.productId)).size
   const noun = products === 1 ? 'producto' : 'productos'
-  const total = unitCount(transfer.sentTotal, sharedUnit(transfer.lines))
+  const total = totalBoxes(transfer.lines, (line) => line.quantity)
   return `${products} ${noun} · ${total}`
 }
 

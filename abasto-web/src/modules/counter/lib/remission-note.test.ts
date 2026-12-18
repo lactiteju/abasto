@@ -81,6 +81,13 @@ describe('remission note', () => {
     expect(note.paidMark).toBe('PAGADO')
   })
 
+  test('a reserved order carries no PAGADO stamp', () => {
+    const reserved = buildRemissionNote({ ...order, status: 'Reservado' }, meta)
+    expect(reserved.paidMark).toBe('')
+    const picked = buildRemissionNote({ ...order, status: 'Recogido' }, meta)
+    expect(picked.paidMark).toBe('PAGADO')
+  })
+
   test('counts boxes, and pieces only when there are any', () => {
     expect(note.counts).toEqual(['Total de cajas: 5'])
     const mixed = buildRemissionNote(

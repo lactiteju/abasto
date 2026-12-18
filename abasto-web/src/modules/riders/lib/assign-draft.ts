@@ -66,8 +66,11 @@ export function assignInputFromDraft(
       return fail(`Indica cuántas cajas o unidades de ${product.name}.`)
     }
     if (total > product.available) {
+      const maxBoxes = Math.floor(product.available / product.boxFactor)
       return fail(
-        `De ${product.name} solo hay ${product.available} disponibles.`,
+        boxes > maxBoxes
+          ? `De ${product.name} solo hay ${maxBoxes} cajas en existencia.`
+          : `De ${product.name} solo hay ${product.available} disponibles.`,
       )
     }
     lines.push({ productId: line.productId, boxes, units })
