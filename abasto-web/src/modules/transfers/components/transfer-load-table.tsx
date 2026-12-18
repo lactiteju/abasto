@@ -18,7 +18,7 @@ export function TransferLoadTable({
   const received = transfer.receivedTotal !== null
   const lines = sortedLines(transfer.lines)
   return (
-    <ListPanel>
+    <ListPanel className="min-h-fit">
       <ListTable>
         <ListHead>
           {[
