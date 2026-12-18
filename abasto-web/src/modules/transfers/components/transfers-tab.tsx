@@ -25,6 +25,7 @@ import {
   lineQuantityLabel,
   rowSubtitle,
   shortageLabel,
+  transferStatusLabel,
 } from '#/modules/transfers/lib/transfer-labels'
 import type { TransferListItem } from '#/modules/transfers/services/transfer-reads'
 
@@ -52,7 +53,7 @@ export function TransfersTab({
     <>
       <SectionRow
         title="Traslados entre almacenes"
-        description="Lo que sale hacia otro almacén y lo que está por llegar. Lo que no llega queda registrado como diferencia."
+        description="Lo que sale hacia otro almacén y lo que está en camino. El destino confirma lo que llegó y lo que no llegó regresa al origen."
         action={
           canSend ? (
             <ActionButton tone="primary" onClick={onNew}>
@@ -150,7 +151,7 @@ function TransferRow({
         )}
       </ListCell>
       <ListCell>
-        <StockBadge value={transfer.status} />
+        <StockBadge value={transferStatusLabel(transfer.status)} />
         {transfer.shortage > 0 && (
           <small className="block text-[#a08442]">
             {shortageLabel(transfer)}
@@ -170,7 +171,7 @@ function TransferRow({
               onClick={() => onReceive(transfer)}
             >
               <PackageCheckIcon size={17} />
-              Recibir
+              Confirmar recepción
             </ActionButton>
           )}
           {canCancel && (

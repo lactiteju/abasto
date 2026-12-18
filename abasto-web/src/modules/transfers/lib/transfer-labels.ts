@@ -1,5 +1,12 @@
 import { formatQuantity } from '#/modules/inventory/lib/quantity'
 
+/** What a transfer status is called on screen (the stored values are kept). */
+export function transferStatusLabel(status: string): string {
+  if (status === 'En tránsito') return 'En camino'
+  if (status === 'Recibido con diferencia') return 'Recibido parcial'
+  return status
+}
+
 type UnitLine = {
   unit: string
   quantity: number
@@ -48,7 +55,7 @@ export function receiveShortageWarning(
   lines: ReadonlyArray<{ unit: string }>,
 ): string {
   const verb = shortage === 1 ? 'Falta' : 'Faltan'
-  return `${verb} ${unitCount(shortage, sharedUnit(lines))}. Esa diferencia quedará registrada y no cuenta como existencia en ningún almacén.`
+  return `${verb} ${unitCount(shortage, sharedUnit(lines))}. Esa diferencia regresa al almacén de origen y queda registrada en el traslado.`
 }
 
 export function shortageLabel(transfer: {

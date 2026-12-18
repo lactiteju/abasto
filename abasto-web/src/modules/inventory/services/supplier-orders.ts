@@ -148,6 +148,7 @@ export async function createSupplierOrder(
       tx,
       input.supplierId,
       discounts.map((item) => item.pendingId),
+      input.warehouseId,
     )
     for (const balance of balances) {
       if (balance.kind === 'return') {

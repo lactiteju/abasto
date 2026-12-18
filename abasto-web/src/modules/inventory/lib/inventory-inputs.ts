@@ -110,7 +110,10 @@ export const receiveOrderInput = z.object({
   confirmExpired: z.boolean().optional(),
 })
 
-export const pendingsInput = z.object({ supplierId: id.optional() })
+export const pendingsInput = z.object({
+  supplierId: id.optional(),
+  warehouseId: id,
+})
 
 export const scrapInput = z.object({ pendingId: id, boxes: whole })
 

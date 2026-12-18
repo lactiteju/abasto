@@ -283,7 +283,7 @@ export async function receiveSupplierOrder(
 
     const code = orderCode(order)
     const replacements = input.replacements ?? []
-    // Replacements settle balances of earlier orders of this supplier only.
+    // Replacements settle balances of earlier orders of this supplier and warehouse only.
     let balances: Array<Balance> = []
     if (replacements.length) {
       await lockSupplier(tx, order.supplierId)
@@ -291,6 +291,7 @@ export async function receiveSupplierOrder(
         tx,
         order.supplierId,
         replacements.map((item) => item.pendingId),
+        order.warehouseId,
       )
       for (const balance of balances) {
         if (balance.kind !== 'restock') {

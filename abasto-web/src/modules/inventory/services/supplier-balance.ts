@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { db } from '#/db'
 import { AppError } from '#/lib/errors'
+import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { products, suppliers } from '#/modules/catalog/db/schema'
 import {
@@ -20,16 +21,33 @@ import type { BalanceNumbers } from '#/modules/inventory/lib/pending-value'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 
 /**
- * Supplier balances belong to the supplier, not to one warehouse: the owner
- * or a manager of any warehouse can read and settle them.
+ * Supplier balances belong to the warehouse of the order that caused them
+ * (`purchaseId` → `purchases.warehouseId`): every origin entry is written by a
+ * receiving order (replacements and credits copy the origin's order), and
+ * `purchase_id` is only null on settlements such as write-offs. So the same
+ * supplier can owe boxes to one warehouse and be owed none by another, and
+ * only managers of that warehouse (or the owner) read and settle them.
+ * An origin without an order would belong to no warehouse: it never shows in
+ * a warehouse list and only the owner may settle it.
+ * Without `warehouseId`, any manager of any warehouse passes (callers that
+ * then filter by warehouse must pass it).
  */
-export function authorizeSupplierBalance(actor: Actor) {
+export function authorizeSupplierBalance(actor: Actor, warehouseId?: string) {
+  if (warehouseId) return authorize(actor, 'warehouse.manage', warehouseId)
   const allowed =
     actor.role === 'owner' ||
     [...actor.assignments.values()].includes('manager')
   if (!allowed) {
     throw new AppError('forbidden', 'No tienes permiso para esta acción.')
   }
+}
+
+/** Authorizes settling a loaded balance: managers of its warehouse; owner only when it has none. */
+export function authorizeBalance(actor: Actor, balance: Balance) {
+  if (balance.warehouseId) {
+    return authorize(actor, 'warehouse.manage', balance.warehouseId)
+  }
+  authorize(actor, 'warehouses.manage')
 }
 
 /** Locks the supplier row so concurrent settlements cannot exceed what is owed. */
@@ -57,6 +75,8 @@ export type Balance = {
   productName: string
   sku: string
   purchaseId: string | null
+  /** Warehouse of the order that caused it; null only for an origin without an order. */
+  warehouseId: string | null
   /** Lot code of the order that caused it: its reference or `PED-` + folio. */
   originCode: string
   /** Pieces per box of the order line that owes it. */
@@ -75,7 +95,7 @@ export type Balance = {
  */
 export async function loadBalances(
   tx: Tx | typeof db,
-  where: { ids?: Array<string>; supplierId?: string },
+  where: { ids?: Array<string>; supplierId?: string; warehouseId?: string },
 ): Promise<Array<Balance>> {
   if (where.ids && !where.ids.length) return []
   const rows = await tx
@@ -88,6 +108,7 @@ export async function loadBalances(
       productName: products.name,
       sku: products.sku,
       purchaseId: supplierPendings.purchaseId,
+      warehouseId: purchases.warehouseId,
       reference: sql<string>`coalesce(${purchases.reference}, '')`,
       folio: sql<number>`coalesce(${purchases.folio}, 0)::int`,
       boxFactor: sql<number>`coalesce(${purchaseLines.boxFactor}, 1)::int`,
@@ -115,6 +136,9 @@ export async function loadBalances(
         where.supplierId
           ? eq(supplierPendings.supplierId, where.supplierId)
           : undefined,
+        where.warehouseId
+          ? eq(purchases.warehouseId, where.warehouseId)
+          : undefined,
       ),
     )
     .orderBy(asc(supplierPendings.createdAt), asc(supplierPendings.id))
@@ -129,12 +153,14 @@ export const boxesOpen = (balance: Balance) => openOf(balance).boxes
 
 /**
  * Loads balances by id for a supplier whose lock the caller holds. Refuses ids
- * that do not exist or belong to another supplier; keeps the order of `ids`.
+ * that do not exist, belong to another supplier or (with `warehouseId`) to
+ * another warehouse; keeps the order of `ids`.
  */
 export async function loadSupplierBalances(
   tx: Tx,
   supplierId: string,
   ids: Array<string>,
+  warehouseId?: string,
 ) {
   const found = await loadBalances(tx, { ids })
   const byId = new Map(found.map((balance) => [balance.id, balance]))
@@ -143,6 +169,9 @@ export async function loadSupplierBalances(
     if (!balance) throw balanceNotFound()
     if (balance.supplierId !== supplierId) {
       throw new AppError('invalid', 'Ese saldo no pertenece a este proveedor.')
+    }
+    if (warehouseId && balance.warehouseId !== warehouseId) {
+      throw new AppError('invalid', 'Ese saldo pertenece a otro almacén.')
     }
     return balance
   })

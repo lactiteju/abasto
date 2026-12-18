@@ -26,10 +26,12 @@ export type ReceiveInput = {
 }
 
 /**
- * Records what arrived at the destination: every line's received quantity
- * (never above what was sent) becomes a lot there that keeps the source lot's
- * code, expiry and unit cost. Whatever did not arrive is a shortage, kept on
- * the transfer and counted as stock nowhere.
+ * Confirms the reception at the destination, line by line: every line's
+ * received quantity (never above what was sent) becomes a lot there that keeps
+ * the source lot's code, expiry and unit cost. Whatever did not arrive goes
+ * back to the source lot (a `transfer_return` movement) and stays on the
+ * transfer as sent against received. Whoever operates the destination may
+ * confirm it.
  */
 export async function receiveTransfer(
   actor: Actor,
@@ -42,7 +44,7 @@ export async function receiveTransfer(
       .where(eq(transfers.id, input.transferId))
   ).at(0)
   if (!head) throw transferNotFound()
-  authorize(actor, 'warehouse.manage', head.toWarehouseId)
+  authorize(actor, 'warehouse.operate', head.toWarehouseId)
   for (const line of input.lines) {
     if (!isWholeNumber(line.receivedQuantity) || line.receivedQuantity < 0) {
       throw new AppError(
@@ -64,7 +66,8 @@ export async function receiveTransfer(
       .innerJoin(lots, eq(lots.id, transferLines.sourceLotId))
       .innerJoin(warehouses, eq(warehouses.id, transfer.fromWarehouseId))
       .where(eq(transferLines.transferId, transfer.id))
-      .orderBy(asc(transferLines.id))
+      // Lot order keeps concurrent receptions and cancellations from deadlocking.
+      .orderBy(asc(lots.id))
     const received = new Map(
       input.lines.map((line) => [line.lineId, line.receivedQuantity]),
     )
@@ -115,6 +118,15 @@ export async function receiveTransfer(
           actorId: actor.userId,
         })
         destinationLotId = lot.id
+      }
+      if (arrived < line.quantity) {
+        await appendMovement(tx, source, {
+          type: 'transfer_return',
+          quantity: line.quantity - arrived,
+          reason: 'Traslado: lo que no llegó regresa al origen',
+          reference: transfer.id,
+          actorId: actor.userId,
+        })
       }
       await tx
         .update(transferLines)
