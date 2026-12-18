@@ -86,3 +86,27 @@ export function visibleProducts<T extends AssignableProduct>(
       (!onlyIds || onlyIds.has(product.productId)),
   )
 }
+
+/**
+ * Caps what was typed in one field so boxes + units never exceed stock.
+ * Non-digits are dropped; an over-limit number becomes the most that fits.
+ */
+export function clampQuantity(
+  product: Pick<AssignableProduct, 'available' | 'boxFactor'>,
+  field: 'boxes' | 'units',
+  text: string,
+  current: { boxes: string; units: string },
+): string {
+  const digits = text.replace(/\D/g, '')
+  if (digits === '') return ''
+  const factor = Math.max(1, product.boxFactor)
+  const other =
+    parseWhole(field === 'boxes' ? current.units : current.boxes) ?? 0
+  const room = Math.max(
+    0,
+    product.available - (field === 'boxes' ? other : other * factor),
+  )
+  const max = field === 'boxes' ? Math.floor(room / factor) : room
+  const value = Number(digits)
+  return String(Number.isSafeInteger(value) ? Math.min(value, max) : max)
+}

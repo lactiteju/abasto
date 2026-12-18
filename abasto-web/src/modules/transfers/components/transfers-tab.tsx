@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
+  FileDownIcon,
   PackageCheckIcon,
   PlusIcon,
   EyeIcon,
@@ -10,6 +12,8 @@ import {
   XIcon,
 } from 'lucide-react'
 
+import { RowActionsMenu } from '#/components/row-actions-menu'
+import type { RowMenuItem } from '#/components/row-actions-menu'
 import {
   ActionButton,
   IconButton,
@@ -115,6 +119,17 @@ export function TransfersTab({
   )
 }
 
+async function exportPdf(transfer: TransferListItem) {
+  try {
+    const { downloadTransfer } =
+      await import('#/modules/transfers/lib/transfer-pdf')
+    await downloadTransfer(transfer)
+  } catch (failure) {
+    console.error('Traslado PDF', failure)
+    toast.error('No se pudo generar el PDF del traslado.')
+  }
+}
+
 function TransferRow({
   transfer,
   manages,
@@ -132,6 +147,35 @@ function TransferRow({
   const Icon = outgoing ? ArrowUpRightIcon : ArrowDownLeftIcon
   const { canReceive, canCancel } = transferActions(transfer, manages)
   const created = new Date(transfer.createdAt).toISOString()
+  const items: Array<RowMenuItem> = [
+    ...(canReceive
+      ? [
+          {
+            key: 'receive',
+            label: 'Confirmar recepción',
+            icon: <PackageCheckIcon size={17} />,
+            onSelect: () => onReceive(transfer),
+          },
+        ]
+      : []),
+    {
+      key: 'pdf',
+      label: 'Exportar PDF',
+      icon: <FileDownIcon size={17} />,
+      onSelect: () => void exportPdf(transfer),
+    },
+    ...(canCancel
+      ? [
+          {
+            key: 'cancel',
+            label: 'Cancelar',
+            icon: <XIcon size={17} />,
+            destructive: true,
+            onSelect: () => onCancel(transfer),
+          },
+        ]
+      : []),
+  ]
   return (
     <ListRow className="cursor-pointer" onClick={() => onView(transfer)}>
       <ListCell>
@@ -186,25 +230,10 @@ function TransferRow({
           <IconButton aria-label="Ver carga" onClick={() => onView(transfer)}>
             <EyeIcon size={18} />
           </IconButton>
-          {canReceive && (
-            <ActionButton
-              tone="primary"
-              className="min-h-9 px-3"
-              onClick={() => onReceive(transfer)}
-            >
-              <PackageCheckIcon size={17} />
-              Confirmar recepción
-            </ActionButton>
-          )}
-          {canCancel && (
-            <ActionButton
-              className="min-h-9 px-3"
-              onClick={() => onCancel(transfer)}
-            >
-              <XIcon size={17} />
-              Cancelar
-            </ActionButton>
-          )}
+          <RowActionsMenu
+            label={`Acciones del traslado ${outgoing ? 'hacia' : 'desde'} ${outgoing ? transfer.toWarehouseName : transfer.fromWarehouseName}`}
+            items={items}
+          />
         </span>
       </ListCell>
     </ListRow>

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   availabilityLabel,
+  clampQuantity,
   draftLines,
   productNote,
   summarizeLoad,
@@ -112,5 +113,25 @@ describe('visibleProducts', () => {
         onlyIds: new Set(['cola']),
       }).map((p) => p.productId),
     ).toEqual(['cola'])
+  })
+})
+
+describe('clampQuantity', () => {
+  const stock = { available: 40, boxFactor: 12 }
+  const none = { boxes: '', units: '' }
+  test('caps boxes to what exists', () => {
+    expect(clampQuantity(stock, 'boxes', '999999', none)).toBe('3')
+  })
+  test('accounts for the other field', () => {
+    expect(clampQuantity(stock, 'boxes', '3', { boxes: '', units: '10' })).toBe(
+      '2',
+    )
+    expect(clampQuantity(stock, 'units', '99', { boxes: '3', units: '' })).toBe(
+      '4',
+    )
+  })
+  test('keeps valid input and strips non-digits', () => {
+    expect(clampQuantity(stock, 'boxes', '2', none)).toBe('2')
+    expect(clampQuantity(stock, 'boxes', 'a', none)).toBe('')
   })
 })

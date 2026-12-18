@@ -1,4 +1,6 @@
-import { PackageCheckIcon } from 'lucide-react'
+import { PackageCheckIcon, PrinterIcon } from 'lucide-react'
+
+import { toast } from 'sonner'
 
 import { ActionButton } from '#/modules/inventory/components/action-button'
 import { StockBadge } from '#/modules/inventory/components/stock-badge'
@@ -17,6 +19,17 @@ type TransferLoadDialogProps = {
   canReceive: boolean
   onReceive: (transfer: TransferListItem) => void
   onClose: () => void
+}
+
+async function print(transfer: TransferListItem) {
+  try {
+    const { printTransfer } =
+      await import('#/modules/transfers/lib/transfer-pdf')
+    await printTransfer(transfer)
+  } catch (failure) {
+    console.error('Imprimir traslado', failure)
+    toast.error('No se pudo preparar la impresión del traslado.')
+  }
 }
 
 /** «Carga del traslado»: route, status, date and every line sent. */
@@ -43,12 +56,18 @@ export function TransferLoadDialog({
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <strong className="text-[#5f4a51]">{loadSummary(transfer)}</strong>
-          {canReceive && (
-            <ActionButton tone="primary" onClick={() => onReceive(transfer)}>
-              <PackageCheckIcon size={17} />
-              Confirmar recepción
+          <span className="flex flex-wrap items-center gap-2">
+            <ActionButton onClick={() => void print(transfer)}>
+              <PrinterIcon size={17} />
+              Imprimir
             </ActionButton>
-          )}
+            {canReceive && (
+              <ActionButton tone="primary" onClick={() => onReceive(transfer)}>
+                <PackageCheckIcon size={17} />
+                Confirmar recepción
+              </ActionButton>
+            )}
+          </span>
         </div>
       }
     >

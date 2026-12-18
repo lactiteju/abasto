@@ -100,7 +100,13 @@ export function noteCounts(lines: ReadonlyArray<CountedLine>): Array<string> {
 export function buildRemissionNote(
   order: Pick<
     OrderDetail,
-    'id' | 'customerName' | 'totalCents' | 'createdAt' | 'closedAt' | 'lines'
+    | 'id'
+    | 'customerName'
+    | 'totalCents'
+    | 'createdAt'
+    | 'closedAt'
+    | 'lines'
+    | 'status'
   >,
   meta: RemissionNoteMeta,
 ): RemissionNote {
@@ -133,7 +139,8 @@ export function buildRemissionNote(
     counts: noteCounts(order.lines),
     totalLabel: 'TOTAL',
     total: formatCents(order.totalCents),
-    paidMark: 'PAGADO',
+    // A reserved order is not paid yet: no stamp.
+    paidMark: order.status === 'Reservado' ? '' : 'PAGADO',
     signature: 'Recibí de conformidad',
     filename: noteFilename(order.customerName, date, code),
   }

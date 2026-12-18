@@ -15,6 +15,8 @@ const line = (
   productName: name,
   sku: id === 'b' ? '' : 'SKU-' + id,
   unit: 'pieza',
+  packName: 'Caja',
+  factor: 12,
   lotCode: 'L1',
   expiresOn: null,
   quantity,
@@ -50,5 +52,18 @@ describe('transfer load', () => {
     expect(html).toContain('Recibido')
     expect(html).toContain('5 piezas')
     expect(html).toContain('8 piezas')
+  })
+
+  test('shows boxes plus loose pieces', () => {
+    const html = renderToStaticMarkup(
+      <TransferLoadTable
+        transfer={{ lines: [line('a', 'Zeta', 41, 36)], receivedTotal: 36 }}
+      />,
+    )
+    expect(html).toContain('3 cajas + 5 piezas')
+    expect(html).toContain('3 cajas')
+    expect(
+      loadSummary({ sentTotal: 41, lines: [line('a', 'Zeta', 41, null)] }),
+    ).toBe('1 producto · 3 cajas + 5 piezas')
   })
 })
