@@ -17,6 +17,7 @@ const transfer = {
       productId: 'p',
       productName: 'Leche',
       sku: 'L1',
+      imageUrl: null,
       unit: 'pieza',
       packName: 'Caja',
       factor: 12,

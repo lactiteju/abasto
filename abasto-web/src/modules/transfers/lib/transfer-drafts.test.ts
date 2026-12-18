@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   receiveInputFromDraft,
+  receivedUnitsText,
   shortageOf,
   transferActions,
   transferInputFromDraft,
@@ -185,5 +186,16 @@ describe('transferActions', () => {
     expect(
       transferActions({ ...transfer, status: 'Recibido' }, manages('a', 'b')),
     ).toEqual({ canReceive: false, canCancel: false })
+  })
+})
+
+describe('receivedUnitsText', () => {
+  test('turns boxes plus pieces into base units', () => {
+    expect(receivedUnitsText({ packs: '2', loose: '3', factor: 12 })).toBe('27')
+  })
+
+  test('blank fields count as zero and bad text is unreadable', () => {
+    expect(receivedUnitsText({ packs: '', loose: '5', factor: 12 })).toBe('5')
+    expect(receivedUnitsText({ packs: 'x', loose: '5', factor: 12 })).toBe('')
   })
 })
