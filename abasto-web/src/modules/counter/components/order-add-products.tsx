@@ -45,6 +45,7 @@ import {
   sellableSuppliers,
 } from '#/modules/counter/lib/sellable'
 import type { SellableOption } from '#/modules/counter/lib/sellable'
+import { normalize } from '#/modules/inventory/lib/format'
 import { formatCents } from '#/modules/pricing/lib/money'
 import type { OrderDetail } from '#/modules/orders/services/order-reads'
 
@@ -70,6 +71,7 @@ export function OrderAddProducts({
   const [edits, setEdits] = useState(() => initialEdits(order.lines))
   const [lines, setLines] = useState<Array<DraftLine>>([])
   const [query, setQuery] = useState('')
+  const [lineQuery, setLineQuery] = useState('')
   const [supplierId, setSupplierId] = useState('')
   const [capped, setCapped] = useState<Partial<Record<string, number>>>({})
   const quote = useOrderQuote(order.warehouseId, order.customerId, lines)
@@ -127,6 +129,19 @@ export function OrderAddProducts({
   const suppliers = useMemo(() => sellableSuppliers(sellable), [sellable])
   const products = useMemo(() => groupSellable(sellable), [sellable])
   const visible = filterSellable(products, { query, supplierId })
+  const lineNeedle = normalize(lineQuery.trim())
+  const lineMatches = (index: number) => {
+    const detail = order.lines[index]
+    return (
+      !lineNeedle ||
+      [detail.productName, detail.sku, detail.presentationName].some((text) =>
+        normalize(text).includes(lineNeedle),
+      )
+    )
+  }
+  const visibleLines = edits.flatMap((edit, index) =>
+    lineMatches(index) ? [{ edit, index }] : [],
+  )
 
   function quantityInput(
     option: SellableOption | null,
@@ -200,29 +215,28 @@ export function OrderAddProducts({
     >
       <p className="text-sm">
         Cambia las cajas o piezas de cada línea (con 0 o «Quitar» sale del
-        pedido) o agrega otro producto con el buscador. Lo que ya está en el
-        pedido conserva su precio; un producto nuevo se cotiza al precio actual.
+        pedido) o agrega otro producto con el buscador de abajo. Lo que ya está
+        en el pedido conserva su precio; un producto nuevo se cotiza al precio
+        actual.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-[240px] flex-1">
           <SearchBox
-            label="Buscar producto"
-            placeholder="Buscar por nombre, SKU o código"
-            value={query}
-            onChange={setQuery}
+            label="Buscar en el pedido"
+            placeholder="Buscar en el pedido por nombre o SKU"
+            value={lineQuery}
+            onChange={setLineQuery}
           />
         </div>
-        {suppliers.length > 0 && (
-          <SupplierSelect
-            suppliers={suppliers}
-            value={supplierId}
-            onChange={setSupplierId}
-          />
+        {lineNeedle && (
+          <span className="text-xs text-[#907e84]">
+            {visibleLines.length} de {edits.length} productos
+          </span>
         )}
       </div>
-      <TableWrap className="rounded-xl border border-[#f1ebe5]">
+      <TableWrap className="max-h-[28rem] overflow-y-auto rounded-xl border border-[#f1ebe5]">
         <DataTable>
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr>
               <Th>En el pedido</Th>
               <Th>Cantidad</Th>
@@ -234,7 +248,14 @@ export function OrderAddProducts({
             </tr>
           </thead>
           <tbody>
-            {edits.map((edit, index) => {
+            {visibleLines.length === 0 && (
+              <tr>
+                <Td colSpan={5} className="text-center text-[#907e84]">
+                  Ningún producto del pedido coincide
+                </Td>
+              </tr>
+            )}
+            {visibleLines.map(({ edit, index }) => {
               const detail = order.lines[index]
               const removed = isRemoved(edit)
               return (
@@ -319,6 +340,24 @@ export function OrderAddProducts({
           </tbody>
         </DataTable>
       </TableWrap>
+      <h3 className="mt-2 text-sm font-semibold">Agregar otro producto</h3>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-[240px] flex-1">
+          <SearchBox
+            label="Buscar producto para agregar"
+            placeholder="Buscar en el catálogo por nombre, SKU o código"
+            value={query}
+            onChange={setQuery}
+          />
+        </div>
+        {suppliers.length > 0 && (
+          <SupplierSelect
+            suppliers={suppliers}
+            value={supplierId}
+            onChange={setSupplierId}
+          />
+        )}
+      </div>
       <TableWrap className="max-h-[22rem] overflow-y-auto rounded-xl border border-[#f1ebe5]">
         <DataTable>
           <thead className="sticky top-0 z-10">
