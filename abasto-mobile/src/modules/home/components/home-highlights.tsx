@@ -16,7 +16,7 @@ export function Promotion() {
       <View pointerEvents="none" className="absolute -bottom-6 -right-6 h-28 w-28 rounded-full bg-maize-gold/15" />
       <View pointerEvents="none" className="absolute -top-8 right-14 h-20 w-20 rounded-full bg-white/10" />
       <View className="flex-row items-start justify-between gap-2">
-        <View className="w-[70%] flex-shrink">
+        <View className="w-[70%] shrink">
           <View className="mb-1 self-start flex-row items-center gap-1 rounded-full bg-maize-gold px-2 py-0.5"><Icon name="bolt" size={13} /><Text className="text-[11px] font-extrabold uppercase tracking-wide text-text-carbon">Mayoreo Express</Text></View>
           <Text variant="display" className="mt-0.5 text-[18px] font-bold leading-6 text-white">Semana de Bebidas</Text>
           <Text className="mt-1 text-[12px] leading-4 text-[#ffd5d0]">Hasta <Text className="font-bold text-[#ffce4b]">10% de margen extra</Text> en charolas y cajas completas.</Text>

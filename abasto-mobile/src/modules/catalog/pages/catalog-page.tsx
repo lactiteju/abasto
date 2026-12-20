@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { BrandText as Text } from '../../../components/ui/brand-text';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/components/ui/safe-area-view';
 import { CatalogBottomNav, CatalogHeader, CatalogIcon, FloatingCart } from '../components/catalog-chrome';
 import { CatalogProducts } from '../components/catalog-products';
 import { categories } from '../lib/catalog-data';
@@ -12,5 +12,5 @@ function SearchAndFilters() {
 }
 
 export default function CatalogPage() {
-  return <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}><View className="mx-auto w-full max-w-screen-sm flex-1 bg-surface"><CatalogHeader /><SearchAndFilters /><ScrollView showsVerticalScrollIndicator={false}><View className="flex-row items-center justify-between border-b border-[#E8E2D5] bg-[#f5f3ee] px-4 pb-2 pt-3"><View className="min-w-0 flex-1 flex-row items-center gap-1.5"><Text className="shrink-0 text-[10px] font-black uppercase tracking-wider text-primary">Catálogo Mayorista</Text><Text className="shrink-0 text-[11px] text-text-muted">·</Text><Text numberOfLines={1} className="min-w-0 flex-shrink text-[11px] font-semibold text-text-muted">248 productos disponibles</Text></View><Pressable accessibilityLabel="Ordenar por Más vendidos (vista de demostración)" className="shrink-0 flex-row items-center"><Text className="text-[12px] font-bold text-text-carbon">Más vendidos</Text><CatalogIcon name="down" size={16} /></Pressable></View><CatalogProducts /></ScrollView><FloatingCart /><CatalogBottomNav /></View></SafeAreaView>;
+  return <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}><View className="mx-auto w-full max-w-[640px] flex-1 bg-surface"><CatalogHeader /><SearchAndFilters /><ScrollView showsVerticalScrollIndicator={false}><View className="flex-row items-center justify-between border-b border-[#E8E2D5] bg-[#f5f3ee] px-4 pb-2 pt-3"><View className="min-w-0 flex-1 flex-row items-center gap-1.5"><Text className="shrink-0 text-[10px] font-black uppercase tracking-wider text-primary">Catálogo Mayorista</Text><Text className="shrink-0 text-[11px] text-text-muted">·</Text><Text numberOfLines={1} className="min-w-0 shrink text-[11px] font-semibold text-text-muted">248 productos disponibles</Text></View><Pressable accessibilityLabel="Ordenar por Más vendidos (vista de demostración)" className="shrink-0 flex-row items-center"><Text className="text-[12px] font-bold text-text-carbon">Más vendidos</Text><CatalogIcon name="down" size={16} /></Pressable></View><CatalogProducts /></ScrollView><FloatingCart /><CatalogBottomNav /></View></SafeAreaView>;
 }

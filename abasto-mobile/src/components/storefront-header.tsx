@@ -14,7 +14,7 @@ const icons = {
 
 export function StorefrontHeader({ section, logoVariant = 'wordmark' }: { section: string; logoVariant?: 'wordmark' | 'tile' }) {
   const tile = logoVariant === 'tile';
-  return <View className={`h-16 flex-row items-center justify-between bg-surface px-4 ${tile ? 'border-b border-border-warm' : 'shadow-sm'}`}>
+  return <View className={`h-16 flex-row items-center justify-between bg-surface px-4 ${tile ? 'border-b border-border-warm' : 'shadow-xs'}`}>
     <View className="min-w-0 flex-1 flex-row items-center gap-2">
       {tile ? <View className="h-9 w-9 items-center justify-center rounded-lg border border-border-warm bg-white p-0.5"><Image source={tileLogo} resizeMode="contain" style={{ width: 30, height: 30 }} /></View> : <Image source={wordmark} resizeMode="contain" style={{ width: 32, height: 32 }} />}
       <View className="min-w-0"><View className="flex-row items-center gap-1"><Text variant={tile ? 'display' : 'body'} numberOfLines={1} className="text-[14px] font-bold text-text-carbon">Abarrotes Lupita</Text><SymbolView name={icons.down} size={16} tintColor="#66717A" /></View><Text numberOfLines={1} className="text-[11px] font-extrabold uppercase tracking-wider text-primary">{section}</Text></View>

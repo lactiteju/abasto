@@ -1,6 +1,12 @@
 const { getDefaultConfig } = require('expo/metro-config');
-const { withNativeWind } = require('nativewind/metro');
+const { withUniwindConfig } = require('uniwind/metro');
 
 const config = getDefaultConfig(__dirname);
 
-module.exports = withNativeWind(config, { input: './src/global.css' });
+// withUniwindConfig must stay the outermost wrapper.
+module.exports = withUniwindConfig(config, {
+  cssEntryFile: './src/global.css',
+  dtsFile: './src/uniwind-types.d.ts',
+  // Keep NativeWind's 14px rem so native sizes don't shift after the migration.
+  polyfills: { rem: 14 },
+});
