@@ -238,92 +238,105 @@ export async function assignRider(
   if (!head) throw riderNotFound()
   authorize(actor, 'warehouse.operate', head.warehouseId)
   validateAssignLines(input.lines)
-  const { warehouseId } = head
-  return db.transaction(async (tx) => {
-    await requireWarehouse(tx, warehouseId)
-    await expireOverdueOrders(tx, warehouseId)
-    const rider = (
-      await tx
-        .select()
-        .from(riders)
-        .where(eq(riders.id, input.riderId))
-        .for('update')
-    ).at(0)
-    if (!rider) throw riderNotFound()
-    if (!rider.active) {
-      throw new AppError('conflict', 'Este repartidor está inactivo.')
-    }
-    const open = await tx
-      .select({ id: riderAssignments.id })
-      .from(riderAssignments)
-      .where(
-        and(
-          eq(riderAssignments.riderId, rider.id),
-          eq(riderAssignments.status, 'En ruta'),
-        ),
-      )
-    if (open.length) {
+  return db.transaction((tx) =>
+    assignRiderInTx(tx, actor, input, head.warehouseId),
+  )
+}
+
+/** The body of `assignRider` inside the caller's transaction (inputs already validated). */
+export async function assignRiderInTx(
+  tx: Tx,
+  actor: Actor,
+  input: {
+    riderId: string
+    routeId?: string | null
+    lines: ReadonlyArray<AssignLineInput>
+  },
+  warehouseId: string,
+): Promise<AssignmentDetail> {
+  await requireWarehouse(tx, warehouseId)
+  await expireOverdueOrders(tx, warehouseId)
+  const rider = (
+    await tx
+      .select()
+      .from(riders)
+      .where(eq(riders.id, input.riderId))
+      .for('update')
+  ).at(0)
+  if (!rider) throw riderNotFound()
+  if (!rider.active) {
+    throw new AppError('conflict', 'Este repartidor está inactivo.')
+  }
+  const open = await tx
+    .select({ id: riderAssignments.id })
+    .from(riderAssignments)
+    .where(
+      and(
+        eq(riderAssignments.riderId, rider.id),
+        eq(riderAssignments.status, 'En ruta'),
+      ),
+    )
+  if (open.length) {
+    throw new AppError(
+      'conflict',
+      'Este repartidor ya tiene un reparto en ruta.',
+    )
+  }
+  const routeId = await checkAssignmentRoute(tx, warehouseId, input.routeId)
+  const productIds = input.lines.map((line) => line.productId)
+  const info = await readProducts(tx, productIds)
+  const wanted = input.lines.map((line) => {
+    const product = info.get(line.productId)
+    if (!product)
+      throw new AppError('not_found', 'No encontramos ese producto.')
+    const baseQuantity = toBaseUnits(line, product.boxFactor)
+    if (baseQuantity < 1) {
       throw new AppError(
-        'conflict',
-        'Este repartidor ya tiene un reparto en ruta.',
+        'invalid',
+        `Indica cuántas cajas o unidades de ${product.name}.`,
       )
     }
-    const routeId = await checkAssignmentRoute(tx, warehouseId, input.routeId)
-    const productIds = input.lines.map((line) => line.productId)
-    const info = await readProducts(tx, productIds)
-    const wanted = input.lines.map((line) => {
-      const product = info.get(line.productId)
-      if (!product)
-        throw new AppError('not_found', 'No encontramos ese producto.')
-      const baseQuantity = toBaseUnits(line, product.boxFactor)
-      if (baseQuantity < 1) {
-        throw new AppError(
-          'invalid',
-          `Indica cuántas cajas o unidades de ${product.name}.`,
-        )
-      }
-      return { productId: line.productId, product, baseQuantity }
-    })
-    const sellable = await readSellableLots(tx, warehouseId, productIds, {
-      lock: true,
-    })
-    const pricing = await readPricing(tx, warehouseId)
-    const plan = fifoPlanner(sellable)
-    const plans = wanted.map((line) => ({
-      productName: line.product.name,
-      ...plan(line.productId, line.baseQuantity),
-    }))
-    const allocations = await reserveAllocations(tx, plans)
-    const [assignment] = await tx
-      .insert(riderAssignments)
-      .values({
-        warehouseId,
-        riderId: rider.id,
-        routeId,
-        status: 'En ruta',
-        createdBy: actor.userId,
-        createdAt: now(),
-      })
-      .returning({ id: riderAssignments.id })
-    for (const [index, line] of wanted.entries()) {
-      const [stored] = await tx
-        .insert(riderAssignmentLines)
-        .values({
-          assignmentId: assignment.id,
-          productId: line.productId,
-          boxFactor: line.product.boxFactor,
-          assignedQuantity: line.baseQuantity,
-          routePayCents: line.product.routePayCents,
-        })
-        .returning({ id: riderAssignmentLines.id })
-      await tx
-        .insert(riderAllocations)
-        .values(
-          allocationRows(stored.id, line.product, allocations[index], pricing),
-        )
-    }
-    return readAssignment(tx, assignment.id)
+    return { productId: line.productId, product, baseQuantity }
   })
+  const sellable = await readSellableLots(tx, warehouseId, productIds, {
+    lock: true,
+  })
+  const pricing = await readPricing(tx, warehouseId)
+  const plan = fifoPlanner(sellable)
+  const plans = wanted.map((line) => ({
+    productName: line.product.name,
+    ...plan(line.productId, line.baseQuantity),
+  }))
+  const allocations = await reserveAllocations(tx, plans)
+  const [assignment] = await tx
+    .insert(riderAssignments)
+    .values({
+      warehouseId,
+      riderId: rider.id,
+      routeId,
+      status: 'En ruta',
+      createdBy: actor.userId,
+      createdAt: now(),
+    })
+    .returning({ id: riderAssignments.id })
+  for (const [index, line] of wanted.entries()) {
+    const [stored] = await tx
+      .insert(riderAssignmentLines)
+      .values({
+        assignmentId: assignment.id,
+        productId: line.productId,
+        boxFactor: line.product.boxFactor,
+        assignedQuantity: line.baseQuantity,
+        routePayCents: line.product.routePayCents,
+      })
+      .returning({ id: riderAssignmentLines.id })
+    await tx
+      .insert(riderAllocations)
+      .values(
+        allocationRows(stored.id, line.product, allocations[index], pricing),
+      )
+  }
+  return readAssignment(tx, assignment.id)
 }
 
 /** Cancels an "En ruta" assignment and gives every reserved unit back. */

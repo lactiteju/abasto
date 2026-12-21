@@ -28,6 +28,35 @@ Decisions (user, 21 dic 2026):
 - Delivery orders keep their own money flow (paid on delivery via the existing
   collection flow); the free load settles as today.
 
+## T2 — Delivery plan model + automatic proposal (backend) ✅ done
+
+Done: migration `0056_hard_maximus` (additive: `delivery_plans`, `delivery_plan_runs`, `delivery_plan_stops`); services in `deliveries/services/delivery-plans.ts` (`getDeliveryPlan`, `proposePlan`, `moveStop`, `reorderRun`, `confirmPlan`, provider injectable last arg), pure `deliveries/lib/plan-assignment.ts` (nearest habitual path within 2 km, else angular sweep sliced evenly), server fns `deliveries/server/delivery-plans.ts`. `assignRider` split into `assignRiderInTx` (riders) so confirm can add the optional extra load atomically.
+**Stock/cash semantics (confirm):** orders keep the stock they already hold (Reservado) and their own cash flow; confirm never copies order lines into an assignment (would double-hold). Per rider with stops it sets `order_deliveries.riderId/assignedAt`, status `En camino`, so the existing `markDelivered` charges the drawer and moves stock as today. A `rider_assignment` (+`run.riderAssignmentId`) exists only when staff pass an extra free load, which holds just that extra stock. Riders with an open assignment are rejected; orders cancelled since the proposal reject the confirm.
+Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/modules/riders/**`, `abasto-web/src/db/schema.ts`, `abasto-web/drizzle/**`, `odd/tasks/entregas.md`.
+- Tables (new, in `modules/deliveries/db`): `delivery_plans` (warehouse,
+  delivery_date, status Borrador/Confirmado, created_by, timestamps; unique
+  warehouse+date) and `delivery_plan_runs` (plan, rider, color from the routes
+  palette, rider_assignment_id nullable, geometry/distanceKm/durationMin/
+  computedAt) and `delivery_plan_stops` (run, order_delivery (unique), position,
+  status Pendiente/Entregado/No entregado, reason, cash_reported_cents,
+  marked_at). Additive migration.
+- `proposePlan(warehouse, date, riderIds)`: takes the warehouse's Pendiente
+  delivery orders for that date (not cancelled), assigns each to a rider:
+  (1) nearest to that rider's habitual active route path (`routes.defaultRiderId`,
+  point-to-polyline distance), else (2) angular sweep around the warehouse
+  balancing stop counts; then per run OSRM `optimize` (round trip, reuse
+  `modules/routes/services/routing.ts`) and store order + path. Pure assignment
+  helpers unit-tested; provider injectable.
+- `moveStop(stopId, toRunId)` recomputes both affected runs; `reorder` within a
+  run with `follow`. Draft plans only.
+- `confirmPlan`: per run, create the rider assignment (existing
+  `assignRider` path) with the sum of the run's order lines as the load is NOT
+  correct for stock (order lines are already held) — instead link the run to
+  the assignment and keep orders' held stock; the assignment carries only the
+  optional extra free load. Set `order_deliveries.riderId` + status per stop.
+  Riders already on route are rejected. Document the chosen stock semantics.
+- Server fns with authz `warehouse.operate`. Tests with DB setup.
+
 Decisions — rider profile in the mobile app (user, 21 dic 2026):
 - **Same mobile app, view by role.** Riders get their own login (owner creates
   it, like customer store access); a rider session sees only the rider view.

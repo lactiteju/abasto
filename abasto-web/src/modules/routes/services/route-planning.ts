@@ -27,7 +27,7 @@ const routingMessages: Record<RoutingError['code'], string> = {
 }
 
 /** Maps provider failures to user-facing errors; anything else is a bug. */
-async function withRouting<T>(run: () => Promise<T>): Promise<T> {
+export async function withRouting<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run()
   } catch (error) {
