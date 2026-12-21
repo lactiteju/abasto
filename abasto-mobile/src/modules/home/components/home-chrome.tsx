@@ -1,3 +1,4 @@
+import { palette } from '@/constants/palette';
 import { StorefrontHeader } from '../../../components/storefront-header';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
@@ -34,7 +35,7 @@ const icons = {
 } as const satisfies Record<string, SymbolName>;
 export type HomeIcon = keyof typeof icons;
 
-export function Icon({ name, color = '#20252B', size = 22 }: { name: HomeIcon; color?: string; size?: number }) {
+export function Icon({ name, color = palette.carbon, size = 22 }: { name: HomeIcon; color?: string; size?: number }) {
   return <SymbolView name={icons[name]} size={size} tintColor={color} />;
 }
 
@@ -48,7 +49,7 @@ const tabs: { label: string; icon: HomeIcon; href: '/' | '/abarrotes' | '/pedido
 export function HomeBottomNav() {
   return <View className="h-16 flex-row items-center justify-around bg-surface px-3">
     {tabs.map((tab, index) => <Pressable key={tab.label} accessibilityLabel={tab.label} onPress={() => router.push(tab.href)} className="h-14 w-14 items-center justify-center gap-0.5">
-      <View><Icon name={tab.icon} size={24} color={index === 0 ? '#960e12' : '#66717A'} />
+      <View><Icon name={tab.icon} size={24} color={index === 0 ? palette.primary : palette.muted} />
         {index === 2 && <View className="absolute -right-1 top-0 h-2 w-2 rounded-full bg-stock-green" />}
         {index === 3 && <View className="absolute -right-2 -top-1 rounded-full bg-maize-gold px-1"><Text className="text-home-xs font-bold">3</Text></View>}
       </View><Text className={index === 0 ? 'text-home-xs font-bold text-primary' : 'text-home-xs text-text-muted'}>{tab.label}</Text>

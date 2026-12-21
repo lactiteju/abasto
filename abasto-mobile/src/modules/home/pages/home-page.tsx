@@ -4,7 +4,7 @@ import { BrandText as Text } from '../../../components/ui/brand-text';
 import { SafeAreaView } from '@/components/ui/safe-area-view';
 import { HomeBottomNav, HomeHeader } from '../components/home-chrome';
 import { DeliveryGuarantee, Promotion, SearchAndStatus } from '../components/home-highlights';
-import { MainCategories, RepeatPurchases, WeeklyDeals } from '../components/home-products';
+import { MainCategories, RepeatPurchases } from '../components/home-products';
 
 export default function HomePage() {
   const [toast, setToast] = useState<string | null>(null);
@@ -27,7 +27,6 @@ export default function HomePage() {
         <Promotion />
         <RepeatPurchases addedId={addedId} onAdd={(id, name) => notify(`Agregado: ${name}`, id)} />
         <MainCategories />
-        <WeeklyDeals addedId={addedId} onAdd={(id, name) => notify(`Agregado: ${name}`, id)} />
         <DeliveryGuarantee />
       </ScrollView>
       {toast && <View accessibilityRole="alert" className="absolute bottom-20 self-center rounded-xl bg-text-carbon px-5 py-3"><Text className="text-home-sm font-semibold text-white">{toast}</Text></View>}

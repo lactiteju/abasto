@@ -1,13 +1,13 @@
 import type { HomeIcon } from '../components/home-chrome';
+import { boxAndPiece, type Presentation } from '@/shared/presentations';
 
 export type Product = {
   id: string;
   name: string;
   detail: string;
   packageLabel: string;
-  price: string;
-  unitPrice: string;
-  label: string;
+  presentations: Presentation[];
+  label?: string;
   imageUri: string;
 };
 
@@ -29,8 +29,7 @@ export const repeatProducts: Product[] = [
     name: 'Coca-Cola Original 600 ml',
     detail: 'Refrescos · Charola ×24',
     packageLabel: 'Surtido rápido',
-    price: '$412.80',
-    unitPrice: '$17.20 / pza',
+    presentations: boxAndPiece('Charola', 24, 41280, 1800),
     label: 'Surtido rápido',
     imageUri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuATcZ_rjqxas_Pj9S1qsGC0pYyXeb8DRU_ZTv5682biQrcPGf0WSLulPQ70yKSAkik8VkpU9WZD6Hnczv8m6_nGKfcE2LMjvpUra6Ggsfip-SzgGj4FUFihSfmu6iQzI8HHLLpmnl_D229vQIfoaNl6LPiUTU6_V1FaEwaoZo-bzQg2tW_e0Hu5cfpmjKueRtoQ4alSU1FERU3z3lv8LoP53qjFwHgYNuTosu4npVb7zMSNMukeBwjLPQ',
   },
@@ -38,10 +37,8 @@ export const repeatProducts: Product[] = [
     id: 'sabritas',
     name: 'Sabritas Sal 45g',
     detail: 'Botanas · Caja ×30',
-    packageLabel: '-$35 x caja',
-    price: '$480.00',
-    unitPrice: '$16.00 / pza',
-    label: '-$35 x caja',
+    packageLabel: '',
+    presentations: boxAndPiece('Caja', 30, 48000, 1700),
     imageUri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCFZSZpwzV1zJbiEq6heGNvUEpmuog35l1sY4_oOUvlVRWUNp_jZfdasD25oYuhBHl11ldZ5qel2gfGpskE1Ut0uwCm4GE5r9BqQjJl1Z1oj0HQwhqvGt-Zz3yM-CTvCRZg67TS03lUR8VPkP-EQlabWeVjwQkkwcDXet84IczHIqvqBRx72r4ffwv3dWkcs1nQGzIh8oOoAbeLfgsUxo61c9jjRQwm2FRI3GKuZfc3WAb4ByQXN6fsoQ',
   },
   {
@@ -49,8 +46,7 @@ export const repeatProducts: Product[] = [
     name: 'Corona Extra 355 ml',
     detail: 'Cerveza · Cartón ×24',
     packageLabel: 'Alta rotación',
-    price: '$490.00',
-    unitPrice: '$20.41 / pza',
+    presentations: boxAndPiece('Cartón', 24, 49000, 2100),
     label: 'Alta rotación',
     imageUri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAlnM5zn7pMdYIw9ha10WlI2L_TBeCyllwhwqRB8FZnz2-AM3X7wGJY36udZiKhrcfK2ys_wUd2Sn07qKVBakqwmwmBJEZq7GkpM_Qi49VZO1YaIBknUQ3tHVGMINLgb4tMpQhbISFNvYJvAR79ZC7py1DhPbO3M-2MdEy60YpzYLJjSPQdO0LTU0duxAHRuXMpALdIxcmmTaq_dGozKvoarT3Kqyr02ni7Btmdwp3cbidjH1RNpMHhUQ',
   },
@@ -58,10 +54,8 @@ export const repeatProducts: Product[] = [
     id: 'aceite',
     name: 'Aceite 1-2-3 1 Litro',
     detail: 'Abarrotes · Caja ×12',
-    packageLabel: '-$28 x caja',
-    price: '$396.00',
-    unitPrice: '$33.00 / pza',
-    label: '-$28 x caja',
+    packageLabel: '',
+    presentations: boxAndPiece('Caja', 12, 39600, 3500),
     imageUri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBXq4XrWCRIzUdHKd7Mr-KnnGomZs7fQyJb-42hYQKAY9cNcx8fbuP6mJqhVR9yZ1m1x6XS60-_8vi_A3Y87OKVCASrG-C1-z2X6n8QvzdNV2DbyOn8HUWkXFO4KKCfq4Qjvz4TbRA0ICm5tsG10REDiM8EcKe08jV8fic1etx7914LPtTArcKw5m8bvHSUaIX7AelC0GYGOaNiV9KlFJyMpHB9irUv8EuS57Nsg56IGnowycs3dSegdg',
   },
 ];

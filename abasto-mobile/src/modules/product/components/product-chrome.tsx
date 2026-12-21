@@ -1,3 +1,4 @@
+import { palette } from '@/constants/palette';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -34,7 +35,7 @@ const icons = {
   success: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
 } as const satisfies Record<string, SymbolName>;
 export type ProductIconName = keyof typeof icons;
-export function ProductIcon({ name, color = '#20252B', size = 20 }: { name: ProductIconName; color?: string; size?: number }) {
+export function ProductIcon({ name, color = palette.carbon, size = 20 }: { name: ProductIconName; color?: string; size?: number }) {
   return <SymbolView name={icons[name]} tintColor={color} size={size} />;
 }
 
