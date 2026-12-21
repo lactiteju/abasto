@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "chosen": "06-encargado-tablero.html",
+  "handoffs": {
+    "05-tablero-dos-columnas.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-11-14T02:52:09.080Z",
+      "startedAt": "2026-11-14T02:55:20.930Z",
+      "implementedAt": "2026-11-14T03:26:22.319Z",
+      "note": "Owner reports page rebuilt; PDF download for day, week and month.",
+      "previewUrl": "http://localhost:3000/reportes"
+    },
+    "06-encargado-tablero.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-11-14T03:50:29.572Z",
+      "startedAt": "2026-11-14T03:51:58.684Z",
+      "implementedAt": "2026-11-14T04:10:18.669Z",
+      "note": "Manager view implemented with live data (Arcelia): calendar periods, two-cell Control, today rail and PDF menu.",
+      "previewUrl": "http://localhost:3000/reportes"
+    }
+  }
+}
