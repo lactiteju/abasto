@@ -1,35 +1,42 @@
-import { palette } from '@/constants/palette';
-import { StorefrontHeader } from '../../../components/storefront-header';
-import { BrandText as Text } from '../../../components/ui/brand-text';
-import { Card } from '../../../components/ui/Card';
-import { useState } from 'react';
-import { router } from 'expo-router';
-import { Image, Pressable, ScrollView, Switch, View } from 'react-native';
+import Constants from 'expo-constants';
+import { ScrollView, View } from 'react-native';
+import { StorefrontHeader } from '@/components/storefront-header';
+import { BrandText as Text } from '@/components/ui/brand-text';
 import { SafeAreaView } from '@/components/ui/safe-area-view';
-import { SymbolView } from 'expo-symbols';
-import { signOut } from '@/modules/auth/hooks/use-session';
-import { useMe } from '../hooks/use-me';
+import { useAppConfig } from '@/hooks/use-app-config';
+import { OrdersBottomNav } from '@/modules/orders/components/orders-chrome';
+import { AccountRow, AccountSection } from '../components/account-ui';
+import { LocationsSection } from '../components/locations-section';
+import { NotificationsSection } from '../components/notifications-section';
+import { ProfileCard } from '../components/profile-card';
+import { SignOut } from '../components/sign-out';
+import { WarehouseSection } from '../components/warehouse-section';
 
-type IconName = React.ComponentProps<typeof SymbolView>['name'];
-const icons = { store: 'storefront', credit: 'account_balance_wallet', pin: 'location_on', receipt: 'receipt', payment: 'payments', support: 'support_agent', chat: 'chat', policy: 'policy', home: 'home', catalog: 'grid_view', orders: 'receipt_long', cart: 'shopping_cart', verified: 'verified', premium: 'workspace_premium', call: 'call', mail: 'mail', calendar: 'event_repeat', add: 'add_business', cash: 'local_atm', terminal: 'point_of_sale', bank: 'account_balance', shield: 'verified_user', download: 'download', edit: 'edit', check: 'check_circle', logout: 'logout' } as const;
-function Icon({ name, color = palette.primaryContainer, size = 20 }: { name: keyof typeof icons; color?: string; size?: number }) { const symbol = { ios: icons[name], android: icons[name], web: icons[name] } as IconName; return <SymbolView name={symbol} tintColor={color} size={size} />; }
-function Heading({ name, children }: { name: keyof typeof icons; children: string }) { return <View className="mb-2 flex-row items-center gap-2"><Icon name={name} size={22} /><Text variant="display" className="text-[18px] font-bold text-text-carbon">{children}</Text></View>; }
-const stores = [
-  { name: 'Abarrotes Lupita - Matriz', address: 'Calle Hidalgo #34, Col. Centro, Tejupilco', note: 'Horario: 7:00 - 21:00' },
-  { name: 'Mini Súper Lupita II', address: 'Av. Morelos #108, Col. Juárez, Tejupilco', note: 'Ruta de reparto Martes y Jueves' },
-];
-const payments = [
-  { title: 'Efectivo contra entrega', subtitle: 'Cambio habitual programado: $2,000 en billetes', icon: 'cash', tint: 'bg-stock-green-bg', color: palette.stockGreen }
-] as const;
-const images = [
-  { title: 'Mostrador Matriz Centro', uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBEac2cnkyQEK0_xpHTx0BOjJzyw8-nNiSpzJYtv680VG7pBp9KwtHQakVdWN7kNyAqDfU5qE-ivnyJ4yO89LRBdr9iJs4Lx10UZzLARIU5PVf9xE6B7lD_2EQ--ep4rMzzC-t1WDjC_vlTYWXL72OtRXFNt5VVX-AoOItHbTyZq7HFdAdVRAkKuy_zrpeM6XvfWeiL7_ddkX0qRhoV3O61Qvd-cZHTG3MTn0gWgyHWRGMqxF8NYZtjlg' },
-  { title: 'Bodega y Estiba Lupita', uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuChG9SfXRK2RaOKz1k-Wni1KPatoa-MT19ERqOzs7sYLtDxJNUCySvDIunUGHX2zgEVZF1hEUNgP0ApDjo3uQZU6WInyh61sh4LZiOegHl198TQInVaUuBCJ0iqLjVrE5J7u5vgLEXLtayq2nrZ4v6CVpPAOH6xivYEajX04Jx0qhvc-vt5EkmiAccx1KyFsqzcoNsu-Ubpwx7skIRy01Wq_eOO5lOqKAP3-kd44vlWGqfun62xyvM8iA' },
-];
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('') || '?';
-function Profile() { const me = useMe(); const name = me.data?.customerName; return <Card><View className="flex-row items-start gap-4"><View className="relative h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary-container shadow-md"><Text className="text-[20px] font-bold text-white">{name ? initials(name) : '…'}</Text><View className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-full bg-maize-gold shadow-xs"><Icon name="verified" size={14} color={palette.carbon} /></View></View><View className="min-w-0 flex-1 justify-center gap-0.5"><View className="self-start flex-row items-center gap-1 rounded-full bg-secondary-container/30 px-2 py-0.5"><Icon name="premium" size={13} color={palette.maizeDark} /><Text className="text-[11px] font-bold text-on-secondary-container">Cliente Abarroteros</Text></View><Text variant="display" className="text-[20px] font-bold text-text-carbon" numberOfLines={2}>{name ?? (me.isError ? 'No se pudo cargar tu cuenta' : 'Cargando…')}</Text></View></View></Card>; }
-function Stores() { const [active, setActive] = useState(0); return <View><View className="flex-row items-center justify-between"><Heading name="store">Mi Negocio y Sucursales</Heading><Text className="text-[11px] text-text-muted">2 registradas</Text></View><View className="gap-1">{stores.map((store, index) => <Card key={store.name}><View className="flex-row items-start justify-between gap-2"><View className="min-w-0 flex-1 flex-row items-start gap-2"><View className={`mt-0.5 h-10 w-10 shrink-0 items-center justify-center rounded-lg ${active === index ? 'bg-primary-fixed' : 'bg-surface-container'}`}><Icon name="store" color={active === index ? palette.primary : palette.muted} /></View><View className="min-w-0 flex-1"><View className="flex-row flex-wrap items-center gap-1.5"><Text className="text-[14px] font-bold leading-5 text-text-carbon">{store.name}</Text>{active === index && <Text className="rounded-full bg-stock-green-bg px-2 text-[11px] font-bold text-stock-green">Activa</Text>}</View><View className="mt-1 flex-row items-start gap-1"><Icon name="pin" size={15} color={palette.muted} /><Text className="flex-1 text-[12px] leading-[18px] text-text-muted">{store.address}</Text></View><View className="mt-2 flex-row flex-wrap items-center gap-2">{index === 0 && active === 0 && <Text className="rounded-sm bg-secondary-container/30 px-2 py-0.5 text-[11px] font-bold uppercase text-on-secondary-container">Predeterminada</Text>}<Text className="text-[12px] leading-[18px] text-text-muted">{store.note}</Text></View></View></View>{active === index ? <View className="h-6 w-6 items-center justify-center rounded-full bg-primary"><Text className="font-bold text-white">✓</Text></View> : <Pressable onPress={() => setActive(index)} className="rounded-lg bg-surface-container-high px-3 py-1.5"><Text className="text-[11px] font-bold">Cambiar</Text></Pressable>}</View></Card>)}<View className="flex-row items-center justify-center gap-2 rounded-xl bg-surface-container-low p-3"><Icon name="add" /><Text className="text-[14px] font-semibold text-primary">Agregar nueva sucursal o bodega</Text></View></View></View>; }
-function Billing() { return <View><View className="flex-row items-center justify-between"><Heading name="receipt">Facturación y CFDI 4.0</Heading><Text className="rounded-full bg-stock-green-bg px-2 text-[11px] font-bold text-stock-green">Validado SAT</Text></View><Card><View className="gap-2"><View className="flex-row items-start justify-between"><View><Text className="text-[11px] font-bold uppercase leading-[14px] tracking-wider text-text-muted">RFC Registrado</Text><Text variant="display" className="mt-0.5 font-mono text-[18px] font-bold leading-6 text-text-carbon">LOMG820514ABC</Text><Text className="text-[12px] leading-[18px] text-text-muted">Guadalupe López Morales</Text></View><View className="flex-row items-center"><Icon name="edit" size={16} /><Text className="text-[11px] font-bold text-primary">Editar</Text></View></View><View className="rounded-lg bg-surface-container-low p-2.5"><Text className="text-[11px] font-bold uppercase leading-[14px] text-text-muted">Régimen Fiscal</Text><Text className="mt-0.5 text-[12px] font-bold leading-4 text-text-carbon">626 - Régimen Simplificado de Confianza (RESICO)</Text><Text className="mt-0.5 text-[12px] leading-4 text-text-muted">Uso de CFDI: G01 - Adquisición de mercancías</Text></View><View className="flex-row items-center justify-between gap-2 rounded-lg bg-surface-container p-2"><View className="flex-1 flex-row items-center gap-1"><View className="h-9 w-9 items-center justify-center rounded-full bg-primary"><Icon name="download" color="white" size={18} /></View><View className="flex-1"><Text className="text-[12px] font-bold text-text-carbon">Facturas del mes (PDF / XML)</Text><Text className="self-start rounded-sm bg-secondary-container/40 px-1.5 text-[11px] font-bold text-on-secondary-container">3 disponibles</Text></View></View><Text className="rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-white">Descargar</Text></View></View></Card></View>; }
-function PaymentMethods() { return <View><View className="flex-row items-center justify-between"><Heading name="payment">Métodos de Pago & Cobro</Heading><Text className="text-[11px] font-bold text-primary">Gestionar</Text></View><Card><View className="gap-2">{payments.map((method, index) => <View key={method.title} className="flex-row items-center gap-2 rounded-lg bg-surface-container-low p-2"><View className={`h-9 w-9 items-center justify-center rounded-lg ${method.tint}`}><Icon name={method.icon} color={method.color} /></View><View className="min-w-0 flex-1"><View className="flex-row items-center gap-1"><Text className="shrink text-[12px] font-bold text-text-carbon" numberOfLines={1}>{method.title}</Text>{index === 0 && <Text className="rounded-sm bg-maize-gold/30 px-1 text-[10px] font-bold text-on-secondary-container">Predeterminado</Text>}</View><Text className="text-[11px] text-text-muted" numberOfLines={1}>{method.subtitle}</Text></View><Icon name="check" color={palette.stockGreen} size={20} /></View>)}</View></Card><View className="mt-4 flex-row gap-2 rounded-xl bg-primary-container p-4"><View className="h-10 w-10 items-center justify-center rounded-full bg-white/20"><Icon name="shield" color="white" size={22} /></View><View className="flex-1"><Text variant="display" className="text-[18px] font-bold text-white">Garantía de Surtido y Reposición</Text><Text className="mt-1 text-[12px] leading-4 text-white">Si algún bulto llega roto o con caducidad menor a 6 meses, te lo reponemos sin costo en tu siguiente vuelta de reparto.</Text></View></View></View>; }
-function Support() { const [enabled, setEnabled] = useState(true); return <View><View className="mb-2 flex-row items-start gap-2"><Icon name="support" size={22} /><Text variant="display" className="flex-1 text-[18px] font-bold leading-6 text-text-carbon">Preferencias y Soporte al Comerciante</Text></View><Card><View className="flex-row items-center justify-between"><View className="flex-1"><Text className="font-bold text-text-carbon">Ruta y Avisos Matutinos</Text><Text className="text-[12px] text-text-muted">Avisos de camión en camino y apartados</Text></View><Switch value={enabled} onValueChange={setEnabled} trackColor={{ true: palette.stockGreen }} /></View>{[['support', 'Línea Directa de Ayuda al Tendero', 'Asistencia telefónica 24/7 para pedidos urgentes'], ['chat', 'WhatsApp del Asesor Mayorista', 'Atención personalizada con tu preventista asignado'], ['policy', 'Términos, Condiciones y Privacidad', 'Políticas de apartado y entrega']].map(([icon, title, subtitle]) => <View key={title} className="mt-4 flex-row items-center gap-3 border-t border-surface-container-low pt-4"><Icon name={icon as keyof typeof icons} /><View className="flex-1"><Text className="font-bold text-text-carbon">{title}</Text><Text className="text-[12px] text-text-muted">{subtitle}</Text></View><Text className="text-text-muted">›</Text></View>)}</Card></View>; }
-function Footer() { return <View className="h-16 flex-row items-center justify-around bg-surface">{([['home', 'Inicio', '/'], ['catalog', 'Catálogo', '/abarrotes'], ['orders', 'Pedidos', '/pedidos'], ['cart', 'Carrito', '/carrito'], ['store', 'Cuenta', '/cuenta']] as const).map(([icon, label, href]) => <Pressable key={label} accessibilityLabel={label} onPress={() => router.push(href)} className="w-16 items-center"><Icon name={icon} color={label === 'Cuenta' ? palette.primary : palette.muted} size={24} /><Text className={`text-[11px] ${label === 'Cuenta' ? 'font-bold text-primary' : 'text-text-muted'}`}>{label}</Text></Pressable>)}</View>; }
-export default function AccountPage() { const me = useMe(); return <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface"><StorefrontHeader section="Cuenta y Sucursales" /><ScrollView showsVerticalScrollIndicator={false}><View className="px-3 pb-8 pt-2"><Profile /><View className="mt-4 flex-row gap-1">{images.map(image => <View key={image.title} className="h-28 flex-1 overflow-hidden rounded-lg"><Image source={{ uri: image.uri }} className="h-full w-full" /><View className="absolute bottom-0 w-full bg-text-carbon/60 p-2"><Text className="text-[11px] font-bold text-white">{image.title}</Text></View></View>)}</View><View className="mt-6"><Stores /></View><View className="mt-6"><PaymentMethods /></View><View className="mt-6"><Support /></View><View className="mt-8 items-center gap-2"><Pressable accessibilityLabel="Cerrar sesión" onPress={() => void signOut()} className="w-full flex-row items-center justify-center gap-2 rounded-xl bg-error-container/40 p-4"><Icon name="logout" color={palette.error} /><Text className="font-bold text-error">Cerrar sesión{me.data ? ` de ${me.data.customerName}` : ''}</Text></Pressable><Text className="text-[12px] text-text-muted">Versión Mayorista 2.4.1 (Build 412) · Abarroteros México</Text></View></View></ScrollView><Footer /></SafeAreaView>; }
+const version = Constants.expoConfig?.version;
+
+export default function AccountPage() {
+  const { features } = useAppConfig();
+  return (
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface">
+      <View className="mx-auto w-full max-w-[640px] flex-1">
+        <StorefrontHeader section="Mi cuenta" />
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View className="gap-3 p-4">
+            <ProfileCard />
+            <LocationsSection />
+            <WarehouseSection />
+            <AccountSection title="Forma de pago">
+              <AccountRow icon="cash" label={features.delivery ? 'Al recoger o al recibir tu pedido' : 'Al recoger tu pedido'} value="Efectivo" />
+            </AccountSection>
+            <NotificationsSection />
+            <View className="mt-3 gap-3">
+              <SignOut />
+              {version && <Text className="text-center text-[12px] text-text-muted">Versión {version}</Text>}
+            </View>
+          </View>
+        </ScrollView>
+        <OrdersBottomNav current="Cuenta" />
+      </View>
+    </SafeAreaView>
+  );
+}

@@ -17,6 +17,7 @@ import {
   registrationSchema,
   warehousesSchema,
 } from '@abasto/store-contracts'
+import { eq } from 'drizzle-orm'
 import { db } from '#/db'
 import {
   createCategory,
@@ -60,8 +61,13 @@ import {
 } from '#/modules/deliveries/services/delivery-settings'
 import { createRider } from '#/modules/riders/services/riders'
 import { pickupOrder } from '#/modules/orders/services/order-actions'
+import { customers } from '#/modules/customers/db/schema'
 import { pushDevices } from '#/modules/notifications/db/schema'
-import { grantStoreAccess } from '#/modules/store/services/store-access'
+import { registrationRequests } from '#/modules/registrations/db/schema'
+import {
+  getCustomerContact,
+  grantStoreAccess,
+} from '#/modules/store/services/store-access'
 
 beforeEach(() => {
   useClock(() => new Date())
@@ -187,6 +193,9 @@ describe('endpoints', () => {
     expect(meSchema.parse(await (await getMe(fx.get('/me'))).json())).toEqual({
       customerId: fx.customer.id,
       customerName: 'Distribuidora Norte',
+      contact: '',
+      phone: '',
+      locations: [],
     })
     expect(
       warehousesSchema.parse(
@@ -199,6 +208,65 @@ describe('endpoints', () => {
       ).json(),
     )
     expect(catalog.map((p) => p.name)).toEqual(['Leche entera 1L'])
+  })
+
+  test("me carries the customer's own contact data and never the staff notes", async () => {
+    const fx = await setup()
+    await db
+      .update(customers)
+      .set({
+        contact: 'Lupita López',
+        phone: '722 123 4567',
+        addresses: ['Calle Hidalgo 34, Centro'],
+        notes: 'Paga tarde',
+      })
+      .where(eq(customers.id, fx.customer.id))
+    expect(await (await getMe(fx.get('/me'))).json()).toEqual({
+      customerId: fx.customer.id,
+      customerName: 'Distribuidora Norte',
+      contact: 'Lupita López',
+      phone: '722 123 4567',
+      locations: [{ address: 'Calle Hidalgo 34, Centro', photoUrl: null }],
+    })
+  })
+
+  test('the registration photo goes with its own address', async () => {
+    const fx = await setup()
+    const setAddresses = (addresses: Array<string>) =>
+      db
+        .update(customers)
+        .set({ addresses })
+        .where(eq(customers.id, fx.customer.id))
+    const locations = async () =>
+      (await getCustomerContact(fx.customer.id, () => ({
+        publicUrl: (key) => `https://fotos.test/${key}`,
+      }))).locations
+    await db.insert(registrationRequests).values({
+      businessName: 'Distribuidora Norte',
+      contactName: 'Lupita',
+      phone: '7221234567',
+      email: 'norte@cliente.test',
+      address: 'Hidalgo 34',
+      warehouseId: fx.a.id,
+      photoKey: 'registrations/a.jpg',
+      status: 'Aprobada',
+      customerId: fx.customer.id,
+    })
+    const photoUrl = 'https://fotos.test/registrations/a.jpg'
+    await setAddresses(['Morelos 108', 'Hidalgo 34'])
+    expect(await locations()).toEqual([
+      { address: 'Morelos 108', photoUrl: null },
+      { address: 'Hidalgo 34', photoUrl },
+    ])
+    await setAddresses(['Hidalgo 34, Centro'])
+    expect(await locations()).toEqual([
+      { address: 'Hidalgo 34, Centro', photoUrl },
+    ])
+    await setAddresses(['Hidalgo 34, Centro', 'Morelos 108'])
+    expect((await locations()).map((place) => place.photoUrl)).toEqual([
+      null,
+      null,
+    ])
   })
 
   test('catalog without warehouseId is 422', async () => {

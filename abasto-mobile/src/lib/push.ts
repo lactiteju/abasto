@@ -20,6 +20,20 @@ const projectId = (): string | undefined => {
   return extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 };
 
+/** `ask`: the OS dialog can still be shown; `blocked`: only the system settings can turn it on. */
+export type PushPermission = 'granted' | 'ask' | 'blocked' | 'unsupported';
+
+export async function getPushPermission(): Promise<PushPermission> {
+  if (!supported || !Device.isDevice) return 'unsupported';
+  try {
+    const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+    if (status === 'granted') return 'granted';
+    return canAskAgain ? 'ask' : 'blocked';
+  } catch {
+    return 'unsupported';
+  }
+}
+
 /**
  * Gets this device's Expo push token. With `ask` it requests the permission
  * (once; the OS remembers a refusal). Never throws: any failure means "no push".

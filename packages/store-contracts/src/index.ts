@@ -42,7 +42,15 @@ export const phoneSchema = z
   .pipe(z.string().regex(/^\d{10,15}$/));
 
 // GET /me
-export const meSchema = z.object({ customerId: id, customerName: z.string() });
+export const meSchema = z.object({
+  customerId: id,
+  customerName: z.string(),
+  /** Contact data the warehouse keeps for this customer; read-only in the app. */
+  contact: z.string().optional(),
+  phone: z.string().optional(),
+  /** The customer's places; the photo is the facade sent when registering. */
+  locations: z.array(z.object({ address: z.string(), photoUrl: z.string().nullable() })).optional(),
+});
 export type Me = z.infer<typeof meSchema>;
 
 // GET /warehouses

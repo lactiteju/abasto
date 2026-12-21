@@ -23,6 +23,9 @@ import {
   prepareUser,
 } from '#/modules/access/services/access'
 import { customers } from '#/modules/customers/db/schema'
+import { registrationRequests } from '#/modules/registrations/db/schema'
+import { getObjectStorage } from '#/lib/storage/object-storage'
+import type { ObjectStorage } from '#/lib/storage/object-storage'
 import { customerNotFound } from '#/modules/customers/services/customers'
 
 /** The signed-in store customer behind a request. */
@@ -64,6 +67,48 @@ export async function requireCustomer(
     userId: current.user.id,
     customerId: row.customerId,
     customerName: row.customerName,
+  }
+}
+
+/**
+ * What the warehouse keeps to reach this customer; staff notes stay out. The
+ * facade photo of the registration goes with the address it was sent for (or
+ * the only one, when that address was edited later).
+ */
+export async function getCustomerContact(
+  customerId: string,
+  storage: () => Pick<ObjectStorage, 'publicUrl'> = getObjectStorage,
+) {
+  const [row] = await db
+    .select({
+      contact: customers.contact,
+      phone: customers.phone,
+      addresses: customers.addresses,
+    })
+    .from(customers)
+    .where(eq(customers.id, customerId))
+  const facade = (
+    await db
+      .select({
+        address: registrationRequests.address,
+        photoKey: registrationRequests.photoKey,
+      })
+      .from(registrationRequests)
+      .where(eq(registrationRequests.customerId, customerId))
+      .limit(1)
+  ).at(0)
+  const { addresses, ...contact } = row
+  const hasFacade = (address: string) =>
+    address === facade?.address || addresses.length === 1
+  return {
+    ...contact,
+    locations: addresses.map((address) => ({
+      address,
+      photoUrl:
+        facade && hasFacade(address)
+          ? storage().publicUrl(facade.photoKey)
+          : null,
+    })),
   }
 }
 

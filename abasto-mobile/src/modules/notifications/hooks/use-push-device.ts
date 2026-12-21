@@ -6,21 +6,24 @@ import { mmkv } from '@/lib/storage';
 
 const storedKey = 'push-token';
 
-/** Asks for permission after login and attaches this phone's token to the signed-in customer. */
+/** Asks for permission if needed and attaches this phone's token to the signed-in customer. */
+export async function registerPushDevice(isCancelled: () => boolean = () => false) {
+  const push = await getPushToken({ ask: true });
+  if (!push || isCancelled()) return;
+  try {
+    await apiRequest('devices', okSchema, { method: 'POST', body: push });
+    mmkv.set(storedKey, push.token);
+  } catch {
+    // Offline or signed out meanwhile: it is retried on the next launch.
+  }
+}
+
+/** Registers this phone after login. */
 export function usePushDevice(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    void (async () => {
-      const push = await getPushToken({ ask: true });
-      if (!push || cancelled) return;
-      try {
-        await apiRequest('devices', okSchema, { method: 'POST', body: push });
-        mmkv.set(storedKey, push.token);
-      } catch {
-        // Offline or signed out meanwhile: it is retried on the next launch.
-      }
-    })();
+    void registerPushDevice(() => cancelled);
     return () => { cancelled = true; };
   }, [enabled]);
 }

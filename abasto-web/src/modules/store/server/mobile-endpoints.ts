@@ -29,6 +29,7 @@ import {
   warehouseQuerySchema,
   warehousesSchema,
 } from '@abasto/store-contracts'
+import { getCustomerContact } from '#/modules/store/services/store-access'
 import type { StoreOrder as ContractOrder } from '@abasto/store-contracts'
 import {
   mobileHandler,
@@ -111,6 +112,7 @@ export const getMe = mobileHandler(async ({ customer }) =>
   meSchema.parse({
     customerId: customer.customerId,
     customerName: customer.customerName,
+    ...(await getCustomerContact(customer.customerId)),
   }),
 )
 
