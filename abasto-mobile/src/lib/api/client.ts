@@ -21,7 +21,7 @@ export const errorMessage = (error: unknown, fallback = 'Algo salió mal. Intent
 /** Anything with a zod-style `safeParse` (the contracts' schemas): keeps this client independent of the zod copy in use. */
 type Contract<T> = { safeParse(data: unknown): { success: true; data: T } | { success: false } };
 
-type RequestOptions = { method?: 'GET' | 'POST'; query?: Record<string, string>; body?: unknown };
+type RequestOptions = { method?: 'GET' | 'POST' | 'DELETE'; query?: Record<string, string>; body?: unknown };
 
 /** One `fetch` to `/api/mobile/v1/<path>` with the session cookie; the response is parsed with its contract. */
 export async function apiRequest<T>(path: string, schema: Contract<T>, { method = 'GET', query, body }: RequestOptions = {}): Promise<T> {

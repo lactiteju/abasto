@@ -8,6 +8,8 @@ import { customers } from '#/modules/customers/db/schema'
 import { customerNotFound } from '#/modules/customers/services/customers'
 import { requireWarehouse } from '#/modules/inventory/services/stock-ledger'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
+import { notifyOrderPlaced } from '#/modules/notifications/services/events'
+import { flushPushSoon } from '#/modules/notifications/services/outbox'
 import {
   orderAllocations,
   orderLines,
@@ -56,10 +58,21 @@ export async function reserveOrder(
   input: CreateOrderInput,
 ): Promise<OrderDetail> {
   validateLines(input.lines)
-  return db.transaction(async (tx) => {
+  const detail = await db.transaction(async (tx) => {
     const id = await placeOrderInTx(tx, origin, input)
+    await notifyPlaced(tx, id)
     return readOrder(tx, id)
   })
+  flushPushSoon()
+  return detail
+}
+
+/** Queues the "apartado confirmado" push inside the placing transaction. */
+export async function notifyPlaced(tx: Tx, orderId: string) {
+  const order = (
+    await tx.select().from(orders).where(eq(orders.id, orderId))
+  )[0]
+  await notifyOrderPlaced(tx, order)
 }
 
 /**

@@ -31,7 +31,10 @@ import { getCashCuts } from '#/modules/reports/services/cash-cuts'
 import { getSalesReport } from '#/modules/reports/services/sales-report'
 import { lots } from '#/modules/inventory/db/schema'
 import { orders } from '#/modules/orders/db/schema'
-import { cancelOrder, pickupOrder } from '#/modules/orders/services/order-actions'
+import {
+  cancelOrder,
+  pickupOrder,
+} from '#/modules/orders/services/order-actions'
 import { editReservedOrder } from '#/modules/orders/services/order-edit'
 import { getOrder, listOrders } from '#/modules/orders/services/order-reads'
 import { reopenSale } from '#/modules/orders/services/reopen-sale'
@@ -49,7 +52,10 @@ import {
   grantStoreAccess,
   requireCustomer,
 } from '#/modules/store/services/store-access'
-import { cancelMyOrder, listMyOrders } from '#/modules/store/services/storefront'
+import {
+  cancelMyOrder,
+  listMyOrders,
+} from '#/modules/store/services/storefront'
 
 /** The error a call rejects with; fails when it resolves. */
 const errorOf = (
@@ -133,16 +139,17 @@ describe('flag off', () => {
     expect(await readDeliveryEnabled()).toBe(false)
     const before = await orderState()
     expect((await errorOf(fx.place(2))).message).toBe(deliveryOffMessage)
-    expect(
-      (await errorOf(measureDelivery(db, fx.a.id, near))).message,
-    ).toBe(deliveryOffMessage)
+    expect((await errorOf(measureDelivery(db, fx.a.id, near))).message).toBe(
+      deliveryOffMessage,
+    )
     const pickup = await createOrder(fx.staffA, {
       warehouseId: fx.a.id,
       customerId: fx.customer.id,
       lines: [{ presentationId: fx.pieceId, quantity: 1 }],
     })
     for (const call of [
-      () => assignRider(fx.staffA, { orderId: pickup.id, riderId: fx.rider.id }),
+      () =>
+        assignRider(fx.staffA, { orderId: pickup.id, riderId: fx.rider.id }),
       () => markOnTheWay(fx.staffA, pickup.id),
       () => markDelivered(fx.staffA, pickup.id),
       () => cancelDelivery(fx.staffA, pickup.id),
@@ -241,9 +248,9 @@ describe('quote', () => {
 
   test('a warehouse without coordinates or rings does not deliver', async () => {
     const fx = await setup()
-    expect(
-      (await errorOf(measureDelivery(db, fx.b.id, near))).message,
-    ).toBe('Este almacén aún no ofrece reparto a domicilio.')
+    expect((await errorOf(measureDelivery(db, fx.b.id, near))).message).toBe(
+      'Este almacén aún no ofrece reparto a domicilio.',
+    )
   })
 })
 
@@ -318,9 +325,9 @@ describe('lifecycle', () => {
     const fx = await setup()
     const orderId = await fx.place(3, near, { cashTenderedCents: 10_000 })
 
-    expect(
-      (await errorOf(markOnTheWay(fx.staffA, orderId))).message,
-    ).toContain('Asigna un repartidor')
+    expect((await errorOf(markOnTheWay(fx.staffA, orderId))).message).toContain(
+      'Asigna un repartidor',
+    )
     expect(
       (await errorOf(markDelivered(fx.staffA, orderId))).message,
     ).toContain('En camino antes')
@@ -359,9 +366,9 @@ describe('lifecycle', () => {
       pickedUpAt: expect.any(Date),
       delivery: { status: 'Entregado' },
     })
-    expect(
-      (await errorOf(markDelivered(fx.staffA, orderId))).code,
-    ).toBe('conflict')
+    expect((await errorOf(markDelivered(fx.staffA, orderId))).code).toBe(
+      'conflict',
+    )
   })
 
   test('without a declared amount the exact total is charged', async () => {
@@ -437,9 +444,9 @@ describe('lifecycle', () => {
     await assignRider(fx.staffA, { orderId, riderId: fx.rider.id })
     await markOnTheWay(fx.staffA, orderId)
     await markDelivered(fx.staffA, orderId)
-    expect((await getCounterDeliveries(fx.staffA, fx.a.id))?.deliveries).toEqual(
-      [],
-    )
+    expect(
+      (await getCounterDeliveries(fx.staffA, fx.a.id))?.deliveries,
+    ).toEqual([])
   })
 })
 
@@ -486,9 +493,9 @@ describe('cancel and refused shortcuts', () => {
     await assignRider(fx.staffA, { orderId, riderId: fx.rider.id })
     await markOnTheWay(fx.staffA, orderId)
     await markDelivered(fx.staffA, orderId)
-    expect(
-      (await errorOf(reopenSale(fx.owner, orderId))).message,
-    ).toContain('no se puede reabrir')
+    expect((await errorOf(reopenSale(fx.owner, orderId))).message).toContain(
+      'no se puede reabrir',
+    )
   })
 
   test('generic cancel still works after the flag is turned off', async () => {

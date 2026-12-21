@@ -31,7 +31,7 @@ export function corsHeaders(request: Request): Record<string, string> {
     'access-control-allow-origin': devOrigin,
     'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type, authorization',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
     vary: 'origin',
   }
 }

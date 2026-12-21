@@ -7,6 +7,10 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { registrationFieldsSchema } from '@abasto/store-contracts'
 import { db } from '#/db'
 import { isUniqueViolation } from '#/db/errors'
+import { isExpoPushToken } from '#/lib/push/expo-push'
+import { attachRegistrationDevice } from '#/modules/notifications/services/devices'
+import { notifyRegistrationApproved } from '#/modules/notifications/services/events'
+import { flushPushSoon } from '#/modules/notifications/services/outbox'
 import { AppError } from '#/lib/errors'
 import { validateImage } from '#/lib/storage/image-rules'
 import { getObjectStorage } from '#/lib/storage/object-storage'
@@ -74,7 +78,9 @@ export async function submitRegistration(
       parsed.error.issues[0]?.message ?? invalidMessage,
     )
   }
-  const fields = parsed.data
+  const { pushToken: rawToken, pushPlatform, ...fields } = parsed.data
+  // A bad token never blocks signing up; the app just won't get pushes.
+  const pushToken = rawToken && isExpoPushToken(rawToken) ? rawToken : null
   const kind = validateImage(photo)
   const warehouse = (
     await db
@@ -101,8 +107,14 @@ export async function submitRegistration(
   try {
     const [created] = await db
       .insert(registrationRequests)
-      .values({ ...fields, photoKey: key })
+      .values({ ...fields, pushToken, photoKey: key })
       .returning({ id: registrationRequests.id })
+    if (pushToken)
+      await attachRegistrationDevice(
+        created.id,
+        pushToken,
+        pushPlatform ?? 'android',
+      )
     return await requireView(created.id)
   } catch (error) {
     await storage.delete(key).catch(() => undefined)
@@ -200,7 +212,7 @@ export async function approveRegistration(
     { name, username: input.username, password: input.password },
     'customer',
   )
-  return db.transaction(async (tx) => {
+  const approved = await db.transaction(async (tx) => {
     const locked = (
       await tx
         .select({ status: registrationRequests.status })
@@ -233,6 +245,7 @@ export async function approveRegistration(
       throw error
     }
     const login = await attachStoreLogin(tx, customerId, prepared)
+    await notifyRegistrationApproved(tx, id)
     await tx
       .update(registrationRequests)
       .set({
@@ -245,6 +258,8 @@ export async function approveRegistration(
       .where(eq(registrationRequests.id, id))
     return { customerId, username: login.username }
   })
+  flushPushSoon()
+  return approved
 }
 
 /** Rejects a pending request with a reason the applicant will read. */

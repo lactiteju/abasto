@@ -144,5 +144,38 @@ until Entregado (closes as Recogido via `deliverInTx`, cash = declared amount or
 Total = lines + frozen zone fee. Edit/reopen/direct pickup of delivery orders are refused. Endpoint `POST delivery/quote`.
 Turn on: Configuración → Reparto a domicilio (owner), set warehouse lat/lng + rings, Activar. Flag is OFF locally.
 
-## T5 — Notificaciones push
-Each is detailed when the previous lands.
+## T5 — Notificaciones push (done, 20 dic 2026)
+Allowed: `abasto-web/**` (not `.env*`), `abasto-mobile/src/**`, `abasto-mobile/app.json`, `packages/store-contracts/**`, `bun.lock`, `odd/tasks/mobile-phase2.md`.
+- Expo push service (HTTP `https://exp.host/--/api/v2/push/send`, optional
+  `EXPO_ACCESS_TOKEN`), behind a small sender in `src/lib` or `integrations`
+  with a no-op/logging mode when disabled (tests and local dev never call the
+  network).
+- Table `push_devices` (user id nullable, registration request id nullable,
+  expo token unique, platform, last seen, disabled). Migration via
+  drizzle-kit (next number), applied locally.
+- Mobile endpoints: `POST devices` (signed-in: attach token to the user),
+  `DELETE devices/:token` (sign out). Registration flow: `POST registrations`
+  accepts the token, stored in `registration_requests.push_token` (column
+  exists from T2) so "registro aprobado" reaches a not-yet-customer.
+- Events: apartado confirmado (order placed), apartado por vencer (N hours
+  before `expiresAt`, pickup only; once per order; driven by the existing
+  expiry job or a sibling scheduled job — reuse what exists), apartado vencido,
+  pedido recogido/entregado, incidencia resuelta, registro aprobado. Send
+  after the DB transaction commits (outbox table or post-commit call); a push
+  failure never breaks the business action. Handle Expo `DeviceNotRegistered`
+  by disabling the token.
+- Copy in Spanish, short, no amounts beyond the order total.
+- Mobile: request permission after login (and on the registration screen
+  before submit), get the Expo push token (projectId from app config/EAS),
+  register it; tapping a notification opens the order / registration status.
+  Unregister on sign out. Web (Expo web) must not crash: skip push there.
+- Tests: each event enqueues/sends the right message to the right tokens;
+  failures don't roll back the action; DeviceNotRegistered disables.
+Notes (as built): migration `0052_push_notifications` (`push_devices`, `push_outbox`); module
+`abasto-web/src/modules/notifications`, sender `src/lib/push/expo-push.ts` (logs unless `EXPO_PUSH_ENABLED=true`).
+Events are written to the outbox inside the business transaction (dedupe key = once per event) and flushed
+right after commit (`flushPushSoon`) plus a 60 s Nitro-plugin sweep (`src/server/push-scheduler.ts`) that sends
+"por vencer" (`PUSH_EXPIRY_REMINDER_HOURS`, default 3, capped to half the reservation), "vencido" for untouched
+orders, and retries. `POST devices`, `DELETE devices/:token`; `POST registrations` takes optional `pushToken`/`pushPlatform`.
+Tap opens Pedidos (`orderId`) or the registration status (`registrationId`).
+

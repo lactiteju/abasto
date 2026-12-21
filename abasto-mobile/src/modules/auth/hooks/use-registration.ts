@@ -12,7 +12,7 @@ export type FacadePhoto = { uri: string; name: string; type: string };
 /** Builds the multipart body; the web needs a real Blob, native takes `{ uri, name, type }`. */
 async function toFormData(fields: RegistrationFields, photo: FacadePhoto) {
   const form = new FormData();
-  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  for (const [key, value] of Object.entries(fields)) if (value !== undefined) form.append(key, value);
   if (Platform.OS === 'web') form.append('photo', await (await fetch(photo.uri)).blob(), photo.name);
   else form.append('photo', { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob);
   return form;

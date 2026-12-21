@@ -5,6 +5,8 @@ import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { orderDeliveries } from '#/modules/deliveries/db/schema'
 import { appendMovement } from '#/modules/inventory/services/stock-ledger'
+import { notifyOrderClosed } from '#/modules/notifications/services/events'
+import { flushPushSoon } from '#/modules/notifications/services/outbox'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 import { orders } from '#/modules/orders/db/schema'
 import type { OrderStatus } from '#/modules/orders/db/schema'
@@ -68,6 +70,7 @@ export async function transition(
     await apply(tx, order)
     return readOrder(tx, orderId)
   })
+  flushPushSoon()
   if (!outcome) throw expiredOrder()
   return outcome
 }
@@ -178,6 +181,7 @@ export async function pickupOrder(
         )
       }
       receipt = await deliverInTx(tx, order, payment, actor.userId)
+      await notifyOrderClosed(tx, order)
     },
   )
   return { ...detail, payment: receipt! }

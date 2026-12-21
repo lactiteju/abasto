@@ -7,6 +7,7 @@ import { ActivityIndicator, ImageBackground, Pressable, ScrollView, TextInput, V
 import * as ImagePicker from 'expo-image-picker';
 import { registrationFieldsSchema, type Registration } from '@abasto/store-contracts';
 import { errorMessage } from '@/lib/api/client';
+import { getPushToken } from '@/lib/push';
 import { useMyRegistration, useRegistrationWarehouses, type FacadePhoto } from '../hooks/use-registration';
 import { SafeAreaView } from '@/components/ui/safe-area-view';
 import { router } from 'expo-router';
@@ -53,13 +54,15 @@ export default function BusinessRegistrationPage() {
     const type = asset.mimeType ?? 'image/jpeg';
     setPhoto({ uri: asset.uri, type, name: asset.fileName ?? `fachada.${type.split('/')[1] ?? 'jpg'}` });
   }
-  function send() {
+  async function send() {
     if (submit.isPending) return;
     const parsed = registrationFieldsSchema.safeParse({ businessName, contactName, phone, email, address, warehouseId: chosenWarehouse ?? '' });
     if (!parsed.success) return setError(!chosenWarehouse ? 'Elige el almacén donde comprarás.' : fieldProblem(parsed.error.issues[0]?.path[0]));
     if (!photo) return setError('Agrega la foto de la fachada.');
     setError(null);
-    submit.mutate({ fields: parsed.data, photo }, { onError: failure => setError(errorMessage(failure)) });
+    // Ask before sending so the approval can reach this phone; a refusal just means no push.
+    const push = await getPushToken({ ask: true });
+    submit.mutate({ fields: push ? { ...parsed.data, pushToken: push.token, pushPlatform: push.platform } : parsed.data, photo }, { onError: failure => setError(errorMessage(failure)) });
   }
   const registration = id ? status.data : undefined;
   return <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface"><Header />
@@ -75,7 +78,7 @@ export default function BusinessRegistrationPage() {
       <View className="gap-2"><Text className="text-[12px] font-bold leading-4 text-text-carbon">Almacén donde comprarás <Text className="text-primary">*</Text></Text>{warehouses.isError ? <Pressable onPress={() => void warehouses.refetch()}><Text className="text-[12px] text-primary">No pudimos cargar los almacenes. Toca para reintentar.</Text></Pressable> : <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-3" contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>{(warehouses.data ?? []).map(item => <Pressable key={item.id} accessibilityLabel={`Almacén ${item.name}`} onPress={() => setWarehouseId(item.id)} className={`flex-row items-center gap-1.5 rounded-lg px-3.5 py-2.5 ${chosenWarehouse === item.id ? 'bg-primary' : 'bg-surface-container'}`}><Icon name="warehouse" color={chosenWarehouse === item.id ? 'white' : palette.carbon} size={18} /><Text className={`text-[12px] font-bold leading-4 ${chosenWarehouse === item.id ? 'text-white' : 'text-text-carbon'}`}>{item.name}</Text></Pressable>)}</ScrollView>}</View>
       <FacadePicker photo={photo} onPick={() => void pickPhoto()} />
     </View></ScrollView>
-    <View className="gap-2 bg-surface px-3 pb-2 pt-3 shadow-lg">{error && <Text accessibilityRole="alert" className="text-[12px] font-bold text-primary">{error}</Text>}<Pressable accessibilityLabel="Enviar solicitud" onPress={send} className="h-[52px] flex-row items-center justify-center gap-2 rounded-lg bg-red-institutional shadow-md"><Text variant="display" className="text-[18px] font-bold text-white">{submit.isPending ? 'Enviando solicitud...' : 'Enviar solicitud'}</Text>{!submit.isPending && <Icon name="forward" color="white" size={22} />}</Pressable></View></>}
+    <View className="gap-2 bg-surface px-3 pb-2 pt-3 shadow-lg">{error && <Text accessibilityRole="alert" className="text-[12px] font-bold text-primary">{error}</Text>}<Pressable accessibilityLabel="Enviar solicitud" onPress={() => void send()} className="h-[52px] flex-row items-center justify-center gap-2 rounded-lg bg-red-institutional shadow-md"><Text variant="display" className="text-[18px] font-bold text-white">{submit.isPending ? 'Enviando solicitud...' : 'Enviar solicitud'}</Text>{!submit.isPending && <Icon name="forward" color="white" size={22} />}</Pressable></View></>}
   </SafeAreaView>;
 }
 const problems: Record<string, string> = { businessName: 'Escribe el nombre del negocio.', contactName: 'Escribe el nombre del responsable.', phone: 'Escribe un teléfono de 10 dígitos o más.', email: 'Escribe un correo válido.', address: 'Escribe la dirección del negocio.' };

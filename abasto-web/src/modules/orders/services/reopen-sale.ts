@@ -51,10 +51,7 @@ async function cashCollected(tx: Tx, order: Order): Promise<number> {
  */
 async function reopenInTx(tx: Tx, order: Order, actorId: string) {
   if (order.fulfillment === 'delivery') {
-    throw new AppError(
-      'conflict',
-      'Una venta a domicilio no se puede reabrir.',
-    )
+    throw new AppError('conflict', 'Una venta a domicilio no se puede reabrir.')
   }
   const session = await lockOpenSession(tx, order.warehouseId, drawerClosed)
   const collected = await cashCollected(tx, order)

@@ -229,6 +229,9 @@ export const registrationFieldsSchema = z.object({
     .pipe(z.email()),
   address: z.string().trim().min(5).max(300),
   warehouseId: id,
+  /** Expo push token of this device, so the outcome can be pushed. Optional. */
+  pushToken: z.string().trim().max(200).optional(),
+  pushPlatform: z.enum(["ios", "android"]).optional(),
 });
 export type RegistrationFields = z.infer<typeof registrationFieldsSchema>;
 
@@ -283,3 +286,19 @@ export const incidentSchema = z.object({
 export type Incident = z.infer<typeof incidentSchema>;
 export const incidentsSchema = z.array(incidentSchema);
 export const incidentPhotoMaxBytes = 5 * 1024 * 1024;
+
+// Push devices (signed-in customer): POST /devices attaches this device's Expo
+// push token to the customer, DELETE /devices/:token detaches it on sign out.
+// Notifications carry `data: { orderId }` or `data: { registrationId }`.
+export const expoPushTokenSchema = z
+  .string()
+  .trim()
+  .regex(/^Expo(nent)?PushToken\[[^\]\s]+\]$/, "Token de notificaciones inválido.");
+export const devicePlatformSchema = z.enum(["ios", "android"]);
+export const registerDeviceRequestSchema = z.object({
+  token: expoPushTokenSchema,
+  platform: devicePlatformSchema,
+});
+export type RegisterDeviceRequest = z.infer<typeof registerDeviceRequestSchema>;
+export const deviceTokenParamsSchema = z.object({ token: expoPushTokenSchema });
+export const okSchema = z.object({ ok: z.literal(true) });

@@ -109,7 +109,10 @@ export type WarehouseDeliveryInput = {
 function validate(input: WarehouseDeliveryInput) {
   const { latitude, longitude, rings } = input
   if ((latitude === null) !== (longitude === null)) {
-    throw new AppError('invalid', 'Escribe la latitud y la longitud del almacén.')
+    throw new AppError(
+      'invalid',
+      'Escribe la latitud y la longitud del almacén.',
+    )
   }
   if (latitude !== null && longitude !== null) {
     if (!isLatitude(latitude) || !isLongitude(longitude)) {
@@ -135,7 +138,10 @@ function validate(input: WarehouseDeliveryInput) {
   }
   const distances = rings.map((ring) => ring.maxKm)
   if (new Set(distances).size !== distances.length) {
-    throw new AppError('invalid', 'Dos zonas no pueden tener la misma distancia.')
+    throw new AppError(
+      'invalid',
+      'Dos zonas no pueden tener la misma distancia.',
+    )
   }
 }
 

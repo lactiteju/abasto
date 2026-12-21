@@ -8,6 +8,8 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import { incidentFieldsSchema } from '@abasto/store-contracts'
 import { db } from '#/db'
 import { isUniqueViolation } from '#/db/errors'
+import { notifyIncidentResolved } from '#/modules/notifications/services/events'
+import { flushPushSoon } from '#/modules/notifications/services/outbox'
 import { AppError } from '#/lib/errors'
 import { validateImage } from '#/lib/storage/image-rules'
 import { getObjectStorage } from '#/lib/storage/object-storage'
@@ -224,7 +226,11 @@ export async function resolveIncident(
 ): Promise<void> {
   const incident = (
     await db
-      .select({ warehouseId: incidents.warehouseId })
+      .select({
+        warehouseId: incidents.warehouseId,
+        customerId: incidents.customerId,
+        orderId: incidents.orderId,
+      })
       .from(incidents)
       .where(eq(incidents.id, id))
   ).at(0)
@@ -236,18 +242,22 @@ export async function resolveIncident(
   if (note.length > 300) {
     throw new AppError('invalid', 'La nota debe tener 300 caracteres o menos.')
   }
-  const updated = await db
-    .update(incidents)
-    .set({
-      status: 'Resuelta',
-      resolution,
-      resolutionNote: note || null,
-      resolvedBy: actor.userId,
-      resolvedAt: now(),
-    })
-    .where(and(eq(incidents.id, id), eq(incidents.status, 'Abierta')))
-    .returning({ id: incidents.id })
-  if (!updated.length) {
-    throw new AppError('conflict', 'Esta incidencia ya fue resuelta.')
-  }
+  await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(incidents)
+      .set({
+        status: 'Resuelta',
+        resolution,
+        resolutionNote: note || null,
+        resolvedBy: actor.userId,
+        resolvedAt: now(),
+      })
+      .where(and(eq(incidents.id, id), eq(incidents.status, 'Abierta')))
+      .returning({ id: incidents.id })
+    if (!updated.length) {
+      throw new AppError('conflict', 'Esta incidencia ya fue resuelta.')
+    }
+    await notifyIncidentResolved(tx, { id, ...incident })
+  })
+  flushPushSoon()
 }

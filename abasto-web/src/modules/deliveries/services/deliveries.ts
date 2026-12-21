@@ -35,7 +35,9 @@ import type { PickupResult } from '#/modules/orders/services/order-actions'
 import { validateLines } from '#/modules/orders/services/order-quotes'
 import type { OrderLineInput } from '#/modules/orders/services/order-quotes'
 import { orderNotFound } from '#/modules/orders/services/order-reads'
-import { placeOrderInTx } from '#/modules/orders/services/orders'
+import { notifyOrderClosed } from '#/modules/notifications/services/events'
+import { flushPushSoon } from '#/modules/notifications/services/outbox'
+import { notifyPlaced, placeOrderInTx } from '#/modules/orders/services/orders'
 import { riders } from '#/modules/riders/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 import type { StoreCustomer } from '#/modules/store/services/store-access'
@@ -78,7 +80,10 @@ export async function measureDelivery(
   requirePoint(point.latitude, point.longitude)
   const warehouse = (
     await executor
-      .select({ latitude: warehouses.latitude, longitude: warehouses.longitude })
+      .select({
+        latitude: warehouses.latitude,
+        longitude: warehouses.longitude,
+      })
       .from(warehouses)
       .where(eq(warehouses.id, warehouseId))
   ).at(0)
@@ -149,7 +154,7 @@ export async function placeDeliveryOrder(
   if (address.length < 5) {
     throw new AppError('invalid', 'Escribe la dirección de entrega.')
   }
-  return db.transaction(async (tx) => {
+  const placed = await db.transaction(async (tx) => {
     const { distanceKm: km, feeCents } = await quoteDeliveryFee(
       tx,
       input.warehouseId,
@@ -190,8 +195,11 @@ export async function placeDeliveryOrder(
       cashTenderedCents: tendered ?? null,
       createdAt: now(),
     })
+    await notifyPlaced(tx, orderId)
     return orderId
   })
+  flushPushSoon()
+  return placed
 }
 
 export type DeliveryView = {
@@ -297,7 +305,10 @@ export async function getCounterDeliveries(
   warehouseId: string,
 ): Promise<CounterDeliveries | null> {
   if (!(await readDeliveryEnabled())) return null
-  return { enabled: true, ...(await listWarehouseDeliveries(actor, warehouseId)) }
+  return {
+    enabled: true,
+    ...(await listWarehouseDeliveries(actor, warehouseId)),
+  }
 }
 
 const operate = (actor: Actor) => (head: { warehouseId: string }) =>
@@ -364,7 +375,10 @@ export async function markOnTheWay(actor: Actor, orderId: string) {
         throw new AppError('conflict', 'Este pedido ya salió a reparto.')
       }
       if (!delivery.riderId) {
-        throw new AppError('conflict', 'Asigna un repartidor antes de enviarlo.')
+        throw new AppError(
+          'conflict',
+          'Asigna un repartidor antes de enviarlo.',
+        )
       }
       await tx
         .update(orderDeliveries)
@@ -411,6 +425,7 @@ export async function markDelivered(
         .update(orderDeliveries)
         .set({ status: 'Entregado', deliveredAt: now() })
         .where(eq(orderDeliveries.orderId, order.id))
+      await notifyOrderClosed(tx, order)
     },
   )
   return { ...detail, payment: receipt! }

@@ -34,7 +34,9 @@ import {
   getRegistrationWarehouses,
   incidentPoster,
   getWarehouses,
+  deleteDevice,
   postCancelOrder,
+  postDevice,
   postCartPreview,
   postDeliveryQuote,
   postOrder,
@@ -50,6 +52,7 @@ import {
 } from '#/modules/deliveries/services/delivery-settings'
 import { createRider } from '#/modules/riders/services/riders'
 import { pickupOrder } from '#/modules/orders/services/order-actions'
+import { pushDevices } from '#/modules/notifications/db/schema'
 import { grantStoreAccess } from '#/modules/store/services/store-access'
 
 beforeEach(() => {
@@ -553,7 +556,11 @@ describe('home delivery (dormant)', () => {
     expect(
       (
         await postDeliveryQuote(
-          fx.post('/delivery/quote', { warehouseId: fx.a.id, lat: 200, lng: 0 }),
+          fx.post('/delivery/quote', {
+            warehouseId: fx.a.id,
+            lat: 200,
+            lng: 0,
+          }),
         )
       ).status,
     ).toBe(422)
@@ -596,5 +603,52 @@ describe('home delivery (dormant)', () => {
       riderName: 'Carlos',
     })
     expect(tracked.delivery?.onTheWayAt).toBeTruthy()
+  })
+})
+
+describe('push devices', () => {
+  const token = 'ExponentPushToken[cccccccccccccccccccccc]'
+
+  test('POST /devices attaches the token; DELETE detaches it; both need a session', async () => {
+    const fx = await setup()
+    const anonymous = await postDevice(
+      new Request(url('/devices'), { method: 'POST' }),
+    )
+    expect(anonymous.status).toBe(401)
+
+    const created = await postDevice(
+      fx.post('/devices', { token, platform: 'android' }),
+    )
+    expect(created.status).toBe(200)
+    expect(await created.json()).toEqual({ ok: true })
+    expect(await db.select().from(pushDevices)).toMatchObject([
+      { token, platform: 'android', disabled: false },
+    ])
+
+    const headers = new Headers({
+      cookie: fx.get('/me').headers.get('cookie') ?? '',
+    })
+    const removed = await deleteDevice(
+      new Request(url(`/devices/${encodeURIComponent(token)}`), {
+        method: 'DELETE',
+        headers,
+      }),
+      token,
+    )
+    expect(removed.status).toBe(200)
+    expect((await db.select().from(pushDevices))[0].disabled).toBe(true)
+  })
+
+  test('rejects a malformed token or platform', async () => {
+    const fx = await setup()
+    const bad = await postDevice(
+      fx.post('/devices', { token: 'nope', platform: 'android' }),
+    )
+    expect(bad.status).toBe(422)
+    const badPlatform = await postDevice(
+      fx.post('/devices', { token, platform: 'web' }),
+    )
+    expect(badPlatform.status).toBe(422)
+    expect(await db.select().from(pushDevices)).toHaveLength(0)
   })
 })

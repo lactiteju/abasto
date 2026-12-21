@@ -4,10 +4,14 @@ import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { persistMaxAge, queryClient, queryPersister } from '@/lib/query-client';
+import { usePushDevice } from '@/modules/notifications/hooks/use-push-device';
+import { useNotificationTaps } from '@/modules/notifications/hooks/use-notification-taps';
 import { useSession } from '@/modules/auth/hooks/use-session';
 
 function Routes() {
   const { isSignedIn, isPending } = useSession();
+  usePushDevice(isSignedIn);
+  useNotificationTaps(!isPending);
   if (isPending) return null;
   return <Stack screenOptions={{ headerShown: false }}>
     <Stack.Protected guard={!isSignedIn}>

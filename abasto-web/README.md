@@ -49,6 +49,18 @@ A phone cannot reach `127.0.0.1`: use the machine's LAN address in `S3_PUBLIC_BA
 
 In Catálogo, editing a product shows "Foto del producto" under "Más detalles": upload (JPG/PNG/WebP, up to 5 MB, type checked by content), replace or remove. The browser posts the file to `POST /api/products/:id/image` (`DELETE` removes it); the server checks the session and `catalog.manage`, uploads to `products/<id>/<uuid>.<ext>`, sets `products.imageUrl` to the public URL and deletes the replaced object. No resizing: no image library is installed.
 
+
+### Push notifications (Expo)
+
+Pushes go through Expo's service (`https://exp.host/--/api/v2/push/send`). Events are written to the `push_outbox` table inside the business transaction and sent right after commit; a minute-by-minute sweep (Nitro plugin `src/server/push-scheduler.ts`) sends "por vencer"/"vencido" and retries failures. Env (all optional):
+
+```
+EXPO_PUSH_ENABLED=true            # default off: the sender only logs, nothing leaves the machine
+EXPO_ACCESS_TOKEN=                # only if the Expo project enforces push security
+PUSH_EXPIRY_REMINDER_HOURS=3      # hours before expiry for "apartado por vencer" (default 3)
+PUSH_SCHEDULER_DISABLED=true      # turn the in-process sweep off (e.g. run it elsewhere)
+```
+
 # Building For Production
 
 To build this application for production:

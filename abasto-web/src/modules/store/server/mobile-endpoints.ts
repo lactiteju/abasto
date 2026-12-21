@@ -9,15 +9,18 @@ import {
   cartRequestSchema,
   catalogSchema,
   deliveryQuoteRequestSchema,
+  deviceTokenParamsSchema,
   deliveryQuoteSchema,
   incidentPhotoMaxBytes,
   incidentSchema,
   incidentsSchema,
   meSchema,
+  okSchema,
   orderIdParamsSchema,
   orderSchema,
   ordersSchema,
   placeOrderRequestSchema,
+  registerDeviceRequestSchema,
   registrationIdParamsSchema,
   registrationPhotoMaxBytes,
   registrationSchema,
@@ -48,6 +51,10 @@ import type { RegistrationView } from '#/modules/registrations/services/registra
 import { measureDelivery } from '#/modules/deliveries/services/deliveries'
 import { readDeliveryEnabled } from '#/modules/deliveries/services/delivery-settings'
 import { db } from '#/db'
+import {
+  registerDevice,
+  unregisterDevice,
+} from '#/modules/notifications/services/devices'
 import { listBuyAgain } from '#/modules/store/services/buy-again'
 import {
   cancelMyOrder,
@@ -146,22 +153,17 @@ export const postOrder = mobileHandler(async ({ customer, request }) => {
 })
 
 /** Distance and fee for a point; refuses (409) while delivery is off or not set up. */
-export const postDeliveryQuote = mobileHandler(
-  async ({ request }) => {
-    const input = parseWith(
-      deliveryQuoteRequestSchema,
-      await readJson(request),
-    )
-    const measure = await measureDelivery(db, input.warehouseId, {
-      latitude: input.lat,
-      longitude: input.lng,
-    })
-    return deliveryQuoteSchema.parse({
-      ...measure,
-      inRange: measure.feeCents !== null,
-    })
-  },
-)
+export const postDeliveryQuote = mobileHandler(async ({ request }) => {
+  const input = parseWith(deliveryQuoteRequestSchema, await readJson(request))
+  const measure = await measureDelivery(db, input.warehouseId, {
+    latitude: input.lat,
+    longitude: input.lng,
+  })
+  return deliveryQuoteSchema.parse({
+    ...measure,
+    inRange: measure.feeCents !== null,
+  })
+})
 
 export const getOrders = mobileHandler(async ({ customer }) =>
   ordersSchema.parse((await listMyOrders(customer)).map(toContractOrder)),
@@ -271,6 +273,8 @@ export const registrationPoster = (
             email: text('email'),
             address: text('address'),
             warehouseId: text('warehouseId'),
+            pushToken: text('pushToken') || undefined,
+            pushPlatform: text('pushPlatform') || undefined,
           },
           photo,
           storage,
@@ -348,3 +352,20 @@ export const getIncidents = mobileHandler(async ({ customer }) =>
     (await listMyIncidents(customer)).map(toContractIncident),
   ),
 )
+
+export const postDevice = mobileHandler(async ({ customer, request }) => {
+  await registerDevice(
+    customer,
+    parseWith(registerDeviceRequestSchema, await readJson(request)),
+  )
+  return okSchema.parse({ ok: true })
+})
+
+export const deleteDevice = (request: Request, token: string) =>
+  mobileHandler(async ({ customer }) => {
+    await unregisterDevice(
+      customer,
+      parseWith(deviceTokenParamsSchema, { token }).token,
+    )
+    return okSchema.parse({ ok: true })
+  })(request)

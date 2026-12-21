@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm'
 import { orders } from '#/modules/orders/db/schema'
 import { now } from '#/modules/orders/services/clock'
 import { releaseReserved } from '#/modules/orders/services/reservations'
+import { notifyOrderExpired } from '#/modules/notifications/services/events'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 
 /**
@@ -28,7 +29,13 @@ export async function expireOverdueOrders(tx: Tx, warehouseId: string) {
   await lockWarehouseStock(tx, warehouseId)
   const at = now()
   const overdue = await tx
-    .select({ id: orders.id })
+    .select({
+      id: orders.id,
+      customerId: orders.customerId,
+      totalCents: orders.totalCents,
+      fulfillment: orders.fulfillment,
+      expiresAt: orders.expiresAt,
+    })
     .from(orders)
     .where(
       and(
@@ -48,4 +55,5 @@ export async function expireOverdueOrders(tx: Tx, warehouseId: string) {
     .update(orders)
     .set({ status: 'Vencido', closedAt: at })
     .where(inArray(orders.id, ids))
+  for (const order of overdue) await notifyOrderExpired(tx, order)
 }
