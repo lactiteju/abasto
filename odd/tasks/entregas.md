@@ -195,7 +195,11 @@ already started in the assign dialog. From T5: accept locations for a 30 min
 grace window after the outing's last mark (offline tail); show "Acceso a la
 app" in the riders catalog to warehouse managers too (service already allows).
 
-## T8 — Venta en el camino (model A)
+## T8 — Venta en el camino (model A) ✅ done (Expo web QA pending: :8081 was down)
+
+Done: migration `0060_loud_meggan` (additive: `rider_sales`, `rider_sale_lines`); services `riders/services/rider-sales.ts` (`getRiderLoad`, `listRiderCustomers`, `createRiderSale`, `listRiderSales`, `listAssignmentSales`), pure `riders/lib/rider-sales.ts`; endpoints `GET rider/load`, `GET rider/customers?q=` (with the customer's rules so the phone prices offline), `POST rider/sales` (idempotent `saleId`, `soldAt` capped), `GET rider/sales` (today); contracts `rider*Sale*/Load/Customers`. Mobile: «Vender» (model A only) → customer/Público general → products with photo and steppers capped by remaining (across presentations) → cash/change → confirm, through its own persisted queue (`sale-queue`, retry, «Pendiente de enviar»), «Ventas de hoy» list. Web: `AssignmentDetail.sales`, shown in the products dialog; settle dialog prefilled.
+**Semantics:** a sale is only a declaration on the open assignment: no cash, no stock. Price frozen at sale time (route list price, then customer rules). Settlement is unchanged and still the only place cash/stock post: prefill sets «Regresó» = assigned − declared sold and «Dinero entregado» = Σ sale totals; expected stays at the allocation's frozen route prices, so a customer discount shows as a difference; staff can edit everything. Dev: `riders/scripts/seed-rider-sales-demo.ts`.
+Deviations/risks: sales are in presentations (piece/box); mobile UI not seen in Expo web (server down, not started per instructions) — API exercised with curl; web screenshots `docs/qa/rider-app/t8-web-*.png`.
 Allowed: `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/store/server/**`, `abasto-web/drizzle/**`, `packages/store-contracts/**`, `abasto-mobile/**`, `odd/tasks/entregas.md`.
 - Rider records a sale from their load: customer (existing customers of the
   warehouse, or "Público general"), products from the load with remaining

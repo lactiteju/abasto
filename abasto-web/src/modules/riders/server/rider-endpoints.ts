@@ -4,6 +4,11 @@
  * contract's shape. Routes under `routes/api/mobile/v1/` only bind paths.
  */
 import {
+  riderCreateSaleRequestSchema,
+  riderCustomersSchema,
+  riderLoadSchema,
+  riderSaleSchema,
+  riderSalesSchema,
   riderLocationBatchSchema,
   riderLocationResultSchema,
   riderMarkStopRequestSchema,
@@ -30,6 +35,13 @@ import {
   recordRiderLocations,
   visitRoutePoint,
 } from '#/modules/riders/services/rider-outing'
+import {
+  createRiderSale,
+  getRiderLoad,
+  listRiderCustomers,
+  listRiderSales,
+} from '#/modules/riders/services/rider-sales'
+import type { SaleView } from '#/modules/riders/services/rider-sales'
 import type { RiderToday } from '#/modules/riders/services/rider-outing'
 
 const iso = (date: Date | null) => date?.toISOString() ?? null
@@ -155,3 +167,50 @@ export const locationPoster = (limiter: RateLimiter = newLocationLimiter()) =>
   })
 
 export const postRiderLocation = locationPoster()
+
+const toContractSale = (sale: SaleView, replayed?: boolean) =>
+  riderSaleSchema.parse({
+    ...sale,
+    soldAt: sale.soldAt.toISOString(),
+    ...(replayed === undefined ? {} : { replayed }),
+  })
+
+export const getRiderLoadEndpoint = riderHandler(async ({ rider }) =>
+  riderLoadSchema.parse(await getRiderLoad(rider)),
+)
+
+export const getRiderCustomersEndpoint = riderHandler(
+  async ({ rider, request }) =>
+    riderCustomersSchema.parse(
+      await listRiderCustomers(
+        rider,
+        (new URL(request.url).searchParams.get('q') ?? '').slice(0, 80),
+      ),
+    ),
+)
+
+export const getRiderSalesEndpoint = riderHandler(async ({ rider }) => {
+  const { totalCents, sales } = await listRiderSales(rider)
+  return riderSalesSchema.parse({
+    totalCents,
+    sales: sales.map((sale) => toContractSale(sale)),
+  })
+})
+
+const newSaleLimiter = () => createRateLimiter(60, 60_000)
+
+export const saleCreator = (limiter: RateLimiter = newSaleLimiter()) =>
+  riderHandler(async ({ rider, request }) => {
+    if (!limiter(rider.riderId)) throw tooMany()
+    const body = parseWith(riderCreateSaleRequestSchema, await readJson(request))
+    const sale = await createRiderSale(rider, {
+      saleId: body.saleId,
+      customerId: body.customerId ?? null,
+      lines: body.lines,
+      cashReceivedCents: body.cashReceivedCents,
+      soldAt: dateOf(body.soldAt),
+    })
+    return toContractSale(sale, sale.replayed)
+  })
+
+export const postRiderSale = saleCreator()

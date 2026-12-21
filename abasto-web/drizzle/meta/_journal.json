@@ -421,6 +421,13 @@
       "when": 1797837603740,
       "tag": "0059_parched_silver_sable",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797839867578,
+      "tag": "0060_loud_meggan",
+      "breakpoints": true
     }
   ]
 }

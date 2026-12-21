@@ -6,9 +6,12 @@ import { signOut } from '@/modules/auth/hooks/use-session';
 import { DeliverForm } from '../components/deliver-form';
 import { FailForm } from '../components/fail-form';
 import RiderMap from '../components/rider-map';
+import { SaleSheet } from '../components/sale-sheet';
+import { SalesList } from '../components/sales-list';
 import { StopCard } from '../components/stop-card';
 import { StopsList } from '../components/stops-list';
 import { useMarkSync } from '../hooks/use-mark-sync';
+import { useSaleSync } from '../hooks/use-sale-sync';
 import { useOutingTracking } from '../hooks/use-outing-tracking';
 import { useRiderRole } from '../hooks/use-rider-role';
 import { useRiderToday } from '../hooks/use-rider-today';
@@ -16,6 +19,7 @@ import { deliveredMark, failedMark, visitedMark } from '../lib/mark-queue';
 import { buildMapView } from '../lib/map-data';
 import { nextItem, progress } from '../lib/outing';
 import { useMarkQueue } from '../services/mark-queue';
+import { useSaleQueue } from '../services/sale-queue';
 
 type Mode = 'card' | 'deliver' | 'fail';
 
@@ -25,6 +29,13 @@ export default function RiderHomePage() {
   const queue = useMarkQueue(state => state.queue);
   const rejected = useMarkQueue(state => state.rejected);
   useMarkSync();
+  useSaleSync();
+  const salesQueue = useSaleQueue(state => state.queue);
+  const salesRejected = useSaleQueue(state => state.rejected);
+  const [salesOpen, setSalesOpen] = useState(false);
+  const [selling, setSelling] = useState(false);
+  // Selling on the way is for the normal route (model A): an open load with sales.
+  const canSell = Boolean(query.data?.route);
   const tracking = useOutingTracking(outing.active);
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -44,7 +55,7 @@ export default function RiderHomePage() {
   }
 
   async function leave() {
-    if (pendingCount) return;
+    if (pendingCount || salesQueue.length) return;
     await signOut();
   }
 
@@ -61,6 +72,9 @@ export default function RiderHomePage() {
           <Text className="text-[13px] font-bold text-maize-dark">Pendiente de enviar · {pendingCount}</Text>
         </View>}
         <View className="flex-1" />
+        {canSell && <Pressable accessibilityRole="button" accessibilityLabel="Vender" onPress={() => setSelling(true)} className="min-h-[48px] justify-center rounded-full bg-stock-green px-4 shadow">
+          <Text className="text-[14px] font-bold text-white">Vender</Text>
+        </Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel="Ver todo el recorrido" onPress={() => setFitNonce(value => value + 1)} className="min-h-[48px] justify-center rounded-full bg-white px-4 shadow">
           <Text className="text-[14px] font-bold text-text-carbon">Ver todo</Text>
         </Pressable>
@@ -72,6 +86,9 @@ export default function RiderHomePage() {
       {tracking.permission === 'denied' && outing.active && <View className="absolute left-3 right-3 top-[68px] rounded-xl bg-error-container px-4 py-2.5">
         <Text accessibilityRole="alert" className="text-[13px] font-semibold text-error">Activa tu ubicación para compartir la ruta con el almacén.</Text>
       </View>}
+      {salesRejected.length > 0 && <Pressable onPress={() => useSaleQueue.getState().dismissRejected()} className="absolute left-3 right-3 top-[116px] rounded-xl bg-error-container px-4 py-2.5">
+        <Text accessibilityRole="alert" className="text-[13px] font-semibold text-error">{salesRejected[0]} (toca para cerrar)</Text>
+      </Pressable>}
       {rejected.length > 0 && <Pressable onPress={() => useMarkQueue.getState().dismissRejected()} className="absolute left-3 right-3 top-[68px] rounded-xl bg-error-container px-4 py-2.5">
         <Text accessibilityRole="alert" className="text-[13px] font-semibold text-error">{rejected[0]} (toca para cerrar)</Text>
       </Pressable>}
@@ -94,8 +111,10 @@ export default function RiderHomePage() {
             onVisit={() => { add(visitedMark(current.id)); afterMark(); }} />}
       </View>
 
+      {selling && <SaleSheet onClose={() => setSelling(false)} onConfirm={sale => { useSaleQueue.getState().add(sale); setSelling(false); setSalesOpen(true); }} />}
+      {salesOpen && !selling && <SalesList pending={salesQueue} onSell={() => setSelling(true)} onClose={() => setSalesOpen(false)} />}
       {listOpen && <StopsList items={outing.items} selectedKey={current?.key ?? null} pendingKeys={pendingKeys} riderName={rider?.riderName ?? ''}
-        onSelect={item => { setSelectedKey(item.key); setMode('card'); setListOpen(false); }} signOutBlocked={pendingCount > 0} onClose={() => setListOpen(false)} onSignOut={() => void leave()} />}
+        onSelect={item => { setSelectedKey(item.key); setMode('card'); setListOpen(false); }} signOutBlocked={pendingCount + salesQueue.length > 0} onClose={() => setListOpen(false)} onSignOut={() => void leave()} onOpenSales={canSell ? () => { setListOpen(false); setSalesOpen(true); } : undefined} />}
     </View>
   </SafeAreaView>;
 }

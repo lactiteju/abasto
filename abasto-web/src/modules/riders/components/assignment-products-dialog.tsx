@@ -133,6 +133,47 @@ export function AssignmentProductsDialog({
           ))}
         </tbody>
       </table>
+      {assignment.sales.length > 0 && (
+        <section className="mt-5" data-testid="assignment-sales">
+          <h3 className="mb-2 text-sm font-[650] text-[#5f4a51]">
+            Ventas del repartidor ·{' '}
+            {formatCents(
+              assignment.sales.reduce((sum, sale) => sum + sale.totalCents, 0),
+            )}
+          </h3>
+          <ul className="grid gap-2">
+            {assignment.sales.map((sale) => (
+              <li
+                key={sale.id}
+                className="rounded-[10px] border border-[#efe9e3] px-4 py-3 text-sm text-[#5f4a51]"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <strong className="font-[650]">{sale.customerName}</strong>
+                  <span>
+                    {new Intl.DateTimeFormat('es-MX', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }).format(sale.soldAt)}{' '}
+                    · {formatCents(sale.totalCents)}
+                  </span>
+                </div>
+                <small className="text-[#907e84]">
+                  {sale.lines
+                    .map(
+                      (line) =>
+                        `${line.quantity} ${line.presentationName} ${line.productName}`,
+                    )
+                    .join(' · ')}{' '}
+                  · recibió {formatCents(sale.cashReceivedCents)}
+                  {sale.changeCents > 0
+                    ? ` · cambio ${formatCents(sale.changeCents)}`
+                    : ''}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {assignment.routeId && warehouseLocation && (
         <AssignmentRouteMap
           assignment={assignment}

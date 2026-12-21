@@ -28,6 +28,7 @@ import {
   clampScrapText,
   clampUnitsText,
 } from '#/modules/riders/lib/leftover-caps'
+import { leftoverPrefill } from '#/modules/riders/lib/rider-sales'
 import { previewSettlement } from '#/modules/riders/lib/settlement-preview'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
 
@@ -65,6 +66,32 @@ function settledTexts(assignment: AssignmentDetail): Typed {
   )
 }
 
+/**
+ * What the rider's declared sales prefill: «Regresó» = assigned − sold (staff
+ * can still correct) and the cash those sales brought.
+ */
+function salesPrefill(assignment: AssignmentDetail) {
+  const sold = new Map<string, number>()
+  for (const sale of assignment.sales) {
+    for (const line of sale.lines) {
+      sold.set(line.productId, (sold.get(line.productId) ?? 0) + line.baseQuantity)
+    }
+  }
+  const text = (value: string) => (value === '0' ? '' : value)
+  const typed: Typed = Object.fromEntries(
+    assignment.lines.map((line) => {
+      const { boxes, units } = leftoverPrefill(
+        line.assignedQuantity,
+        sold.get(line.productId) ?? 0,
+        line.boxFactor,
+      )
+      return [line.id, { boxes: text(boxes), units: text(units), scrap: '' }]
+    }),
+  )
+  const cashCents = assignment.sales.reduce((sum, s) => sum + s.totalCents, 0)
+  return { typed, cashCents }
+}
+
 /** Per product: what was assigned, what came back and what was sold; then the cash. */
 export function SettleDialog({
   assignment,
@@ -74,14 +101,22 @@ export function SettleDialog({
   onClose,
 }: SettleDialogProps) {
   const actions = useRiderActions()
+  const prefill = !editing && assignment.sales.length > 0
   const [typed, setTyped] = useState<Typed>(() =>
-    editing ? settledTexts(assignment) : {},
+    editing
+      ? settledTexts(assignment)
+      : prefill
+        ? salesPrefill(assignment).typed
+        : {},
   )
-  // null until the user types: the field then follows the expected amount.
+  // null until the user types: the field then follows the expected amount
+  // (or, with declared sales, starts at the cash they brought).
   const [typedDelivered, setDelivered] = useState<string | null>(
     editing && assignment.deliveredCents !== null
       ? exactAmountText(assignment.deliveredCents)
-      : null,
+      : prefill
+        ? exactAmountText(salesPrefill(assignment).cashCents)
+        : null,
   )
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -167,6 +202,18 @@ export function SettleDialog({
               Ir a Ventas
             </Link>
           </WarningInline>
+        )}
+        {prefill && (
+          <p
+            data-testid="sales-prefill"
+            className="rounded-[10px] bg-[#f6f1fb] px-4 py-3 text-sm text-[#5f4a51]"
+          >
+            Se precargó con {assignment.sales.length}{' '}
+            {assignment.sales.length === 1 ? 'venta' : 'ventas'} que{' '}
+            {assignment.riderName} declaró en el camino (
+            {formatCents(salesPrefill(assignment).cashCents)} en efectivo).
+            Revisa lo que regresó y el dinero antes de liquidar.
+          </p>
         )}
         {assignment.lines.map((line, index) => {
           const row = preview.lines[index]

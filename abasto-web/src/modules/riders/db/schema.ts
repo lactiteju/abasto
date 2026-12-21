@@ -13,8 +13,9 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { user } from '#/db/auth-schema'
-import { products } from '#/modules/catalog/db/schema'
+import { presentations, products } from '#/modules/catalog/db/schema'
 import { cashMovements } from '#/modules/cash/db/schema'
+import { customers } from '#/modules/customers/db/schema'
 import { lots } from '#/modules/inventory/db/schema'
 import { routePoints, routes } from '#/modules/routes/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
@@ -242,5 +243,76 @@ export const riderLocations = pgTable(
       table.riderId,
       table.recordedAt,
     ),
+  ],
+)
+
+/**
+ * A sale the rider declared on the way (model A), linked to the open
+ * assignment. It never posts cash or moves stock: the settlement stays the
+ * only place where both happen; sales only prefill it.
+ */
+export const riderSales = pgTable(
+  'rider_sales',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    assignmentId: uuid('assignment_id')
+      .notNull()
+      .references(() => riderAssignments.id),
+    riderId: uuid('rider_id')
+      .notNull()
+      .references(() => riders.id),
+    /** Customer of the warehouse; null is «Público general». */
+    customerId: uuid('customer_id').references(() => customers.id),
+    /** Client id of the sale (idempotency, per rider). */
+    saleKey: text('sale_key').notNull(),
+    /** When the rider made it (client time from the offline queue, capped at server time). */
+    soldAt: timestamp('sold_at').notNull(),
+    totalCents: integer('total_cents').notNull(),
+    cashReceivedCents: integer('cash_received_cents').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    check('rider_sales_total_min', sql`${table.totalCents} > 0`),
+    check(
+      'rider_sales_cash_covers_total',
+      sql`${table.cashReceivedCents} >= ${table.totalCents}`,
+    ),
+    uniqueIndex('rider_sales_rider_key_unique').on(
+      table.riderId,
+      table.saleKey,
+    ),
+    index('rider_sales_assignment_idx').on(table.assignmentId, table.soldAt),
+  ],
+)
+
+export const riderSaleLines = pgTable(
+  'rider_sale_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    saleId: uuid('sale_id')
+      .notNull()
+      .references(() => riderSales.id),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id),
+    presentationId: uuid('presentation_id')
+      .notNull()
+      .references(() => presentations.id),
+    /** Quantity in the sold presentation. */
+    quantity: integer('quantity').notNull(),
+    /** Base units: quantity × presentation factor (what leaves the load). */
+    baseQuantity: integer('base_quantity').notNull(),
+    /** Route list price of one presentation when sold. */
+    listPriceCents: integer('list_price_cents').notNull(),
+    /** Frozen unit price after the customer's rules. */
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    lineCents: integer('line_cents').notNull(),
+  },
+  (table) => [
+    check('rider_sale_lines_quantity_min', sql`${table.quantity} > 0`),
+    check('rider_sale_lines_base_min', sql`${table.baseQuantity} > 0`),
+    check('rider_sale_lines_prices_min', sql`${table.unitPriceCents} > 0`),
+    index('rider_sale_lines_sale_idx').on(table.saleId),
+    index('rider_sale_lines_product_idx').on(table.productId),
   ],
 )

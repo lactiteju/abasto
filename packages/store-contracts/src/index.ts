@@ -501,3 +501,104 @@ export type RiderLocationBatch = z.infer<typeof riderLocationBatchSchema>;
 export const riderLocationResultSchema = z.object({
   accepted: z.number().int(),
 });
+
+// Rider sales on the way (model A). A sale is a declaration linked to the
+// rider's open assignment: it never posts cash or moves stock (that happens at
+// the settlement). Lines come from the load; quantities are in the sold
+// presentation and can never exceed what is left on the truck.
+
+export const riderLoadPresentationSchema = z.object({
+  id,
+  name: z.string(),
+  factor: z.number().int(),
+  /** Route list price of one presentation, before customer rules. */
+  priceCents: z.number().int(),
+});
+export type RiderLoadPresentation = z.infer<typeof riderLoadPresentationSchema>;
+export const riderLoadItemSchema = z.object({
+  productId: id,
+  name: z.string(),
+  imageUrl: z.string().nullable(),
+  /** Base units handed to the rider. */
+  assignedQuantity: z.number().int(),
+  /** Base units still on the truck (assigned − declared sales). */
+  remainingQuantity: z.number().int(),
+  presentations: z.array(riderLoadPresentationSchema),
+});
+export type RiderLoadItem = z.infer<typeof riderLoadItemSchema>;
+// GET /rider/load  (404-free: `assignmentId` null when there is no open load)
+export const riderLoadSchema = z.object({
+  assignmentId: id.nullable(),
+  items: z.array(riderLoadItemSchema),
+});
+export type RiderLoad = z.infer<typeof riderLoadSchema>;
+
+// GET /rider/customers?q=
+export const riderCustomerRuleSchema = z.object({
+  presentationId: id,
+  minQuantity: z.number().int(),
+  /** Exactly one of the two is set. */
+  discountBps: z.number().int().nullable(),
+  priceCents: z.number().int().nullable(),
+});
+export type RiderCustomerRule = z.infer<typeof riderCustomerRuleSchema>;
+export const riderCustomerSchema = z.object({
+  id,
+  name: z.string(),
+  phone: z.string(),
+  /** Commercial rules, so the phone can show the price offline; the server freezes the final one. */
+  rules: z.array(riderCustomerRuleSchema),
+});
+export type RiderCustomer = z.infer<typeof riderCustomerSchema>;
+export const riderCustomersSchema = z.array(riderCustomerSchema);
+
+export const riderSaleLineRequestSchema = z.object({
+  presentationId: id,
+  /** Quantity in that presentation, at least 1. */
+  quantity: z.number().int().min(1).max(100_000),
+});
+// POST /rider/sales  (idempotent by saleId; offline `soldAt` capped at server time)
+export const riderCreateSaleRequestSchema = z.object({
+  saleId: markIdSchema,
+  /** Customer of the warehouse; null or absent = «Público general». */
+  customerId: id.nullish(),
+  lines: z.array(riderSaleLineRequestSchema).min(1).max(100),
+  /** Cash the customer handed over; at least the total. */
+  cashReceivedCents: z.number().int().min(0).max(2_000_000_000),
+  soldAt: clientTimeSchema.nullish(),
+});
+export type RiderCreateSaleRequest = z.infer<typeof riderCreateSaleRequestSchema>;
+export const riderSaleLineSchema = z.object({
+  productId: id,
+  productName: z.string(),
+  presentationId: id,
+  presentationName: z.string(),
+  quantity: z.number().int(),
+  /** Base units (quantity × presentation factor). */
+  baseQuantity: z.number().int(),
+  listPriceCents: z.number().int(),
+  /** Frozen unit price after the customer's rules. */
+  unitPriceCents: z.number().int(),
+  lineCents: z.number().int(),
+});
+export type RiderSaleLine = z.infer<typeof riderSaleLineSchema>;
+export const riderSaleSchema = z.object({
+  id,
+  saleId: z.string(),
+  customerId: id.nullable(),
+  customerName: z.string(),
+  soldAt: z.string(),
+  totalCents: z.number().int(),
+  cashReceivedCents: z.number().int(),
+  changeCents: z.number().int(),
+  lines: z.array(riderSaleLineSchema),
+  /** The same saleId had been recorded before; nothing changed. */
+  replayed: z.boolean().optional(),
+});
+export type RiderSale = z.infer<typeof riderSaleSchema>;
+// GET /rider/sales  (today's sales of the rider, newest first)
+export const riderSalesSchema = z.object({
+  totalCents: z.number().int(),
+  sales: z.array(riderSaleSchema),
+});
+export type RiderSales = z.infer<typeof riderSalesSchema>;

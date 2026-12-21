@@ -16,6 +16,8 @@ import type { AssignmentStatus } from '#/modules/riders/db/schema'
 import { routes } from '#/modules/routes/db/schema'
 import { isUuid } from '#/modules/riders/lib/quantities'
 import { requireWarehouseId } from '#/modules/riders/services/riders'
+import { listAssignmentSales } from '#/modules/riders/services/rider-sales'
+import type { SaleView } from '#/modules/riders/services/rider-sales'
 
 type Executor = Pick<typeof db, 'select'>
 
@@ -74,6 +76,8 @@ export type AssignmentDetail = AssignmentSummary & {
   closedBy: string | null
   cashMovementId: string | null
   lines: Array<AssignmentLineDetail>
+  /** Sales the rider declared on the way (newest first); they only prefill the settlement. */
+  sales: Array<SaleView>
 }
 
 export const assignmentNotFound = () =>
@@ -166,8 +170,10 @@ export async function readAssignment(
     )
     .innerJoin(lots, eq(lots.id, riderAllocations.lotId))
     .where(eq(riderAssignmentLines.assignmentId, assignmentId))
+  const sales = await listAssignmentSales(executor, assignmentId)
   return {
     ...head,
+    sales,
     lines: lines.map((line) => {
       const own = allocations.filter((a) => a.lineId === line.id)
       const settled = line.leftoverQuantity != null
