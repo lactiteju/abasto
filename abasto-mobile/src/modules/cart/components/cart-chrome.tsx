@@ -15,6 +15,7 @@ const icons = {
   storefront: { ios: 'storefront', android: 'storefront', web: 'storefront' }, store: { ios: 'storefront', android: 'store', web: 'store' },
   shipping: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }, calendar: { ios: 'calendar', android: 'calendar_clock', web: 'calendar_clock' },
   minus: { ios: 'minus', android: 'remove', web: 'remove' }, add: { ios: 'plus', android: 'add', web: 'add' },
+  remove: { ios: 'trash', android: 'delete', web: 'delete' },
   idea: { ios: 'lightbulb', android: 'tips_and_updates', web: 'tips_and_updates' }, discount: { ios: 'tag', android: 'local_offer', web: 'local_offer' },
   hub: { ios: 'point.3.connected.trianglepath.dotted', android: 'hub', web: 'hub' }, growth: { ios: 'arrow.up.right', android: 'trending_up', web: 'trending_up' },
   guarantee: { ios: 'checkmark.seal', android: 'verified', web: 'verified' }, bag: { ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' },

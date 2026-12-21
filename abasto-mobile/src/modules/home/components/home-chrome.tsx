@@ -25,15 +25,6 @@ const icons = {
   add: { ios: 'plus', android: 'add', web: 'add' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   guarantee: { ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' },
-  offer: { ios: 'tag.fill', android: 'local_offer', web: 'local_offer' },
-  beverages: { ios: 'cup.and.saucer.fill', android: 'local_drink', web: 'local_drink' },
-  beer: { ios: 'mug.fill', android: 'sports_bar', web: 'sports_bar' },
-  snacks: { ios: 'bag.fill', android: 'fastfood', web: 'fastfood' },
-  groceries: { ios: 'basket.fill', android: 'kitchen', web: 'kitchen' },
-  cleaning: { ios: 'sparkles', android: 'cleaning_services', web: 'cleaning_services' },
-  dairy: { ios: 'drop.fill', android: 'egg_alt', web: 'egg_alt' },
-  sweets: { ios: 'birthday.cake.fill', android: 'cake', web: 'cake' },
-  hygiene: { ios: 'heart.fill', android: 'sanitizer', web: 'sanitizer' },
 } as const satisfies Record<string, SymbolName>;
 export type HomeIcon = keyof typeof icons;
 

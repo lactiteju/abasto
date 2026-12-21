@@ -1,14 +1,27 @@
-import { palette } from '@/constants/palette';
 import { Pressable, View } from 'react-native';
 import { BrandText as Text } from '../../../components/ui/brand-text';
 import { router } from 'expo-router';
 import { money } from '@/shared/presentations';
 import { CartIcon } from './cart-chrome';
 
+const totalLabel = (totalCents: number | null) => (totalCents === null ? '…' : money(totalCents));
+
 export function CartSummary({ totalCents, count }: { totalCents: number | null; count: number }) {
-  const total = totalCents === null ? '…' : money(totalCents);
-  return <View className="mt-4 px-3"><View className="gap-2.5 rounded-xl bg-white p-3.5 shadow-xs"><View className="flex-row items-center justify-between gap-2 pb-1"><Text variant="display" className="min-w-0 flex-1 text-[18px] font-semibold text-text-carbon">Resumen de Pedido</Text></View><View className="flex-row items-center justify-between"><Text className="text-[14px] text-text-muted">Subtotal productos ({count} {count === 1 ? 'bulto' : 'bultos'})</Text><Text className="text-[14px] font-medium text-text-carbon">{total}</Text></View><View className="flex-row items-center justify-between gap-2"><View className="min-w-0 flex-row items-center gap-1"><CartIcon name="hub" size={16} color={palette.muted} /><Text numberOfLines={1} className="text-[14px] text-text-muted">Recolección en almacén</Text></View><Text className="rounded-sm bg-stock-green-bg px-2 py-0.5 text-[11px] font-bold text-stock-green">GRATIS</Text></View><View className="flex-row items-baseline justify-between gap-1 pt-2"><View className="min-w-0 flex-1"><Text className="text-[14px] font-bold text-text-carbon">TOTAL A PAGAR</Text><Text className="text-[11px] text-text-muted">Pago en efectivo</Text></View><Text variant="display" className="text-[30px] font-extrabold text-primary">{total}</Text></View></View><View className="mb-4 mt-4 flex-row items-center gap-2.5 rounded-lg bg-surface-container p-3"><CartIcon name="guarantee" size={22} color={palette.maizeDark} /><View className="min-w-0 flex-1"><Text className="text-[11px] font-bold text-text-carbon">Garantía Abarroteros</Text><Text className="text-[12px] text-text-muted">Si un producto llega con merma o caducidad corta, te reponemos el 100% de inmediato.</Text></View></View></View>;
+  return <View className="gap-3 px-4">
+    <View className="gap-2.5 rounded-2xl border border-border-warm bg-white p-4">
+      <Text variant="display" className="text-[16px] font-bold text-text-carbon">Resumen</Text>
+      <View className="flex-row items-center justify-between"><Text className="text-[13px] text-text-muted">Productos ({count})</Text><Text className="text-[13px] font-semibold text-text-carbon">{totalLabel(totalCents)}</Text></View>
+      <View className="flex-row items-center justify-between"><Text className="text-[13px] text-text-muted">Recolección en almacén</Text><Text className="text-[13px] font-bold text-stock-green">Gratis</Text></View>
+      <View className="flex-row items-center justify-between border-t border-border-warm pt-2.5"><Text className="text-[14px] font-bold text-text-carbon">Total</Text><Text variant="display" className="text-[18px] font-extrabold text-text-carbon">{totalLabel(totalCents)}</Text></View>
+    </View>
+    <Text className="px-1 text-[12px] leading-4 text-text-muted">Si un producto llega con merma o caducidad corta, te reponemos el 100% de inmediato.</Text>
+  </View>;
 }
+
+/** Fixed above the tab bar, so the total and the next step are always in reach. */
 export function CartCheckoutBar({ totalCents, disabled }: { totalCents: number | null; disabled: boolean }) {
-  return <View className="bg-surface px-3 py-3 shadow-xs"><Pressable accessibilityLabel="Continuar al Checkout" disabled={disabled} onPress={() => router.push('/checkout')} className={`min-h-14 flex-row items-center justify-between rounded-lg bg-primary-container px-4 ${disabled ? 'opacity-40' : ''}`}><View className="flex-row items-center gap-2"><CartIcon name="bag" color="white" /><Text variant="display" className="text-[16px] font-semibold text-white">Continuar al Checkout</Text></View><View className="flex-row items-center gap-1"><Text variant="display" className="text-[14px] font-bold text-white">{totalCents === null ? '…' : money(totalCents)}</Text><CartIcon name="arrow" size={18} color="white" /></View></Pressable></View>;
+  return <View className="flex-row items-center gap-4 border-t border-border-warm bg-white px-4 py-3">
+    <View><Text className="text-[12px] text-text-muted">Total</Text><Text variant="display" className="text-[20px] font-extrabold leading-6 text-text-carbon">{totalLabel(totalCents)}</Text></View>
+    <Pressable accessibilityLabel="Continuar al Checkout" disabled={disabled} onPress={() => router.push('/checkout')} className={`h-12 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-primary ${disabled ? 'opacity-40' : ''}`}><Text className="text-[15px] font-bold text-white">Continuar</Text><CartIcon name="arrow" size={18} color="white" /></Pressable>
+  </View>;
 }
