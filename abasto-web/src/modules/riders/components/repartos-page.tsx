@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { PageHeading } from '#/components/page-heading'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { RoutesSection } from '#/modules/routes/components/routes-section'
 import { WarningInline } from '#/modules/inventory/components/info-blocks'
 import { AssignmentProductsDialog } from '#/modules/riders/components/assignment-products-dialog'
 import { AssignmentsSection } from '#/modules/riders/components/assignments-section'
@@ -24,8 +26,16 @@ import type { RidersOverview } from '#/modules/riders/lib/riders-view'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
 import type { Rider } from '#/modules/riders/services/riders'
 
+export type RepartosView = 'repartos' | 'rutas'
+
 type RepartosPageProps = {
   overview: RidersOverview
+  /** Open tab; driven by the URL so back/forward and links work. */
+  view?: RepartosView
+  /** Route open in the «Rutas» tab (URL driven). */
+  routeId?: string
+  onViewChange?: (view: RepartosView) => void
+  onRouteChange?: (routeId: string | undefined) => void
 }
 
 type Open =
@@ -43,11 +53,13 @@ type Open =
 function NextAssignmentDialog({
   assignment,
   riders,
+  routes,
   products,
   onClose,
 }: {
   assignment: AssignmentDetail
   riders: ReadonlyArray<Rider>
+  routes: RidersOverview['routes']
   products: RidersOverview['products']
   onClose: () => void
 }) {
@@ -57,6 +69,8 @@ function NextAssignmentDialog({
     <AssignDialog
       key={assignment.id}
       riders={riders}
+      routes={routes}
+      initialRouteId={assignment.routeId}
       products={products}
       initialRiderId={assignment.riderId}
       initialLines={prefill.lines}
@@ -66,8 +80,19 @@ function NextAssignmentDialog({
   )
 }
 
+const tabs: Array<{ value: RepartosView; label: string }> = [
+  { value: 'repartos', label: 'Repartos' },
+  { value: 'rutas', label: 'Rutas' },
+]
+
 /** Repartos: stock loaned to delivery riders for the day, settled at night. */
-export function RepartosPage({ overview }: RepartosPageProps) {
+export function RepartosPage({
+  overview,
+  view = 'repartos',
+  routeId,
+  onViewChange,
+  onRouteChange,
+}: RepartosPageProps) {
   const business = useBusiness()
   const [open, setOpen] = useState<Open>()
   const close = () => setOpen(undefined)
@@ -107,9 +132,8 @@ export function RepartosPage({ overview }: RepartosPageProps) {
     products: overview.products.length,
   })
 
-  return (
+  const deliveries = (
     <>
-      {heading}
       {!overview.cash && (
         <WarningInline className="mt-0 mb-5">
           {hasOpen
@@ -165,12 +189,14 @@ export function RepartosPage({ overview }: RepartosPageProps) {
         <AssignmentProductsDialog
           key={open.assignment.id}
           assignment={open.assignment}
+          warehouseLocation={overview.warehouseLocation}
           onClose={close}
         />
       )}
       {open?.kind === 'assign' && (
         <AssignDialog
           riders={freeRiders}
+          routes={overview.routes}
           products={overview.products}
           leftovers={overview.leftovers}
           onClose={close}
@@ -197,6 +223,7 @@ export function RepartosPage({ overview }: RepartosPageProps) {
         <NextAssignmentDialog
           assignment={open.assignment}
           riders={freeRiders}
+          routes={overview.routes}
           products={overview.products}
           onClose={close}
         />
@@ -231,6 +258,42 @@ export function RepartosPage({ overview }: RepartosPageProps) {
       {open?.kind === 'cancel' && (
         <CancelAssignmentDialog assignment={open.assignment} onClose={close} />
       )}
+    </>
+  )
+
+  return (
+    <>
+      {heading}
+      <Tabs
+        value={view}
+        onValueChange={(next) => {
+          if (next === 'repartos' || next === 'rutas') onViewChange?.(next)
+        }}
+        className="flex-col gap-0"
+      >
+        <TabsList
+          variant="line"
+          className="mb-5 h-12 w-full justify-start gap-[22px] rounded-none border-b border-panel-border p-0 md:mb-[25px] md:gap-[26px]"
+        >
+          {tabs.map(({ value, label }) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="h-full flex-none rounded-none border-0 px-0.5 pt-0 pb-[13px] text-sm font-[550] text-ink-faint data-selected:font-[650] data-selected:text-ink-heading after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-t-[3px] after:bg-ring data-selected:after:opacity-100"
+            >
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="repartos">{deliveries}</TabsContent>
+        <TabsContent value="rutas">
+          <RoutesSection
+            warehouseId={selected.id}
+            routeId={routeId}
+            onRouteChange={(id) => onRouteChange?.(id)}
+          />
+        </TabsContent>
+      </Tabs>
     </>
   )
 }

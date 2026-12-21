@@ -29,6 +29,21 @@ TEST_DATABASE_URL=postgresql://abasto:abasto@localhost:55451/abasto_test
 
 `TEST_DATABASE_URL` is optional (that value is the default). Tests refuse to run against a database whose name does not end in `_test`, and they apply the migrations in `drizzle/` before running.
 
+# Routing (OSRM)
+
+Rider routes are computed by a self-hosted [OSRM](https://project-osrm.org) (car profile, MLD) with the Estado de México + Guerrero map. Map data is never committed (`osrm-data/` is git-ignored).
+
+```bash
+scripts/osrm-prepare.sh                      # download, merge, extract, partition, customize (needs docker + curl; idempotent, FORCE=1 rebuilds)
+docker compose --profile routing up -d osrm  # serves http://localhost:55500 (the profile keeps `db:up` unaffected)
+```
+
+Preparing needs a few GB of RAM; it can run directly on the server (~7 GB free is enough) or on a dev machine, copying `osrm-data/` over. Then set `OSRM_URL` (optional; routing fails with a clear error when absent):
+
+```bash
+OSRM_URL=http://localhost:55500
+```
+
 # Object storage (product photos)
 
 Photos live in an S3-compatible bucket: RustFS locally (`rustfs` service) and Cloudflare R2 in production; same client, different env. `docker compose up -d --wait rustfs && docker compose up rustfs-init` starts RustFS (S3 API on `127.0.0.1:55480`, console on `127.0.0.1:55481`, user `abasto-dev` / `abasto-dev-secret`, data in the `abasto-media` volume) and `rustfs-init` creates the `abasto-media` bucket with anonymous read (safe to re-run).
@@ -48,7 +63,6 @@ S3_FORCE_PATH_STYLE=true       # default true; "false" for virtual-host style
 A phone cannot reach `127.0.0.1`: use the machine's LAN address in `S3_PUBLIC_BASE_URL` when testing photos on a device. For R2 use the account endpoint, the bucket's public (custom) domain as `S3_PUBLIC_BASE_URL`, and `S3_REGION=auto`.
 
 In Catálogo, editing a product shows "Foto del producto" under "Más detalles": upload (JPG/PNG/WebP, up to 5 MB, type checked by content), replace or remove. The browser posts the file to `POST /api/products/:id/image` (`DELETE` removes it); the server checks the session and `catalog.manage`, uploads to `products/<id>/<uuid>.<ext>`, sets `products.imageUrl` to the public URL and deletes the replaced object. No resizing: no image library is installed.
-
 
 ### Push notifications (Expo)
 
@@ -297,3 +311,7 @@ Loaders simplify your data fetching logic dramatically. Check out more informati
 You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
 
 For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+
+## Rutas (mapa)
+
+El editor de `/rutas` usa MapLibre GL. Con `VITE_MAPTILER_KEY` (opcional, variable de cliente) carga el estilo *streets* de MapTiler. Sin ella cae a teselas raster públicas de OpenStreetMap, **solo aceptable como respaldo de desarrollo** (no para producción, ver la política de uso de OSM). Trazar y optimizar rutas además requiere `OSRM_URL`.

@@ -10,10 +10,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { user } from '#/db/auth-schema'
 import { products } from '#/modules/catalog/db/schema'
 import { cashMovements } from '#/modules/cash/db/schema'
 import { lots } from '#/modules/inventory/db/schema'
+import { routes } from '#/modules/routes/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
 export const assignmentStatuses = ['En ruta', 'Liquidada', 'Cancelada'] as const
@@ -74,6 +76,8 @@ export const riderAssignments = pgTable(
     differenceMovementId: uuid('difference_movement_id').references(
       () => cashMovements.id,
     ),
+    /** Route the rider follows with this load, if any (annotation only). */
+    routeId: uuid('route_id').references((): AnyPgColumn => routes.id),
   },
   (table) => [
     check(
