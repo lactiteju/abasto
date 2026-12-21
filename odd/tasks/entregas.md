@@ -210,6 +210,41 @@ Allowed: `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/store/serve
   expected cash). Offline queue like T6. Web shows the sales in the
   assignment detail.
 
+## T9 — Dev seed for an end-to-end app test (user, 21 dic 2026) ✅ done
+
+Done: `db:seed` now ends with `seedDeliveryDemo` (`db/seed/delivery-demo{,-data}.ts`, real services, find-or-create): delivery on, coordinates + rings (Tejupilco 18.906,-100.152; Arcelia 18.287,-100.286), 14 customers with store login + pin, riders `rosa`/`juan` (Tejupilco) and `pedro` (Arcelia) with app login and a habitual route (path via OSRM when `OSRM_URL` is set, else skipped with a note), 7 pending delivery orders; prints every login. `bun run db:seed:delivery [Warehouse]` adds only this to a non-empty DB (idempotent; `Centro` = Tejupilco profile). Helpers: `dev:advance-delivery` (`deliveries/scripts/advance-delivery-day.ts`, merges into today's plan), `e2e:entregas` (`deliveries/scripts/e2e-flow.ts`, HTTP + services; passed on :3200). Guide: `docs/e2e-entregas.md`.
+Deviations: warehouses keep the seed's names Tejupilco/Arcelia (no "Centro"); the main seed still refuses a non-empty DB (that is its idempotency), so existing DBs use `db:seed:delivery`; no rider load is pre-assigned (it would block model B assignments); `seed-rider-sales-demo.ts` now picks the rider by `RIDER` username (default `juan`).
+Allowed: `abasto-web/src/db/seed/**`, `abasto-web/src/modules/deliveries/scripts/**`, `abasto-web/src/modules/riders/scripts/**`, `abasto-web/package.json`, `abasto-web/README.md`, `docs/e2e-entregas.md`, `odd/tasks/entregas.md`.
+The dev seed (`bun run db:seed`, `src/db/seed/seed.ts`, development only, uses
+`defaultSeedPassword`) must leave the DB ready to test the whole flow from the
+apps without manual setup:
+- Warehouses with coordinates (Centro at Tejupilco 18.906,-100.152; others at
+  real nearby towns, e.g. Arcelia 18.287,-100.286), delivery enabled with
+  rings, cutoff 20:00.
+- Customers with **store/app access** (username + password) and a delivery
+  address/pin each, spread around their warehouse (Tejupilco, Luvianos,
+  Temascaltepec, Amatepec, San Simón…), enough to place several orders.
+- Enough stock in Centro for those orders (and a load for riders).
+- Riders per warehouse, at least 2 in Centro with **app logins**
+  (e.g. `rosa`, `juan`), each with a habitual route with points and a
+  computed path when OSRM is reachable (skip the path gracefully otherwise).
+- Idempotent (re-running does not duplicate) and kept out of production seed.
+- Print a summary table at the end: every login (role, user, password,
+  warehouse) for web console, customer app and rider app.
+- `docs/e2e-entregas.md`: short step-by-step guide (Spanish) for the manual
+  E2E: customer orders in the app before cutoff → staff reviews/adjusts/
+  ready in Entregas → assigns rider → (for testing "today") how to make the
+  rider see tomorrow's run (document the date rule; add a dev-only helper
+  script `deliveries/scripts/advance-delivery-day.ts` that moves a date's
+  plan/orders to today) → rider marks delivered/cash in the app → staff
+  Liquidar entregas → checks cash/stock. Also the model A path (load + route
+  + sell on the way + settle).
+- Automated proof: a bun test or script `deliveries/scripts/e2e-flow.ts`
+  that runs the flow through the real HTTP endpoints against a running dev
+  server (customer login → quote → place delivery order; staff server fns
+  or services for ready/assign; rider login → today → mark delivered; settle)
+  and asserts final states (order closed, cash movement, stock moved).
+
 Decisions — rider profile in the mobile app (user, 21 dic 2026):
 - **Same mobile app, view by role.** Riders get their own login (owner creates
   it, like customer store access); a rider session sees only the rider view.

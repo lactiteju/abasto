@@ -22,6 +22,7 @@ import {
 import { recordCashWithdrawal } from '#/modules/cash/services/cash-movements'
 import { products, suppliers } from '#/modules/catalog/db/schema'
 import { createProduct } from '#/modules/catalog/services/products'
+import type { RoutingProvider } from '#/modules/routes/services/routing'
 import type { Product } from '#/modules/catalog/services/product-reads'
 import { createSupplier } from '#/modules/catalog/services/suppliers'
 import { customers } from '#/modules/customers/db/schema'
@@ -51,6 +52,8 @@ import { getTransfer } from '#/modules/transfers/services/transfer-reads'
 import { receiveTransfer } from '#/modules/transfers/services/transfer-receive'
 import { warehouses } from '#/modules/warehouses/db/schema'
 import { createWarehouse } from '#/modules/warehouses/services/warehouses'
+import { seedDeliveryDemo } from '#/db/seed/delivery-demo'
+import type { DemoSummary } from '#/db/seed/delivery-demo'
 import {
   customerSeed,
   minimumSeed,
@@ -80,7 +83,11 @@ export type SeededUser = {
   password: string | null
 }
 
-export type SeedSummary = { users: Array<SeededUser> }
+export type SeedSummary = {
+  users: Array<SeededUser>
+  /** Logins and notes of the delivery demo (store app, rider app). */
+  demo: DemoSummary
+}
 
 /** YYYY-MM-DD plus `days` (calendar arithmetic, time zone free). */
 function addDays(date: string, days: number) {
@@ -130,8 +137,11 @@ async function ownerActor(password: string) {
 
 export async function seedDatabase({
   password,
+  provider,
 }: {
   password: string
+  /** Routing provider for the demo routes' paths; defaults to OSRM from `OSRM_URL`. */
+  provider?: RoutingProvider
 }): Promise<SeedSummary> {
   if (process.env.NODE_ENV === 'production') {
     throw new AppError('forbidden', 'La seed no corre en producción.')
@@ -480,5 +490,18 @@ export async function seedDatabase({
     items: [{ productId: item('SA80').product.id, quantity: 48 }],
   })
 
-  return { users }
+  // Delivery demo: coordinates, store and rider logins, routes and a few
+  // pending delivery orders, so the whole flow can be tried from the apps.
+  const demo: DemoSummary = { logins: [], notes: [] }
+  for (const name of warehouseNames) {
+    const part = await seedDeliveryDemo({
+      owner,
+      warehouseName: name,
+      password,
+      provider,
+    })
+    demo.logins.push(...part.logins)
+    demo.notes.push(...part.notes.map((note) => `${name}: ${note}`))
+  }
+  return { users, demo }
 }

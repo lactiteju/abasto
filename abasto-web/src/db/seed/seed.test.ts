@@ -6,7 +6,7 @@ import { user } from '#/db/auth-schema'
 import { resetDatabase } from '#/db/testing'
 import { AppError } from '#/lib/errors'
 import { bootstrapOwner, requireActor } from '#/modules/access/services/access'
-import { signIn } from '#/modules/access/lib/testing'
+import { signIn, signInUsername } from '#/modules/access/lib/testing'
 import { cashSessions } from '#/modules/cash/db/schema'
 import { presentations, suppliers, products } from '#/modules/catalog/db/schema'
 import { customers } from '#/modules/customers/db/schema'
@@ -26,9 +26,38 @@ import { productCosts } from '#/modules/pricing/db/schema'
 import { listWarehousePrices } from '#/modules/pricing/services/price-reads'
 import { transfers } from '#/modules/transfers/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
+import { seedDeliveryDemo } from '#/db/seed/delivery-demo'
+import { deliveryZones, orderDeliveries } from '#/modules/deliveries/db/schema'
+import { readDeliveryEnabled } from '#/modules/deliveries/services/delivery-settings'
+import { riders } from '#/modules/riders/db/schema'
+import { requireRider } from '#/modules/riders/services/rider-access'
+import { routePoints, routes } from '#/modules/routes/db/schema'
+import type { RoutingProvider } from '#/modules/routes/services/routing'
+import { requireCustomer } from '#/modules/store/services/store-access'
 import { defaultSeedPassword, seedDatabase } from '#/db/seed/seed'
 
 const SEED_TIMEOUT = 120_000
+
+/** Straight-line stand-in for OSRM: keeps the order and returns a tiny path. */
+const fakeRouting: RoutingProvider = {
+  optimize: async (start, points) => ({
+    order: points.map((_, index) => index),
+    geometry: {
+      type: 'LineString',
+      coordinates: [start, ...points].map((p) => [p.longitude, p.latitude]),
+    },
+    distanceKm: 10,
+    durationMin: 20,
+  }),
+  follow: async (start, points) => ({
+    geometry: {
+      type: 'LineString',
+      coordinates: [start, ...points].map((p) => [p.longitude, p.latitude]),
+    },
+    distanceKm: 10,
+    durationMin: 20,
+  }),
+}
 
 const total = async (table: PgTable) =>
   (await db.select({ value: count() }).from(table))[0]?.value ?? 0
@@ -53,7 +82,7 @@ describe('seedDatabase', () => {
       expect(await total(warehouses)).toBe(2)
       expect(await total(suppliers)).toBe(2)
       expect(await total(products)).toBe(97)
-      expect(await total(customers)).toBe(6)
+      expect(await total(customers)).toBe(12)
       expect(summary.users.map((u) => u.email)).toContain('dueno@abasto.local')
       expect(summary.users).toHaveLength(3)
 
@@ -340,4 +369,125 @@ describe('seedDatabase', () => {
     }
     expect(await total(warehouses)).toBe(0)
   })
+})
+
+describe('delivery demo in the dev seed', () => {
+  test(
+    'leaves delivery on with logins, routes and pending orders, and is safe to rerun',
+    async () => {
+      const summary = await seedDatabase({
+        password: defaultSeedPassword,
+        provider: fakeRouting,
+      })
+      expect(await readDeliveryEnabled()).toBe(true)
+
+      // Both warehouses have coordinates and distance rings.
+      const located = await db.select().from(warehouses)
+      for (const warehouse of located) {
+        expect(warehouse.latitude).not.toBeNull()
+        expect(warehouse.longitude).not.toBeNull()
+      }
+      const tejupilco = located.find((row) => row.name === 'Tejupilco')!
+      expect(tejupilco.latitude).toBe(18.906)
+      expect(tejupilco.longitude).toBe(-100.152)
+      expect(
+        (await db.select().from(deliveryZones)).filter(
+          (ring) => ring.warehouseId === tejupilco.id,
+        ).length,
+      ).toBeGreaterThan(1)
+
+      // The summary lists every login of the apps, and each one signs in.
+      const byUser = new Map(summary.demo.logins.map((l) => [l.user, l]))
+      for (const name of ['rosa', 'juan', 'pedro'])
+        expect(byUser.get(name)?.surface).toBe('App de repartidor')
+      for (const name of ['donpepe', 'luvianos', 'lospinos'])
+        expect(byUser.get(name)?.surface).toBe('App de clientes')
+      expect(summary.demo.logins.length).toBe(14)
+      const shopper = await requireCustomer(
+        await signInUsername('donpepe', defaultSeedPassword),
+      )
+      expect(shopper.customerName).toBe('Abarrotes Don Pepe')
+      const rosa = await requireRider(
+        await signInUsername('rosa', defaultSeedPassword),
+      )
+      expect(rosa.warehouseId).toBe(tejupilco.id)
+
+      // Riders have a habitual route with points and a computed path.
+      expect(await total(riders)).toBe(3)
+      const habitual = await db.select().from(routes)
+      expect(habitual).toHaveLength(3)
+      for (const route of habitual) {
+        expect(route.defaultRiderId).not.toBeNull()
+        expect(route.geometry).not.toBeNull()
+      }
+      expect(await total(routePoints)).toBe(9)
+
+      // Pending delivery orders hold stock and wait for staff.
+      const pending = await db
+        .select({
+          status: orders.status,
+          fulfillment: orders.fulfillment,
+          delivery: orderDeliveries.status,
+          ready: orderDeliveries.readyAt,
+        })
+        .from(orderDeliveries)
+        .innerJoin(orders, eq(orders.id, orderDeliveries.orderId))
+      expect(pending.length).toBeGreaterThanOrEqual(5)
+      for (const row of pending) {
+        expect(row).toMatchObject({
+          status: 'Reservado',
+          fulfillment: 'delivery',
+          delivery: 'Pendiente',
+          ready: null,
+        })
+      }
+
+      // Rerunning the add-on creates nothing new.
+      const before = {
+        customers: await total(customers),
+        riders: await total(riders),
+        routes: await total(routes),
+        deliveries: await total(orderDeliveries),
+        users: await total(user),
+      }
+      const owner = await requireActor(
+        await signIn('dueno@abasto.local', defaultSeedPassword),
+      )
+      for (const name of ['Tejupilco', 'Arcelia']) {
+        const again = await seedDeliveryDemo({
+          owner,
+          warehouseName: name,
+          password: defaultSeedPassword,
+          provider: fakeRouting,
+        })
+        expect(again.logins.length).toBeGreaterThan(0)
+      }
+      expect({
+        customers: await total(customers),
+        riders: await total(riders),
+        routes: await total(routes),
+        deliveries: await total(orderDeliveries),
+        users: await total(user),
+      }).toEqual(before)
+    },
+    SEED_TIMEOUT,
+  )
+
+  test(
+    'skips the route paths without failing when the routing service is down',
+    async () => {
+      const previous = process.env.OSRM_URL
+      delete process.env.OSRM_URL
+      try {
+        const summary = await seedDatabase({ password: defaultSeedPassword })
+        expect(summary.demo.notes.join('\n')).toContain('sin trayecto')
+      } finally {
+        if (previous !== undefined) process.env.OSRM_URL = previous
+      }
+      for (const route of await db.select().from(routes))
+        expect(route.geometry).toBeNull()
+      expect(await total(routePoints)).toBe(9)
+    },
+    SEED_TIMEOUT,
+  )
 })

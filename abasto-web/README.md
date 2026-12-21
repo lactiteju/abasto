@@ -154,6 +154,14 @@ Better Auth stores users and sessions in Postgres (`src/db/auth-schema.ts`). Pub
 - Every seeded user gets the password in `SEED_PASSWORD` (default `abasto-2026`); the command prints the users.
 - It refuses to run when `NODE_ENV=production` and never deletes data. To start over, recreate the development database (for example `docker compose down -v`, `bun run db:up`, `bun run db:migrate`), which erases all of its data.
 
+### Delivery demo (store app, rider app, Entregas)
+
+`db:seed` also leaves home delivery ready to try end to end: delivery on (cutoff 20:00), Tejupilco (18.906, -100.152) and Arcelia with coordinates and distance rings, customers with store login and a delivery pin around Tejupilco, Luvianos, Temascaltepec, Amatepec and San Simón, riders `rosa`/`juan` (Tejupilco) and `pedro` (Arcelia) with app login and a habitual route, and a few pending delivery orders. The command prints every login (web console, customer app, rider app); all use `SEED_PASSWORD`. Set `OSRM_URL` (for example `http://127.0.0.1:55500`) to also compute the routes' paths; without it they are skipped with a note.
+
+- `bun run db:seed:delivery [Warehouse]` adds only this demo to a database that already has data (idempotent, never deletes or overwrites; `Centro` uses the Tejupilco profile).
+- `bun run dev:advance-delivery [Warehouse]` moves later delivery plans and orders to today so the rider app shows them.
+- `bun run e2e:entregas` runs the automated flow against a running dev server (`BASE_URL`, default `http://localhost:3200`). Manual guide: `docs/e2e-entregas.md`.
+
 ### Production seed
 
 `bun run db:seed:prod` loads the real starting data from the versioned snapshot in `src/db/seed/prod/*.json` (exported from dev): 2 warehouses (Tejupilco, Arcelia), 2 suppliers (LALA, Alpura), the 73 active products with their 144 presentations and supplier costs, the 8 real customers, the business identity, and the owner. No sale prices, stock, purchases, sales, cash or store accounts.
@@ -314,4 +322,4 @@ For TanStack Start specific documentation, visit [TanStack Start](https://tansta
 
 ## Rutas (mapa)
 
-El editor de `/rutas` usa MapLibre GL. Con `VITE_MAPTILER_KEY` (opcional, variable de cliente) carga el estilo *streets* de MapTiler. Sin ella cae a teselas raster públicas de OpenStreetMap, **solo aceptable como respaldo de desarrollo** (no para producción, ver la política de uso de OSM). Trazar y optimizar rutas además requiere `OSRM_URL`.
+El editor de `/rutas` usa MapLibre GL. Con `VITE_MAPTILER_KEY` (opcional, variable de cliente) carga el estilo _streets_ de MapTiler. Sin ella cae a teselas raster públicas de OpenStreetMap, **solo aceptable como respaldo de desarrollo** (no para producción, ver la política de uso de OSM). Trazar y optimizar rutas además requiere `OSRM_URL`.

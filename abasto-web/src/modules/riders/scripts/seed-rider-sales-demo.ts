@@ -2,9 +2,9 @@
  * DEV ONLY. Not imported by app code.
  * Usage: bun src/modules/riders/scripts/seed-rider-sales-demo.ts
  *
- * Gives "Rosa Demo" an open model A assignment (a Centro route plus a load of
+ * Gives a demo rider (RIDER=username, default `juan`) an open model A assignment (a Centro route plus a load of
  * up to 3 products with stock) through the real `assignRider` service, so the
- * rider app can sell on the way. Does nothing when she is already en route.
+ * rider app can sell on the way. Does nothing when the rider is already en route.
  */
 import { and, eq } from 'drizzle-orm'
 import { db } from '#/db'
@@ -14,10 +14,17 @@ import { assignRider } from '#/modules/riders/services/assignments'
 import { listAssignableProducts } from '#/modules/riders/services/assignable-products'
 import { routes } from '#/modules/routes/db/schema'
 
+// Rider by app login (RIDER env, default `juan`; `rosa` also works).
+const username = process.env.RIDER ?? 'juan'
 const rider = (
-  await db.select().from(riders).where(eq(riders.name, 'Rosa Demo'))
-).at(0)
-if (!rider) throw new Error('No existe la repartidora "Rosa Demo".')
+  await db
+    .select({ rider: riders })
+    .from(riders)
+    .innerJoin(user, eq(user.id, riders.userId))
+    .where(eq(user.username, username))
+).at(0)?.rider
+if (!rider)
+  throw new Error(`No existe un repartidor con usuario "${username}".`)
 const open = (
   await db
     .select({ id: riderAssignments.id })
@@ -30,7 +37,7 @@ const open = (
     )
 ).at(0)
 if (open) {
-  console.log(`Rosa ya está en ruta (${open.id}).`)
+  console.log(`${rider.name} ya está en ruta (${open.id}).`)
   process.exit(0)
 }
 const owner = (
@@ -46,9 +53,14 @@ const route = (
   await db
     .select()
     .from(routes)
-    .where(and(eq(routes.warehouseId, rider.warehouseId), eq(routes.active, true)))
+    .where(
+      and(eq(routes.warehouseId, rider.warehouseId), eq(routes.active, true)),
+    )
 ).at(0)
-const products = (await listAssignableProducts(actor, rider.warehouseId)).slice(0, 3)
+const products = (await listAssignableProducts(actor, rider.warehouseId)).slice(
+  0,
+  3,
+)
 if (!products.length) throw new Error('No hay productos con inventario.')
 const detail = await assignRider(actor, {
   riderId: rider.id,
@@ -59,5 +71,7 @@ const detail = await assignRider(actor, {
     units: 0,
   })),
 })
-console.log(`Reparto ${detail.id} · ruta ${route?.name ?? 'ninguna'} · ${detail.lines.length} productos`)
+console.log(
+  `Reparto ${detail.id} · ruta ${route?.name ?? 'ninguna'} · ${detail.lines.length} productos`,
+)
 process.exit(0)
