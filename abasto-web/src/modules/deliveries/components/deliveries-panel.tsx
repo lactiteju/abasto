@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { ActionButton } from '#/modules/counter/components/action-button'
 import { FieldSelect } from '#/modules/counter/components/form-controls'
+import { deliveryDayLabel } from '#/modules/counter/lib/order-format'
 import { useDeliveryActions } from '#/modules/deliveries/hooks/use-deliveries'
 import type {
   CounterDeliveriesData,
@@ -65,6 +66,9 @@ function DeliveryItem({
             {delivery.address}
             {delivery.references ? ` (${delivery.references})` : ''} · Tel.{' '}
             {delivery.phone}
+          </span>
+          <span className="block text-[12px] font-semibold text-[#37473c]">
+            Entrega: {deliveryDayLabel(delivery.deliveryDate)}
           </span>
           <span className="block text-[12px] text-[#91757e]">
             {dateFormat.format(new Date(delivery.createdAt))} ·{' '}

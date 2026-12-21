@@ -19,6 +19,7 @@ import { messageOf } from '#/hooks/use-action-runner'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
 import {
   appliedRuleLabel,
+  deliveryDayLabel,
   reservedNote,
   hasCustomerRule,
   orderCode,
@@ -117,6 +118,9 @@ export function OrderViewDialog({
     >
       <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#8d6f79]">
         <StatusBadge status={order.status} />
+        {order.deliveryDate && (
+          <span>Entrega {deliveryDayLabel(order.deliveryDate)}</span>
+        )}
         {order.status === 'Reservado' && (
           <span>{reservedNote(order, now)}</span>
         )}

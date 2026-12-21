@@ -13,6 +13,7 @@ import type { Actor } from '#/modules/access/lib/policy'
 import { customers } from '#/modules/customers/db/schema'
 import { deliveryZones, orderDeliveries } from '#/modules/deliveries/db/schema'
 import type { DeliveryStatus } from '#/modules/deliveries/db/schema'
+import { deliveryDateFor } from '#/modules/deliveries/lib/delivery-date'
 import {
   distanceKm,
   feeForDistance,
@@ -20,12 +21,13 @@ import {
   isLongitude,
 } from '#/modules/deliveries/lib/geo'
 import {
+  readDeliveryCutoff,
   readDeliveryEnabled,
   requireDeliveryEnabled,
 } from '#/modules/deliveries/services/delivery-settings'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 import { orders } from '#/modules/orders/db/schema'
-import { now } from '#/modules/orders/services/clock'
+import { businessTimeZone, now } from '#/modules/orders/services/clock'
 import {
   cancelOrder,
   deliverInTx,
@@ -46,6 +48,10 @@ type Executor = Pick<typeof db, 'select'>
 
 export type DeliveryMeasure = {
   distanceKm: number
+  /** Day the order would be delivered if placed now (YYYY-MM-DD). */
+  deliveryDate: string
+  /** Order cutoff, "HH:MM" warehouse local time. */
+  cutoff: string
   /** Fee of the ring that reaches the customer; null beyond the last ring. */
   feeCents: number | null
   /** Reach of the last ring. */
@@ -103,8 +109,11 @@ export async function measureDelivery(
     { latitude: warehouse.latitude, longitude: warehouse.longitude },
     point,
   )
+  const cutoff = await readDeliveryCutoff(executor)
   return {
     distanceKm: km,
+    deliveryDate: deliveryDateFor(now(), cutoff, businessTimeZone),
+    cutoff,
     feeCents: feeForDistance(rings, km),
     maxKm: Math.max(...rings.map((ring) => ring.maxKm)),
   }
@@ -120,7 +129,11 @@ export async function quoteDeliveryFee(
   if (measure.feeCents === null) {
     throw outOfRange(measure.distanceKm, measure.maxKm)
   }
-  return { distanceKm: measure.distanceKm, feeCents: measure.feeCents }
+  return {
+    distanceKm: measure.distanceKm,
+    feeCents: measure.feeCents,
+    deliveryDate: measure.deliveryDate,
+  }
 }
 
 export type DeliveryOrderInput = {
@@ -155,11 +168,11 @@ export async function placeDeliveryOrder(
     throw new AppError('invalid', 'Escribe la dirección de entrega.')
   }
   const placed = await db.transaction(async (tx) => {
-    const { distanceKm: km, feeCents } = await quoteDeliveryFee(
-      tx,
-      input.warehouseId,
-      delivery,
-    )
+    const {
+      distanceKm: km,
+      feeCents,
+      deliveryDate,
+    } = await quoteDeliveryFee(tx, input.warehouseId, delivery)
     const orderId = await placeOrderInTx(
       tx,
       { createdBy: customer.userId, source: 'store' },
@@ -193,6 +206,7 @@ export async function placeDeliveryOrder(
       distanceKm: km,
       feeCents,
       cashTenderedCents: tendered ?? null,
+      deliveryDate,
       createdAt: now(),
     })
     await notifyPlaced(tx, orderId)
@@ -211,6 +225,8 @@ export type DeliveryView = {
   distanceKm: number
   feeCents: number
   cashTenderedCents: number | null
+  /** Delivery day, YYYY-MM-DD (warehouse local time). */
+  deliveryDate: string
   riderId: string | null
   riderName: string | null
   assignedAt: Date | null
@@ -234,6 +250,7 @@ export async function readDeliveries(
       distanceKm: orderDeliveries.distanceKm,
       feeCents: orderDeliveries.feeCents,
       cashTenderedCents: orderDeliveries.cashTenderedCents,
+      deliveryDate: orderDeliveries.deliveryDate,
       riderId: orderDeliveries.riderId,
       riderName: riders.name,
       assignedAt: orderDeliveries.assignedAt,

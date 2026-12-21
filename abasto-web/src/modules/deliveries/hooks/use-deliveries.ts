@@ -4,6 +4,7 @@ import {
   cancelDeliveryFn,
   markDeliveredFn,
   markOnTheWayFn,
+  setDeliveryCutoffFn,
   setDeliveryEnabledFn,
   setWarehouseDeliveryFn,
 } from '#/modules/deliveries/server/deliveries'
@@ -18,6 +19,10 @@ export function useDeliverySettings() {
         success: enabled
           ? 'Reparto a domicilio activado.'
           : 'Reparto a domicilio desactivado.',
+      }),
+    setCutoff: (cutoff: string) =>
+      run(() => setDeliveryCutoffFn({ data: { cutoff } }), {
+        success: 'Hora de corte guardada.',
       }),
     saveWarehouse: (input: {
       warehouseId: string

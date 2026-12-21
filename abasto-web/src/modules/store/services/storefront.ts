@@ -11,6 +11,11 @@ import { products } from '#/modules/catalog/db/schema'
 import { computeQuotePreview } from '#/modules/counter/server/quote-preview'
 import type { QuotePreview } from '#/modules/counter/server/quote-preview'
 import { orderDeliveries } from '#/modules/deliveries/db/schema'
+import {
+  canCancelDelivery,
+  cancelDeadline,
+} from '#/modules/deliveries/lib/delivery-date'
+import { readDeliveryCutoff } from '#/modules/deliveries/services/delivery-settings'
 import { readDeliveries } from '#/modules/deliveries/services/deliveries'
 import type { DeliveryView } from '#/modules/deliveries/services/deliveries'
 import { placeDeliveryOrder } from '#/modules/deliveries/services/deliveries'
@@ -21,7 +26,7 @@ import type {
   OrderSource,
   OrderStatus,
 } from '#/modules/orders/db/schema'
-import { now } from '#/modules/orders/services/clock'
+import { businessTimeZone, now } from '#/modules/orders/services/clock'
 import {
   lineListPrice,
   readSellableLots,
@@ -67,6 +72,10 @@ export type StoreDelivery = {
   feeCents: number
   distanceKm: number
   cashTenderedCents: number | null
+  /** Delivery day, YYYY-MM-DD. */
+  deliveryDate: string
+  /** The customer can cancel until this instant (cutoff of the day before delivery). */
+  cancelableUntil: Date
   riderName: string | null
   assignedAt: Date | null
   onTheWayAt: Date | null
@@ -289,12 +298,14 @@ export async function listMyOrders(
     db,
     heads.map((head) => head.id),
   )
+  const cutoff = await readDeliveryCutoff()
   const result: Array<StoreOrder> = []
   for (const head of heads) {
     result.push(
       toStoreOrder(await readOrder(db, head.id), {
         ...head,
         delivery: deliveries.get(head.id) ?? null,
+        cutoff,
       }),
     )
   }
@@ -316,13 +327,30 @@ export async function cancelMyOrder(
     async (tx, order) => {
       if (order.fulfillment !== 'delivery') return
       const [delivery] = await tx
-        .select({ status: orderDeliveries.status })
+        .select({
+          status: orderDeliveries.status,
+          deliveryDate: orderDeliveries.deliveryDate,
+        })
         .from(orderDeliveries)
         .where(eq(orderDeliveries.orderId, order.id))
       if (delivery.status !== 'Pendiente') {
         throw new AppError(
           'conflict',
           'Tu pedido ya salió a reparto. Comunícate con el almacén.',
+        )
+      }
+      const cutoff = await readDeliveryCutoff(tx)
+      if (
+        !canCancelDelivery(
+          now(),
+          delivery.deliveryDate,
+          cutoff,
+          businessTimeZone,
+        )
+      ) {
+        throw new AppError(
+          'conflict',
+          'Ya pasó la hora límite para cancelar tu pedido. Comunícate con el almacén.',
         )
       }
     },
@@ -334,6 +362,8 @@ type OrderHead = {
   source: OrderSource
   warehouseName: string
   delivery: DeliveryView | null
+  /** Order cutoff ("HH:MM"), to derive the cancel window. */
+  cutoff: string
 }
 
 async function headOf(orderId: string): Promise<OrderHead> {
@@ -348,6 +378,7 @@ async function headOf(orderId: string): Promise<OrderHead> {
   return {
     ...row,
     delivery: (await readDeliveries(db, [orderId])).get(orderId) ?? null,
+    cutoff: await readDeliveryCutoff(),
   }
 }
 
@@ -371,6 +402,12 @@ function toStoreOrder(detail: OrderDetail, head: OrderHead): StoreOrder {
       feeCents: head.delivery.feeCents,
       distanceKm: head.delivery.distanceKm,
       cashTenderedCents: head.delivery.cashTenderedCents,
+      deliveryDate: head.delivery.deliveryDate,
+      cancelableUntil: cancelDeadline(
+        head.delivery.deliveryDate,
+        head.cutoff,
+        businessTimeZone,
+      ),
       riderName: head.delivery.riderName,
       assignedAt: head.delivery.assignedAt,
       onTheWayAt: head.delivery.onTheWayAt,

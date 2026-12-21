@@ -6,6 +6,7 @@ import {
   integer,
   pgTable,
   text,
+  time,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
@@ -40,6 +41,10 @@ export const orderSettings = pgTable(
     reservationHours: integer('reservation_hours').notNull().default(24),
     /** Home delivery is dormant until the owner turns it on. */
     deliveryEnabled: boolean('delivery_enabled').notNull().default(false),
+    /** Orders placed before this local time (HH:MM) are delivered tomorrow; later ones the day after. */
+    deliveryCutoff: time('delivery_cutoff', { precision: 0 })
+      .notNull()
+      .default('20:00'),
     updatedBy: text('updated_by').references(() => user.id),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

@@ -20,6 +20,7 @@ import { money, unitName } from '@/shared/presentations';
 import { useWarehouses } from '@/modules/catalog/hooks/use-warehouses';
 import { useAppConfig } from '@/hooks/use-app-config';
 import { useDeliveryForm, type DeliveryForm } from '../hooks/use-delivery-form';
+import { deliveryDayPhrase, formatCutoff } from '@/shared/order-labels';
 import { usePlaceOrder } from '../hooks/use-place-order';
 
 type IconName = React.ComponentProps<typeof SymbolView>['name'];
@@ -67,7 +68,7 @@ function Fulfillment({ cart, canDeliver, mode, onMode, form }: { cart: Cart; can
         <Button className={`gap-2 rounded-lg py-2.5 ${form.locating ? 'opacity-50' : ''}`} accessibilityLabel="Usar mi ubicación actual" disabled={form.locating} onPress={() => void form.locate()}><Icon name="pin" color="white" size={18} /><Text className="font-bold text-white">{form.locating ? 'Obteniendo ubicación…' : form.point ? 'Actualizar mi ubicación' : 'Usar mi ubicación actual'}</Text></Button>
         {form.problem && <Text accessibilityRole="alert" className="text-[12px] font-semibold text-error">{form.problem}</Text>}
         {quote && (quote.inRange
-          ? <View className="flex-row items-start gap-1 rounded-lg bg-stock-green-bg p-2"><Icon name="truck" color={palette.stockGreen} /><View className="min-w-0 flex-1"><Text className="text-[14px] font-bold text-stock-green">Envío {money(quote.feeCents ?? 0)}</Text><Text className="text-[12px] text-text-carbon">Estás a {quote.distanceKm} km del almacén. Pagas en efectivo al repartidor.</Text></View></View>
+          ? <View className="flex-row items-start gap-1 rounded-lg bg-stock-green-bg p-2"><Icon name="truck" color={palette.stockGreen} /><View className="min-w-0 flex-1"><Text className="text-[14px] font-bold text-stock-green">Envío {money(quote.feeCents ?? 0)}</Text><Text className="text-[12px] text-text-carbon">Estás a {quote.distanceKm} km del almacén. Pagas en efectivo al repartidor.</Text><Text className="mt-1 text-[14px] font-bold text-text-carbon">Te llega {deliveryDayPhrase(quote.deliveryDate)}</Text><Text className="text-[12px] text-text-muted">Pide antes de las {formatCutoff(quote.cutoff)} para recibir mañana.</Text></View></View>
           : <Text accessibilityRole="alert" className="text-[12px] font-semibold text-error">Estás a {quote.distanceKm} km y el reparto llega hasta {quote.maxKm} km. Elige recoger en el almacén.</Text>)}
       </View>
     </>}

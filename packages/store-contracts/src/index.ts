@@ -93,6 +93,9 @@ export type Fulfillment = z.infer<typeof fulfillmentSchema>;
 export const latitudeSchema = z.number().min(-90).max(90);
 export const longitudeSchema = z.number().min(-180).max(180);
 
+/** Calendar day, YYYY-MM-DD. */
+export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 export const deliveryQuoteRequestSchema = z.object({
   warehouseId: id,
   lat: latitudeSchema,
@@ -107,6 +110,10 @@ export const deliveryQuoteSchema = z.object({
   feeCents: z.number().nullable(),
   /** How far the last ring reaches. */
   maxKm: z.number(),
+  /** Day the order would arrive if placed now (YYYY-MM-DD, warehouse local time); the server decides it. */
+  deliveryDate: isoDate,
+  /** Order cutoff, "HH:MM" warehouse local time: before it the order arrives tomorrow. */
+  cutoff: z.string().regex(/^\d{2}:\d{2}$/),
 });
 export type DeliveryQuote = z.infer<typeof deliveryQuoteSchema>;
 
@@ -179,6 +186,10 @@ export const orderSchema = z.object({
       feeCents: z.number(),
       distanceKm: z.number(),
       cashTenderedCents: z.number().nullable(),
+      /** Day the order is delivered (YYYY-MM-DD), decided by the server when ordering. */
+      deliveryDate: isoDate,
+      /** The customer can cancel until this instant (ISO). */
+      cancelableUntil: z.string(),
       riderName: z.string().nullable(),
       assignedAt: z.string().nullable(),
       onTheWayAt: z.string().nullable(),

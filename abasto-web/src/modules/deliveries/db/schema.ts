@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   check,
+  date,
   doublePrecision,
   index,
   integer,
@@ -68,6 +69,8 @@ export const orderDeliveries = pgTable(
     /** What the customer says they will pay with ("¿Con cuánto pagarás?"). */
     cashTenderedCents: integer('cash_tendered_cents'),
     riderId: uuid('rider_id').references(() => riders.id),
+    /** Calendar day (warehouse local time) the order is delivered; the server decides it at order time. */
+    deliveryDate: date('delivery_date').notNull(),
     status: text('status', { enum: deliveryStatuses })
       .notNull()
       .default('Pendiente'),
@@ -89,6 +92,10 @@ export const orderDeliveries = pgTable(
     index('order_deliveries_warehouse_status_idx').on(
       table.warehouseId,
       table.status,
+    ),
+    index('order_deliveries_warehouse_date_idx').on(
+      table.warehouseId,
+      table.deliveryDate,
     ),
   ],
 )

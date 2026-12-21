@@ -77,6 +77,7 @@ const toContractOrder = (order: StoreOrder): ContractOrder =>
     pickedUpAt: order.pickedUpAt?.toISOString() ?? null,
     delivery: order.delivery && {
       ...order.delivery,
+      cancelableUntil: order.delivery.cancelableUntil.toISOString(),
       assignedAt: order.delivery.assignedAt?.toISOString() ?? null,
       onTheWayAt: order.delivery.onTheWayAt?.toISOString() ?? null,
       deliveredAt: order.delivery.deliveredAt?.toISOString() ?? null,

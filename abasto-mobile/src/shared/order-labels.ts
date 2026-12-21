@@ -15,6 +15,25 @@ const pickupFormat = new Intl.DateTimeFormat('es-MX', {
 /** "lunes, 9 nov, 2:30 p.m." (Mexico City time) from an ISO string. */
 export const formatPickupDate = (iso: string) => pickupFormat.format(new Date(iso));
 
+const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' });
+const deliveryDayFormat = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+
+/** "miércoles 23 de diciembre" from a YYYY-MM-DD delivery day. */
+export const formatDeliveryDay = (date: string) => deliveryDayFormat.format(new Date(`${date}T00:00:00Z`));
+
+/** Delivery day phrase: "mañana (martes 22 de diciembre)" when tomorrow in Mexico City, else "el miércoles 23 de diciembre". */
+export function deliveryDayPhrase(date: string, now: Date = new Date()): string {
+  const [year, month, day] = dayKey.format(now).split('-').map(Number);
+  const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  return date === tomorrow ? `mañana (${formatDeliveryDay(date)})` : `el ${formatDeliveryDay(date)}`;
+}
+
+/** "20:00" → "8:00 p.m." */
+export function formatCutoff(cutoff: string): string {
+  const [hours, minutes] = cutoff.split(':').map(Number);
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'a.m.' : 'p.m.'}`;
+}
+
 /** Deadline line for an order: open while Reservado, past tense once Vencido, none otherwise. */
 export function pickupDeadline(status: OrderStatus, expiresAt: string): { prefix: string; date: string } | null {
   if (status === 'Reservado') return { prefix: 'Recoge antes de', date: formatPickupDate(expiresAt) };

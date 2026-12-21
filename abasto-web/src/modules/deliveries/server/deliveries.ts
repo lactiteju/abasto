@@ -4,6 +4,7 @@ import { runWithActor } from '#/lib/server-actor'
 import {
   assignRiderInput,
   counterDeliveriesInput,
+  deliveryCutoffInput,
   deliveryEnabledInput,
   deliveryOrderInput,
   warehouseDeliveryInput,
@@ -18,6 +19,7 @@ import {
 } from '#/modules/deliveries/services/deliveries'
 import {
   getDeliveryAdmin,
+  setDeliveryCutoff,
   setDeliveryEnabled,
   setWarehouseDelivery,
 } from '#/modules/deliveries/services/delivery-settings'
@@ -37,6 +39,16 @@ export const setDeliveryEnabledFn = createServerFn({ method: 'POST' })
     }),
   )
 
+export const setDeliveryCutoffFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor(async (actor) => {
+      const { cutoff } = parseInput(deliveryCutoffInput, data)
+      await setDeliveryCutoff(actor, cutoff)
+      return { cutoff }
+    }),
+  )
+
 export const setWarehouseDeliveryFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
@@ -51,31 +63,30 @@ export const setWarehouseDeliveryFn = createServerFn({ method: 'POST' })
 export const counterDeliveriesFn = createServerFn({ method: 'GET' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
-    runWithActor(
-      async (actor): Promise<CounterDeliveriesData | null> => {
-        const { warehouseId } = parseInput(counterDeliveriesInput, data)
-        const result = await getCounterDeliveries(actor, warehouseId)
-        if (!result) return null
-        return {
-          riders: result.riders,
-          deliveries: result.deliveries.map((row) => ({
-            orderId: row.orderId,
-            customerName: row.customerName,
-            totalCents: row.totalCents,
-            feeCents: row.feeCents,
-            cashTenderedCents: row.cashTenderedCents,
-            status: row.status,
-            address: row.address,
-            references: row.references,
-            phone: row.phone,
-            distanceKm: row.distanceKm,
-            riderId: row.riderId,
-            riderName: row.riderName,
-            createdAt: row.createdAt.toISOString(),
-          })),
-        }
-      },
-    ),
+    runWithActor(async (actor): Promise<CounterDeliveriesData | null> => {
+      const { warehouseId } = parseInput(counterDeliveriesInput, data)
+      const result = await getCounterDeliveries(actor, warehouseId)
+      if (!result) return null
+      return {
+        riders: result.riders,
+        deliveries: result.deliveries.map((row) => ({
+          orderId: row.orderId,
+          customerName: row.customerName,
+          totalCents: row.totalCents,
+          feeCents: row.feeCents,
+          cashTenderedCents: row.cashTenderedCents,
+          status: row.status,
+          address: row.address,
+          references: row.references,
+          phone: row.phone,
+          distanceKm: row.distanceKm,
+          riderId: row.riderId,
+          riderName: row.riderName,
+          createdAt: row.createdAt.toISOString(),
+          deliveryDate: row.deliveryDate,
+        })),
+      }
+    }),
   )
 
 export const assignRiderFn = createServerFn({ method: 'POST' })

@@ -41,6 +41,12 @@ export function DeliverySettings({ admin }: { admin: DeliveryAdmin }) {
           {admin.enabled ? 'Desactivar' : 'Activar'}
         </ActionButton>
       </div>
+      <CutoffField
+        key={admin.cutoff}
+        initial={admin.cutoff}
+        pending={actions.pending}
+        onSave={actions.setCutoff}
+      />
       {warehouse ? (
         <>
           <Field label="Almacén">
@@ -67,6 +73,40 @@ export function DeliverySettings({ admin }: { admin: DeliveryAdmin }) {
       ) : (
         <p className="text-[13px] text-[#7d656d]">Aún no hay almacenes.</p>
       )}
+    </div>
+  )
+}
+
+/** Orders placed before this local time arrive tomorrow; later ones, the day after. */
+function CutoffField({
+  initial,
+  pending,
+  onSave,
+}: {
+  initial: string
+  pending: boolean
+  onSave: (cutoff: string) => unknown
+}) {
+  const [value, setValue] = useState(initial)
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <Field
+        label="Hora de corte de pedidos"
+        hint="Antes de esta hora el pedido llega mañana; después, pasado mañana. El cliente puede cancelar hasta esa hora."
+      >
+        <FieldInput
+          type="time"
+          className="w-32"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </Field>
+      <ActionButton
+        disabled={pending || !value || value === initial}
+        onClick={() => onSave(value)}
+      >
+        Guardar hora
+      </ActionButton>
     </div>
   )
 }

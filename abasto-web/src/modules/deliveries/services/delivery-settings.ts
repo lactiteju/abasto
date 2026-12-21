@@ -11,6 +11,10 @@ import type { Actor } from '#/modules/access/lib/policy'
 import { deliveryZones } from '#/modules/deliveries/db/schema'
 import { isLatitude, isLongitude } from '#/modules/deliveries/lib/geo'
 import type { Ring } from '#/modules/deliveries/lib/geo'
+import {
+  defaultDeliveryCutoff,
+  normalizeCutoff,
+} from '#/modules/deliveries/lib/delivery-date'
 import { requireWarehouse } from '#/modules/inventory/services/stock-ledger'
 import { orderSettings } from '#/modules/orders/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
@@ -33,6 +37,41 @@ export async function readDeliveryEnabled(executor: Executor = db) {
       .where(eq(orderSettings.id, 1))
   ).at(0)
   return row?.enabled ?? false
+}
+
+/** Local "HH:MM" before which an order is delivered tomorrow (default 20:00). */
+export async function readDeliveryCutoff(executor: Executor = db) {
+  const row = (
+    await executor
+      .select({ cutoff: orderSettings.deliveryCutoff })
+      .from(orderSettings)
+      .where(eq(orderSettings.id, 1))
+  ).at(0)
+  return normalizeCutoff(row?.cutoff ?? '') ?? defaultDeliveryCutoff
+}
+
+/** Owner only: sets the order cutoff ("HH:MM", warehouse local time). */
+export async function setDeliveryCutoff(actor: Actor, cutoff: string) {
+  authorize(actor, 'warehouses.manage')
+  const normalized = normalizeCutoff(cutoff)
+  if (!normalized) {
+    throw new AppError('invalid', 'La hora de corte no es válida.')
+  }
+  await db
+    .insert(orderSettings)
+    .values({
+      id: 1,
+      deliveryCutoff: normalized,
+      updatedBy: actor.userId,
+    })
+    .onConflictDoUpdate({
+      target: orderSettings.id,
+      set: {
+        deliveryCutoff: normalized,
+        updatedBy: actor.userId,
+        updatedAt: new Date(),
+      },
+    })
 }
 
 /** Every delivery path starts here: refuses while the flag is off. */
@@ -68,6 +107,8 @@ export type WarehouseDeliveryConfig = {
 
 export type DeliveryAdmin = {
   enabled: boolean
+  /** "HH:MM" order cutoff for next-day delivery. */
+  cutoff: string
   warehouses: Array<WarehouseDeliveryConfig>
 }
 
@@ -89,6 +130,7 @@ export async function getDeliveryAdmin(actor: Actor): Promise<DeliveryAdmin> {
     .orderBy(asc(deliveryZones.maxKm))
   return {
     enabled: await readDeliveryEnabled(),
+    cutoff: await readDeliveryCutoff(),
     warehouses: rows.map((row) => ({
       ...row,
       rings: rings

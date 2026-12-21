@@ -4,13 +4,13 @@ const id = z.string().min(1)
 
 export const deliveryEnabledInput = z.object({ enabled: z.boolean() })
 
+export const deliveryCutoffInput = z.object({ cutoff: z.string() })
+
 export const warehouseDeliveryInput = z.object({
   warehouseId: id,
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
-  rings: z.array(
-    z.object({ maxKm: z.number(), feeCents: z.number().int() }),
-  ),
+  rings: z.array(z.object({ maxKm: z.number(), feeCents: z.number().int() })),
 })
 
 export const deliveryOrderInput = z.object({ orderId: id })
@@ -32,6 +32,8 @@ export type DeliveryRow = {
   riderId: string | null
   riderName: string | null
   createdAt: string
+  /** Delivery day, YYYY-MM-DD. */
+  deliveryDate: string
 }
 
 export type CounterDeliveriesData = {

@@ -38,6 +38,15 @@ export function expiryLabel(expiresAt: Date, now: Date): string {
   return rest ? `Vence en ${hours} h ${rest} min` : `Vence en ${hours} h`
 }
 
+/** "miércoles 23 de diciembre" from a YYYY-MM-DD delivery day. */
+export const deliveryDayLabel = (date: string) =>
+  new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${date}T00:00:00Z`))
+
 /** Reserved note of an order: delivery orders never expire. */
 export const reservedNote = (
   order: { fulfillment: string; expiresAt: Date },

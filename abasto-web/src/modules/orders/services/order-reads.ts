@@ -63,6 +63,8 @@ export type OrderDetail = OrderSummary & {
   closedAt: Date | null
   /** Delivery fee already included in the total; 0 for pickup orders. */
   deliveryFeeCents: number
+  /** Delivery day (YYYY-MM-DD) of a delivery order; null for pickup orders. */
+  deliveryDate: string | null
   lines: Array<OrderLineDetail>
 }
 
@@ -94,6 +96,7 @@ export async function readOrder(
         createdBy: orders.createdBy,
         closedAt: orders.closedAt,
         deliveryFeeCents: sql<number>`coalesce(${orderDeliveries.feeCents}, 0)::int`,
+        deliveryDate: orderDeliveries.deliveryDate,
       })
       .from(orders)
       .innerJoin(customers, eq(customers.id, orders.customerId))

@@ -541,6 +541,8 @@ describe('home delivery (dormant)', () => {
       ).json(),
     )
     expect(inRange).toMatchObject({ inRange: true, feeCents: 2500, maxKm: 2 })
+    expect(inRange.cutoff).toBe('20:00')
+    expect(inRange.deliveryDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     const out = deliveryQuoteSchema.parse(
       await (
         await postDeliveryQuote(
@@ -586,6 +588,8 @@ describe('home delivery (dormant)', () => {
         feeCents: 2500,
         riderName: null,
         cashTenderedCents: 10_000,
+        deliveryDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        cancelableUntil: expect.any(String),
         phone: '5512345678',
       },
     })

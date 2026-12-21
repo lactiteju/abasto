@@ -23,6 +23,7 @@ import {
   deliveryOffMessage,
   getDeliveryAdmin,
   readDeliveryEnabled,
+  setDeliveryCutoff,
   setDeliveryEnabled,
   setWarehouseDelivery,
 } from '#/modules/deliveries/services/delivery-settings'
@@ -447,6 +448,68 @@ describe('lifecycle', () => {
     expect(
       (await getCounterDeliveries(fx.staffA, fx.a.id))?.deliveries,
     ).toEqual([])
+  })
+})
+
+describe('delivery date and cutoff', () => {
+  // Mexico City is UTC-6: 18:00Z = 12:00 local, 03:00Z = 21:00 local the day before.
+  test('an order before the cutoff is stored for tomorrow, after it for the day after', async () => {
+    const fx = await setup()
+    useClock(() => new Date('2026-12-21T18:00:00Z'))
+    const early = await fx.place(1)
+    expect((await deliveryOf(early)).deliveryDate).toBe('2026-12-22')
+    useClock(() => new Date('2026-12-22T03:00:00Z'))
+    const late = await fx.place(1)
+    expect((await deliveryOf(late)).deliveryDate).toBe('2026-12-23')
+  })
+
+  test('the quote carries the date and the cutoff; the owner can move the cutoff', async () => {
+    const fx = await setup()
+    useClock(() => new Date('2026-12-21T18:00:00Z'))
+    expect(await measureDelivery(db, fx.a.id, near)).toMatchObject({
+      deliveryDate: '2026-12-22',
+      cutoff: '20:00',
+    })
+    await setDeliveryCutoff(fx.owner, '11:00')
+    expect(await measureDelivery(db, fx.a.id, near)).toMatchObject({
+      deliveryDate: '2026-12-23',
+      cutoff: '11:00',
+    })
+    expect((await getDeliveryAdmin(fx.owner)).cutoff).toBe('11:00')
+    expect((await errorOf(setDeliveryCutoff(fx.owner, '25:00'))).code).toBe(
+      'invalid',
+    )
+    expect((await errorOf(setDeliveryCutoff(fx.staffA, '09:00'))).code).toBe(
+      'forbidden',
+    )
+  })
+
+  test('the customer sees the date and cancels only until the cutoff before delivery', async () => {
+    const fx = await setup()
+    useClock(() => new Date('2026-12-21T18:00:00Z'))
+    const orderId = await fx.place(1)
+    const [mine] = await listMyOrders(fx.shopper)
+    expect(mine.delivery).toMatchObject({ deliveryDate: '2026-12-22' })
+    expect(mine.delivery?.cancelableUntil.toISOString()).toBe(
+      '2026-12-22T02:00:00.000Z',
+    )
+    // 20:00 local on the 21st: the window is closed.
+    useClock(() => new Date('2026-12-22T02:00:00Z'))
+    const error = await errorOf(cancelMyOrder(fx.shopper, orderId))
+    expect(error.message).toContain('hora límite')
+    expect((await orderOf(orderId)).status).toBe('Reservado')
+    // One minute earlier it still works.
+    useClock(() => new Date('2026-12-22T01:59:00Z'))
+    expect((await cancelMyOrder(fx.shopper, orderId)).status).toBe('Cancelado')
+  })
+
+  test('staff can still cancel after the customer window', async () => {
+    const fx = await setup()
+    useClock(() => new Date('2026-12-21T18:00:00Z'))
+    const orderId = await fx.place(1)
+    useClock(() => new Date('2026-12-22T05:00:00Z'))
+    await cancelDelivery(fx.staffA, orderId)
+    expect((await orderOf(orderId)).status).toBe('Cancelado')
   })
 })
 
