@@ -1,91 +1,59 @@
-import { palette } from '@/constants/palette';
-import { BrandText } from '../../../components/ui/brand-text';
-import { Card } from '../../../components/ui/Card';
-import { Badge } from '../../../components/ui/Badge';
-import { SectionHeading } from '../../../components/ui/SectionHeading';
-import { StorefrontHeader } from '../../../components/storefront-header';
-import { useState } from 'react';
-import { StateMessage } from '@/components/ui/StateMessage';
-import { useAppConfig } from '@/hooks/use-app-config';
-import { errorMessage } from '@/lib/api/client';
-import { canReportIncident, deliveredStepDetail, deliveryDayPhrase, formatClock, formatPickupDate, orderCode, orderStatusStyle, pickupDeadline } from '@/shared/order-labels';
-import { money } from '@/shared/presentations';
-import type { StoreOrder } from '@abasto/store-contracts';
-import { useCancelOrder, useOrders } from '../hooks/use-orders';
-import { useIncidents } from '../hooks/use-incidents';
-import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { StorefrontHeader } from '@/components/storefront-header';
+import { BrandText as Text } from '@/components/ui/brand-text';
 import { SafeAreaView } from '@/components/ui/safe-area-view';
+import { StateMessage } from '@/components/ui/StateMessage';
+import { palette } from '@/constants/palette';
+import { OrderCard } from '../components/order-card';
+import { OrderTabs, type OrderTab } from '../components/order-tabs';
+import { OrdersBottomNav } from '../components/orders-chrome';
+import { useOrders } from '../hooks/use-orders';
 
-type IconName = React.ComponentProps<typeof SymbolView>['name'];
-const icons = { truck: { ios: 'shippingbox', android: 'local_shipping', web: 'local_shipping' }, check: { ios: 'checkmark', android: 'check', web: 'check' }, store: { ios: 'storefront', android: 'store', web: 'store' }, badge: { ios: 'person.text.rectangle', android: 'badge', web: 'badge' }, box: { ios: 'shippingbox', android: 'inventory_2', web: 'inventory_2' }, pin: { ios: 'mappin', android: 'location_on', web: 'location_on' }, payment: { ios: 'banknote', android: 'payments', web: 'payments' }, warning: { ios: 'exclamationmark.triangle', android: 'report_problem', web: 'report_problem' }, support: { ios: 'person.crop.circle', android: 'support_agent', web: 'support_agent' }, cart: { ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }, bell: { ios: 'bell', android: 'notifications', web: 'notifications' }, home: { ios: 'house', android: 'home', web: 'home' }, catalog: { ios: 'square.grid.2x2', android: 'grid_view', web: 'grid_view' }, orders: { ios: 'list.bullet.rectangle', android: 'receipt_long', web: 'receipt_long' }, account: { ios: 'person', android: 'person', web: 'person' }, call: { ios: 'phone', android: 'call', web: 'call' } } as const satisfies Record<string, IconName>;
-function Icon({ name, color = palette.primaryContainer, size = 20 }: { name: keyof typeof icons; color?: string; size?: number }) { return <SymbolView name={icons[name]} tintColor={color} size={size} />; }
-function Heading({ icon, title }: { icon: keyof typeof icons; title: string }) { return <SectionHeading title={title} leading={<Icon name={icon} />} variant="body" className="mb-3 gap-2" />; }
-type Delivery = NonNullable<StoreOrder['delivery']>;
-/** Steps of a delivery from its real timestamps; the first one not reached yet is the current one. */
-function trackingSteps(order: StoreOrder, delivery: Delivery) {
-  const done = (at: string | null) => at !== null;
-  const time = (at: string | null) => (at ? `${formatClock(at)} hrs` : 'Pendiente');
-  const steps = [
-    { title: 'Pedido recibido', time: time(order.createdAt), detail: 'Registrado vía portal Abarroteros', icon: 'check', reached: true },
-    { title: 'Repartidor asignado', time: time(delivery.assignedAt), detail: delivery.riderName ?? 'El almacén asignará un repartidor.', icon: 'badge', reached: done(delivery.assignedAt) },
-    { title: 'En ruta de entrega', time: time(delivery.onTheWayAt), detail: delivery.onTheWayAt ? 'Tu pedido va en camino a tu domicilio.' : `Sale con la ruta de entrega: te llega ${deliveryDayPhrase(delivery.deliveryDate)}.`, icon: 'truck', reached: done(delivery.onTheWayAt) },
-    { title: 'Entregado', time: time(delivery.deliveredAt), detail: deliveredStepDetail(done(delivery.deliveredAt)), icon: 'store', reached: done(delivery.deliveredAt) },
-  ] as const;
-  const current = steps.findIndex(step => !step.reached);
-  return { steps, current: order.status === 'Reservado' ? current : -1 };
-}
-function Tracking({ order, delivery }: { order: StoreOrder; delivery: Delivery }) {
-  const { steps, current } = trackingSteps(order, delivery);
-  return <Card><View className="flex-row items-center justify-between"><Heading icon="truck" title="Seguimiento en Vivo" /><Badge className="px-2 text-[11px]">{order.status === 'Cancelado' ? 'Cancelado' : delivery.status}</Badge></View><View className="ml-[11px] border-l-2 border-surface-container-highest pl-[13px]">{steps.map((step, index) => { const future = !step.reached && index !== current; const active = index === current; return <View key={step.title} className={`mb-6 flex-row gap-2 ${future ? 'opacity-60' : ''}`}><View className={`-ml-[29px] h-6 w-6 items-center justify-center rounded-full ${future ? 'bg-surface-container-highest' : active ? 'bg-primary' : 'bg-stock-green'}`}><Icon name={step.icon} color="white" size={16} /></View><View className={`flex-1 ${active ? 'rounded-lg bg-surface-container-low p-2' : ''}`}><View className="flex-row justify-between gap-2"><BrandText className={`flex-1 text-[14px] font-bold ${active ? 'text-primary' : 'text-text-carbon'}`}>{step.title}</BrandText><BrandText className={`text-[12px] ${active ? 'font-bold text-primary' : 'text-text-muted'}`}>{step.time}</BrandText></View><BrandText className={`mt-0.5 text-[12px] ${active ? 'text-text-carbon' : 'text-text-muted'}`}>{step.detail}</BrandText></View></View>; })}</View></Card>;
-}
-const initials = (name: string) => name.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('');
-function Destination({ delivery }: { delivery: Delivery }) { return <Card><Heading icon="badge" title="Operador y Destino" /><View className="mb-2 flex-row items-center justify-between rounded-lg bg-surface-container-low p-2"><View className="flex-row items-center gap-2"><View className="h-12 w-12 items-center justify-center rounded-full bg-primary-container"><BrandText className="font-bold text-white">{delivery.riderName ? initials(delivery.riderName) : '?'}</BrandText></View><View><BrandText className="font-bold text-text-carbon">{delivery.riderName ?? 'Repartidor por asignar'}</BrandText><BrandText className="text-[12px] text-text-muted">Repartidor Abarroteros</BrandText></View></View></View><View className="flex-row gap-2 rounded-lg bg-surface-container-low p-3"><Icon name="pin" /><View className="flex-1"><BrandText className="font-bold">{delivery.address}</BrandText><BrandText className="text-[12px] text-text-muted">Tel. {delivery.phone} · {delivery.distanceKm} km del almacén</BrandText>{delivery.references ? <BrandText className="mt-1 self-start rounded-sm bg-surface-container px-1.5 py-0.5 text-[10px] font-bold uppercase text-text-muted">Referencias: {delivery.references}</BrandText> : null}</View></View></Card>; }
-function Footer() { return <View className="h-16 flex-row items-center justify-around bg-surface">{([['home', 'Inicio', '/'], ['catalog', 'Catálogo', '/abarrotes'], ['orders', 'Pedidos', '/pedidos'], ['cart', 'Carrito', '/carrito'], ['account', 'Cuenta', '/cuenta']] as const).map(([icon, label, href]) => <Pressable key={label} accessibilityLabel={label} onPress={() => router.push(href)} className="w-16 items-center"><Icon name={icon} color={label === 'Pedidos' ? palette.primary : palette.muted} size={24} /><BrandText className={`text-[11px] ${label === 'Pedidos' ? 'font-bold text-primary' : 'text-text-muted'}`}>{label}</BrandText></Pressable>)}</View>; }
-
-const unitCount = (order: StoreOrder) => order.lines.reduce((sum, line) => sum + line.quantity, 0);
-function OrderSummary({ order }: { order: StoreOrder }) {
-  const status = orderStatusStyle(order);
-  const units = unitCount(order);
-  const deadline = order.fulfillment === 'delivery' ? null : pickupDeadline(order.status, order.expiresAt);
-  return <Card><View className="flex-row justify-between gap-2"><View className="flex-1"><BrandText variant="display" className="text-[20px] font-extrabold text-text-carbon">Pedido {orderCode(order.id)}</BrandText><BrandText className="text-[12px] text-text-muted">{formatPickupDate(order.createdAt)} · {units} {units === 1 ? 'bulto' : 'bultos'}</BrandText></View><BrandText className={`self-start rounded-full px-2 py-1 text-[11px] font-bold ${status.className}`}>{status.label}</BrandText></View><View className="mt-4 flex-row items-center justify-between rounded-lg bg-surface-container-low p-3"><View><BrandText className="text-[11px] uppercase text-text-muted">Total a Liquidar</BrandText><BrandText variant="display" className="mt-0.5 text-[22px] font-extrabold leading-none text-primary">{money(order.totalCents)}</BrandText></View><View className="items-end"><BrandText className="rounded-sm bg-secondary-container/30 px-2 text-[11px] font-bold text-maize-dark">{order.delivery ? 'Pago al repartidor' : 'Pago en almacén'}</BrandText><BrandText className="mt-0.5 text-[12px] font-medium text-text-carbon">{order.delivery ? `Efectivo · Envío ${money(order.delivery.feeCents)}` : 'Efectivo'}</BrandText></View></View>{order.delivery && order.status === 'Reservado' && <BrandText className="mt-3 text-[12px] font-semibold text-stock-green">Te llega {deliveryDayPhrase(order.delivery.deliveryDate)}</BrandText>}{deadline && <BrandText className={`mt-3 text-[12px] font-semibold ${order.status === 'Reservado' ? 'text-stock-green' : 'text-error'}`}>{deadline.prefix} {deadline.date}</BrandText>}</Card>;
-}
-function Pickup({ order }: { order: StoreOrder }) { return <Card><Heading icon="pin" title="Recolección" /><View className="flex-row gap-2 rounded-lg bg-surface-container-low p-3"><Icon name="store" /><View className="flex-1"><BrandText className="font-bold">Almacén {order.warehouseName}</BrandText><BrandText className="text-[12px] text-text-muted">Recoge tu pedido y paga en efectivo al recogerlo.</BrandText></View></View></Card>; }
-function Merchandise({ order }: { order: StoreOrder }) { const units = unitCount(order); return <Card><View className="flex-row justify-between"><Heading icon="box" title="Mercancía del Pedido" /><BrandText className="rounded-sm bg-surface-container px-2 py-0.5 text-[11px] font-extrabold uppercase">{units} {units === 1 ? 'Caja/Bulto' : 'Cajas/Bultos'}</BrandText></View><View className="gap-2">{order.lines.map((line, index) => <View key={`${line.productName}-${line.presentationName}-${index}`} className="flex-row items-center gap-2 rounded-lg bg-surface-container-low p-2"><View className="h-14 w-14 items-center justify-center rounded-md bg-surface-container"><Icon name="box" color={palette.muted} /></View><View className="flex-1"><View className="flex-row justify-between gap-1"><BrandText numberOfLines={1} className="flex-1 text-[12px] font-bold">{line.productName}</BrandText><BrandText className="text-[12px] font-bold">{money(line.lineTotalCents)}</BrandText></View><View className="mt-1 flex-row justify-between gap-1"><BrandText className="text-[10px] uppercase text-text-muted">{line.quantity} × {line.presentationName}</BrandText><BrandText className="text-[10px] text-text-muted">{money(line.unitPriceCents)} c/u</BrandText></View></View></View>)}</View></Card>; }
-function IncidentStatus({ order }: { order: StoreOrder }) {
-  const { data } = useIncidents();
-  const mine = (data ?? []).filter(item => item.orderId === order.id);
-  if (mine.length === 0) return null;
-  return <Card><Heading icon="warning" title="Incidencias reportadas" /><View className="gap-2">{mine.map(item => <View key={item.id} className="gap-1 rounded-lg bg-surface-container-low p-3"><View className="flex-row justify-between gap-2"><BrandText numberOfLines={1} className="flex-1 text-[12px] font-bold">{item.type}: {item.productName}</BrandText><BrandText accessibilityLabel={`Estado: ${item.status}`} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${item.status === 'Resuelta' ? 'bg-stock-green-bg text-stock-green' : 'bg-surface-container-high text-text-carbon'}`}>{item.status}</BrandText></View><BrandText className="text-[11px] text-text-muted">{item.quantity} × {item.presentationName}{item.resolution ? ` · ${item.resolution}` : ''}</BrandText>{item.note && <BrandText className="text-[12px] text-text-carbon">{item.note}</BrandText>}</View>)}</View></Card>;
-}
-function OrderCard({ order, incidents, onReport }: { order: StoreOrder; incidents: boolean; onReport: () => void }) {
-  const cancel = useCancelOrder();
-  const [confirming, setConfirming] = useState(false);
-  // The cancel window (cutoff before delivery) is judged when the card opens; the server enforces it.
-  const [openedAt] = useState(() => Date.now());
-  return <View className="gap-4"><OrderSummary order={order} />{order.delivery ? <><Tracking order={order} delivery={order.delivery} /><Destination delivery={order.delivery} /></> : <Pickup order={order} />}<Merchandise order={order} />{incidents && <IncidentStatus order={order} />}
-    <View className="flex-row gap-3 rounded-xl bg-surface-container-low p-4"><Icon name="payment" /><View className="flex-1"><BrandText className="font-bold text-text-carbon">Condición de Pago Registrada</BrandText><BrandText className="text-[12px] text-text-muted">{order.delivery ? (order.delivery.cashTenderedCents ? `Contra entrega en efectivo al repartidor. Indicaste que pagarás con ${money(order.delivery.cashTenderedCents)}.` : 'Contra entrega en efectivo al repartidor. Ten preparado el importe exacto.') : 'Efectivo al recoger tu pedido en el almacén. Ten preparado el importe o indica tu billete.'}</BrandText></View></View>
-    {order.status === 'Reservado' && (!order.delivery || (order.delivery.status === 'Pendiente' && new Date(order.delivery.cancelableUntil).getTime() > openedAt)) && (confirming
-      ? <View className="gap-2 rounded-xl bg-white p-4"><BrandText className="font-bold text-text-carbon">¿Cancelar {orderCode(order.id)}?</BrandText><BrandText className="text-[12px] text-text-muted">Liberaremos los productos apartados.</BrandText>{cancel.isError && <BrandText accessibilityRole="alert" className="text-[12px] font-semibold text-error">{errorMessage(cancel.error)}</BrandText>}<View className="flex-row gap-2"><Pressable accessibilityLabel="Conservar apartado" onPress={() => setConfirming(false)} className="h-11 flex-1 items-center justify-center rounded-lg bg-surface-container"><BrandText className="font-bold text-text-carbon">Conservar</BrandText></Pressable><Pressable accessibilityLabel="Sí, cancelar apartado" disabled={cancel.isPending} onPress={() => cancel.mutate(order.id, { onSuccess: () => setConfirming(false) })} className={`h-11 flex-1 items-center justify-center rounded-lg bg-primary ${cancel.isPending ? 'opacity-60' : ''}`}><BrandText className="font-bold text-white">{cancel.isPending ? 'Cancelando…' : 'Sí, cancelar'}</BrandText></Pressable></View></View>
-      : <Pressable accessibilityLabel="Cancelar apartado" onPress={() => setConfirming(true)} className="h-[52px] flex-row items-center justify-center gap-2 rounded-lg bg-white"><Icon name="warning" /><BrandText className="font-bold text-primary-container">Cancelar apartado</BrandText></Pressable>)}
-    {incidents && canReportIncident(order) && <Pressable onPress={onReport} accessibilityLabel="Reportar Incidencia o Faltante" className="h-[52px] flex-row items-center justify-center gap-2 rounded-lg bg-white"><Icon name="warning" /><BrandText className="font-bold text-primary-container">Reportar Incidencia o Faltante</BrandText></Pressable>}
-  </View>;
-}
 export default function OrdersPage() {
-  const [sheetOrder, setSheetOrder] = useState<string | null>(null);
-  const [tab, setTab] = useState<'active' | 'history'>('active');
-  const { features } = useAppConfig();
+  const [tab, setTab] = useState<OrderTab>('active');
+  const [refreshing, setRefreshing] = useState(false);
   const orders = useOrders();
   const all = orders.data ?? [];
   const active = all.filter(order => order.status === 'Reservado');
-  const history = all.filter(order => order.status !== 'Reservado');
-  const shown = tab === 'active' ? active : history;
-  const tabClass = (selected: boolean) => `flex-1 rounded-lg py-3 text-center text-[12px] ${selected ? 'bg-surface font-bold text-primary' : 'text-text-muted'}`;
-  return <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface"><StorefrontHeader section="Pedidos" /><ScrollView showsVerticalScrollIndicator={false}><View className="gap-4 px-4 pb-6 pt-1"><View className="flex-row rounded-xl bg-surface-container p-1"><Pressable accessibilityRole="tab" accessibilityState={{ selected: tab === 'active' }} onPress={() => setTab('active')} className="flex-1"><BrandText className={tabClass(tab === 'active')}>{tab === 'active' ? '● ' : ''}Pedidos Activos ({active.length})</BrandText></Pressable><Pressable accessibilityRole="tab" accessibilityState={{ selected: tab === 'history' }} onPress={() => setTab('history')} className="flex-1"><BrandText className={tabClass(tab === 'history')}>Historial Anteriores</BrandText></Pressable></View>
-    {orders.isPending ? <StateMessage kind="loading" message="Cargando tus pedidos…" />
-      : orders.isError && all.length === 0 ? <StateMessage kind="error" message="No se pudieron cargar tus pedidos." onRetry={() => void orders.refetch()} />
-      : shown.length === 0 ? <StateMessage kind="empty" message={tab === 'active' ? 'No tienes pedidos apartados. Elige productos del catálogo para apartarlos.' : 'Aún no tienes pedidos anteriores.'} />
-      : shown.map(order => <OrderCard key={order.id} order={order} incidents={features.incidents} onReport={() => setSheetOrder(order.id)} />)}
-    <View className="h-11 flex-row items-center justify-center gap-2 rounded-lg bg-surface-container-highest"><Icon name="support" size={18} color={palette.carbon} /><BrandText className="text-[12px] font-semibold">¿Dudas con tu pedido? Soporte Abarroteros</BrandText></View></View></ScrollView><Footer />{features.incidents && sheetOrder && <View className="absolute inset-0 z-50 justify-end bg-inverse-surface/60"><Pressable className="flex-1" accessibilityLabel="Cerrar atención a mercancía" onPress={() => setSheetOrder(null)} /><View className="gap-4 rounded-t-2xl bg-surface p-6"><View className="flex-row items-center justify-between"><View className="flex-row items-center gap-2"><Icon name="warning" /><BrandText className="text-[18px] font-bold text-text-carbon">Atención a Mercancía</BrandText></View><Pressable onPress={() => setSheetOrder(null)} accessibilityLabel="Cerrar"><BrandText className="text-xl text-text-muted">×</BrandText></Pressable></View><BrandText className="text-text-muted">¿Llegó una caja dañada o falta algún producto de tu pedido?</BrandText>{([['Producto dañado o roto', 'Dañado'], ['Pieza faltante en bulto', 'Faltante'], ['Producto equivocado', 'Producto equivocado']] as const).map(([choice, type]) => <Pressable key={choice} onPress={() => { const orderId = sheetOrder; setSheetOrder(null); router.push({ pathname: '/reporte-incidencias', params: { orderId, type } }); }} className="flex-row justify-between rounded-lg bg-white p-4"><BrandText className="text-text-carbon">{choice}</BrandText><BrandText className="text-text-muted">›</BrandText></Pressable>)}<Pressable onPress={() => setSheetOrder(null)} className="h-[52px] items-center justify-center rounded-lg bg-primary"><BrandText className="font-bold text-white">Llamar a Mesa de Ayuda</BrandText></Pressable></View></View>}</SafeAreaView>;
+  const shown = tab === 'active' ? active : all.filter(order => order.status !== 'Reservado');
+
+  async function refresh() {
+    setRefreshing(true);
+    await orders.refetch();
+    setRefreshing(false);
+  }
+
+  const empty = orders.isPending ? <StateMessage kind="loading" message="Cargando tus pedidos…" />
+    : orders.isError && all.length === 0 ? <StateMessage kind="error" message="No se pudieron cargar tus pedidos." onRetry={() => void orders.refetch()} />
+    : (
+      <View className="items-center gap-3">
+        <StateMessage kind="empty" className="self-stretch" message={tab === 'active' ? 'No tienes pedidos activos.' : 'Aún no tienes pedidos anteriores.'} />
+        {tab === 'active' && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Ir al catálogo" onPress={() => router.push('/abarrotes')} className="h-12 items-center justify-center rounded-full bg-primary px-8 active:opacity-80">
+            <Text className="font-bold text-white">Ir al catálogo</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface">
+      <View className="mx-auto w-full max-w-[640px] flex-1">
+        <StorefrontHeader section="Pedidos" />
+        <FlatList
+          data={shown}
+          keyExtractor={order => order.id}
+          renderItem={({ item }) => <OrderCard order={item} />}
+          ListHeaderComponent={<OrderTabs tab={tab} activeCount={active.length} onChange={setTab} />}
+          ListEmptyComponent={empty}
+          contentContainerStyle={{ padding: 16, gap: 12 }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={palette.primary} colors={[palette.primary]} />}
+        />
+        <OrdersBottomNav />
+      </View>
+    </SafeAreaView>
+  );
 }

@@ -209,6 +209,8 @@ export const orderSchema = z.object({
       /** Order line id: what an incident refers to. */
       id,
       productName: z.string(),
+      /** Product photo; null without one or when the server predates the field. */
+      imageUrl: z.string().nullable().default(null),
       presentationName: z.string(),
       quantity: z.number(),
       unitPriceCents: z.number(),

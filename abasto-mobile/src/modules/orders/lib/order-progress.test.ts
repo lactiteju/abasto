@@ -28,7 +28,7 @@ describe('orderHeadline', () => {
     expect(orderHeadline(delivered({ status: 'En camino', riderName: 'Luis' }), now)).toMatchObject({ title: 'Va en camino', detail: 'Lo lleva Luis' });
   });
   it('tells a pickup customer the deadline and the warehouse', () => {
-    expect(orderHeadline(pickup, now)).toMatchObject({ title: 'Recoge antes del miércoles 23 de diciembre', detail: 'Hasta las 11:41 a.m. en almacén Tejupilco' });
+    expect(orderHeadline(pickup, now)).toMatchObject({ title: 'Recoge hasta el miércoles 23 de diciembre', detail: 'Antes de las 11:41 a.m. en almacén Tejupilco' });
     expect(orderHeadline({ ...pickup, expiresAt: '2026-12-22T00:30:00Z' }, now).title).toBe('Recoge hoy');
   });
   it('closes finished orders', () => {

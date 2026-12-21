@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
 import { signIn } from '#/modules/access/lib/testing'
+import { products } from '#/modules/catalog/db/schema'
 import { createProduct } from '#/modules/catalog/services/products'
 import { saveCommercialRules } from '#/modules/customers/services/commercial-rules'
 import { createCustomer } from '#/modules/customers/services/customers'
@@ -265,6 +266,7 @@ describe('placeStoreOrder', () => {
     await saveCommercialRules(fx.owner, fx.customer.id, [
       { presentationId: fx.boxId, minQuantity: 2, priceCents: 11000 },
     ])
+    await db.update(products).set({ imageUrl: '/uploads/milk.webp' })
     const placed = await placeStoreOrder(fx.shopper, {
       warehouseId: fx.a.id,
       notes: '  Paso a las 5 ',
@@ -289,6 +291,7 @@ describe('placeStoreOrder', () => {
         {
           id: placed.lines[0].id,
           productName: 'Leche entera 1L',
+          imageUrl: '/uploads/milk.webp',
           presentationName: 'Caja',
           quantity: 2,
           unitPriceCents: 11000,
@@ -297,6 +300,7 @@ describe('placeStoreOrder', () => {
         {
           id: placed.lines[1].id,
           productName: 'Leche entera 1L',
+          imageUrl: '/uploads/milk.webp',
           presentationName: 'Pieza',
           quantity: 3,
           unitPriceCents: 1000,

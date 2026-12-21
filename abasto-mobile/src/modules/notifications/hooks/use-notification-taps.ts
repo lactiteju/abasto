@@ -3,13 +3,13 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-type Target = '/pedidos' | '/registro-negocio';
+type Target = { pathname: '/pedido'; params: { orderId: string } } | '/registro-negocio';
 
-/** Notifications carry `{ orderId }` (open Pedidos) or `{ registrationId }` (registration status). */
+/** Notifications carry `{ orderId }` (open that order) or `{ registrationId }` (registration status). */
 export function targetOf(data: unknown): Target | null {
   if (!data || typeof data !== 'object') return null;
   const payload = data as Record<string, unknown>;
-  if (typeof payload.orderId === 'string') return '/pedidos';
+  if (typeof payload.orderId === 'string') return { pathname: '/pedido', params: { orderId: payload.orderId } };
   if (typeof payload.registrationId === 'string') return '/registro-negocio';
   return null;
 }

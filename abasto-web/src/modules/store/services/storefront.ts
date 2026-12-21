@@ -97,6 +97,7 @@ export type StoreOrder = {
   lines: Array<{
     id: string
     productName: string
+    imageUrl: string | null
     presentationName: string
     quantity: number
     unitPriceCents: number
@@ -428,6 +429,7 @@ function toStoreOrder(detail: OrderDetail, head: OrderHead): StoreOrder {
       .map((line) => ({
         id: line.id,
         productName: line.productName,
+        imageUrl: line.imageUrl,
         presentationName: line.presentationName,
         quantity: line.quantity,
         unitPriceCents: line.unitPriceCents,
