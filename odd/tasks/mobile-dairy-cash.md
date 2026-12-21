@@ -70,4 +70,41 @@ Allowed: `abasto-mobile/src/**`.
 
 ## T3 — Mobile: wire to the API (after T1 and T2)
 
-Defined after T1/T2 land.
+Allowed: `abasto-mobile/src/**`, `abasto-mobile/package.json`, `abasto-mobile/app.json`, `abasto-mobile/.env.example`, `bun.lock`.
+
+Same rule as T2: keep the current UI; only replace mock data with API data
+and add what is strictly needed. Contracts come from `@abasto/store-contracts`
+(add it as a workspace dependency); endpoints are listed in T1 / the route
+files under `abasto-web/src/routes/api/mobile/v1/`.
+
+- API base URL from `EXPO_PUBLIC_API_URL` (document in `.env.example`; dev
+  default `http://localhost:3000` or whatever port `abasto-web` dev uses).
+- Auth: better-auth client with `expoClient` (scheme from `app.json`,
+  storage `expo-secure-store`) + `usernameClient` (the web signs in by
+  username). A login screen (`/login`) in the existing visual style; routes
+  that need a customer redirect there when there is no session; "Cerrar
+  sesión" in Cuenta signs out.
+- Data: TanStack Query provider in the root layout, query persistence with
+  MMKV, one small `fetch` client that sends the session cookie, parses with
+  the contract and turns `{ error }` into a typed error. Hooks per feature
+  (`modules/<feature>/hooks`).
+- Selected warehouse and cart (lines of `{ presentationId, quantity }` per
+  warehouse, like web `store/lib/cart.ts`) in a zustand store persisted in
+  MMKV.
+- Screens: catálogo, detalle, inicio ("Comprar nuevamente" = buy-again,
+  categories from the catalog), carrito (totals from `cart/preview`),
+  checkout (`POST orders`; with `features.delivery` false the address card
+  becomes a warehouse choice and copy says pick up and pay cash; show
+  `expiresAt`), confirmación (real order code and deadline), pedidos (list and
+  cancel; tracking/rider block only when delivery is on), cuenta (`me`).
+- Feature flags from `GET config`: hide the incident-report entry when
+  `incidents` is false, the self-registration entry when `selfRegistration`
+  is false.
+- Images: `imageUrl` when present, else the existing placeholder style.
+- Loading, empty and error states in the current visual language.
+- Back buttons: `router.back()` fails on a deep link; use a helper that falls
+  back to a sensible route when `router.canGoBack()` is false.
+- Remove mock data files only when nothing imports them.
+- Verify: `npx tsc --noEmit`; run web dev + mobile web and do the flow login
+  → catálogo → caja/pieza → carrito → apartar → pedidos → cancelar against
+  the seeded dev DB.
