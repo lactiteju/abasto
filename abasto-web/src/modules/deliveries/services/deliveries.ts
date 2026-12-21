@@ -11,7 +11,11 @@ import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { customers } from '#/modules/customers/db/schema'
-import { deliveryZones, orderDeliveries } from '#/modules/deliveries/db/schema'
+import {
+  deliveryPlanStops,
+  deliveryZones,
+  orderDeliveries,
+} from '#/modules/deliveries/db/schema'
 import type { DeliveryStatus } from '#/modules/deliveries/db/schema'
 import { deliveryDateFor } from '#/modules/deliveries/lib/delivery-date'
 import {
@@ -442,6 +446,16 @@ export async function markDelivered(
         .update(orderDeliveries)
         .set({ status: 'Entregado', deliveredAt: now() })
         .where(eq(orderDeliveries.orderId, order.id))
+      // Delivered from Repartos: the plan stop of this order follows.
+      await tx
+        .update(deliveryPlanStops)
+        .set({ status: 'Entregado', markedAt: now(), settledAt: now() })
+        .where(
+          and(
+            eq(deliveryPlanStops.orderId, order.id),
+            inArray(deliveryPlanStops.status, ['Pendiente', 'Entregado']),
+          ),
+        )
       await notifyOrderClosed(tx, order)
     },
   )

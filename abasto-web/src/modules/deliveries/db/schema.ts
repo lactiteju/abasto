@@ -113,6 +113,9 @@ export const planStopStatuses = [
 ] as const
 export type PlanStopStatus = (typeof planStopStatuses)[number]
 
+export const stopResolutions = ['Reprogramado', 'Cancelado'] as const
+export type StopResolution = (typeof stopResolutions)[number]
+
 /** The day's delivery plan of a warehouse: who takes which orders, in what order. */
 export const deliveryPlans = pgTable(
   'delivery_plans',
@@ -204,6 +207,12 @@ export const deliveryPlanStops = pgTable(
     /** Cash the rider says they collected (a declaration, not a till entry). */
     cashReportedCents: integer('cash_reported_cents'),
     markedAt: timestamp('marked_at'),
+    /** Client id of the mark (idempotency: the same id replays the same result). */
+    markId: text('mark_id'),
+    /** How a failed stop ended: rescheduled to another day or cancelled with its stock back. */
+    resolution: text('resolution', { enum: stopResolutions }),
+    /** When the delivered order's cash and stock were posted; null while the drawer was closed. */
+    settledAt: timestamp('settled_at'),
   },
   (table) => [
     check('delivery_plan_stops_position_min', sql`${table.position} >= 0`),
@@ -215,7 +224,14 @@ export const deliveryPlanStops = pgTable(
       'delivery_plan_stops_cash_min',
       sql`${table.cashReportedCents} is null or ${table.cashReportedCents} >= 0`,
     ),
-    uniqueIndex('delivery_plan_stops_order_unique').on(table.orderId),
+    check(
+      'delivery_plan_stops_resolution_check',
+      sql`${table.resolution} is null or ${table.resolution} in ('Reprogramado', 'Cancelado')`,
+    ),
+    // A rescheduled order may join a later plan: only live stops are unique.
+    uniqueIndex('delivery_plan_stops_order_unique')
+      .on(table.orderId)
+      .where(sql`${table.status} <> 'No entregado'`),
     index('delivery_plan_stops_run_idx').on(table.runId, table.position),
   ],
 )

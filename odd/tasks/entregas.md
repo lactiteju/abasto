@@ -79,7 +79,10 @@ Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/
   location picker); delivery disabled.
 - Responsive (map top on mobile). Pure-lib tests; tsc, lint, build.
 
-## T4 — Seguimiento y cierre (web + API)
+## T4 — Seguimiento y cierre (web + API) ✅ done
+
+Done: migration `0057_stop_marks` (stop `mark_id`, `resolution`, `settled_at`; order unique index on stops is now partial, `status <> 'No entregado'`, so a rescheduled order can join a later plan). Services `deliveries/services/stop-marks.ts`: `markStopDelivered`, `markStopFailed`, `settleDeliveredStops`, taking a `StopActor` (`{kind:'staff', actor}` or `{kind:'rider', riderId, userId}` — allowed when `riderId` = run.riderId; riders can only reschedule, cancel is staff only), stop id, client `markId` (idempotent replay) and optional `markedAt` (capped at server time). Pure rules in `lib/stop-marks.ts`. Server fns + UI marks, run summary (entregados/no entregados/pendientes, reportado vs cobrado) in Entregas.
+**Cash/stock:** delivered posts through `deliverInTx` as `markDelivered` (customer's tendered or total into the drawer, stock out). Drawer closed → the stop is recorded Entregado with `settledAt` null, order stays Reservado, nothing posted; staff post later with "Cobrar entregas en caja" (`settleDeliveredStops`). Failed: reschedule (order back to Pendiente, no rider, date = max(plan+1, next delivery day)) or cancel (`cancelInTx`, stock released). Order cancelled after confirm → stop No entregado (Pedido cancelado). `markDelivered` from Repartos also closes the stop. QA fixes: rider checkboxes reflect the plan; "Mover a…" is a disabled placeholder.
 Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/orders/**`, `abasto-web/drizzle/**`, `odd/tasks/entregas.md`.
 - Stop-level transitions as services (used by web now and by the rider API in
   T6): `markStopDelivered(stop, cashReportedCents?)` (reuses `markDelivered`

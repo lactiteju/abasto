@@ -21,6 +21,8 @@ const stop = (id: string, totalCents: number): PlanStopView => ({
   reason: null,
   cashReportedCents: null,
   markedAt: null,
+  resolution: null,
+  settledAt: null,
   customerName: `Cliente ${id}`,
   address: 'Calle',
   latitude: 18.9,

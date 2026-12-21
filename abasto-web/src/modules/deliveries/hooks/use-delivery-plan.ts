@@ -4,14 +4,21 @@ import { toast } from 'sonner'
 
 import { runAction } from '#/hooks/use-action-runner'
 import type { ActionOptions } from '#/hooks/use-action-runner'
+import type {
+  StopFailAction,
+  StopFailReason,
+} from '#/modules/deliveries/lib/stop-marks'
 import { unwrap } from '#/lib/boundary'
 import type { Result } from '#/lib/boundary'
 import {
   confirmPlanFn,
   deliveryPlanFn,
+  markStopDeliveredFn,
+  markStopFailedFn,
   moveStopFn,
   proposePlanFn,
   reorderRunFn,
+  settleStopsFn,
 } from '#/modules/deliveries/server/delivery-plans'
 
 export const deliveryPlanKey = (warehouseId: string, date: string) =>
@@ -70,6 +77,31 @@ export function usePlanActions(warehouseId: string, date: string) {
     confirm: (planId: string) =>
       run(() => confirmPlanFn({ data: { planId } }), {
         success: 'Plan confirmado. Los pedidos quedan En camino.',
+      }),
+    markDelivered: (input: {
+      stopId: string
+      markId: string
+      cashReportedCents: number | null
+    }) =>
+      run(() => markStopDeliveredFn({ data: input }), {
+        success: 'Parada marcada como entregada.',
+      }),
+    markFailed: (input: {
+      stopId: string
+      markId: string
+      reason: StopFailReason
+      note: string
+      action: StopFailAction
+    }) =>
+      run(() => markStopFailedFn({ data: input }), {
+        success:
+          input.action === 'Cancelar'
+            ? 'Pedido cancelado y stock devuelto.'
+            : 'Pedido reprogramado para otro día.',
+      }),
+    settle: (planId: string) =>
+      run(() => settleStopsFn({ data: { planId } }), {
+        success: 'Cobros de entregas registrados en la caja.',
       }),
   }
 }

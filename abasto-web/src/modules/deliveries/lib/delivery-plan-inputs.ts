@@ -37,3 +37,27 @@ export const confirmPlanInput = z.object({
     )
     .optional(),
 })
+
+const markId = z.string().min(1).max(100)
+const markedAt = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value))
+  .nullish()
+
+export const markStopDeliveredInput = z.object({
+  stopId: id,
+  markId,
+  cashReportedCents: z.number().int().min(0).nullish(),
+  markedAt,
+})
+
+export const markStopFailedInput = z.object({
+  stopId: id,
+  markId,
+  reason: z.enum(['No estaba', 'No quiso', 'Dirección no encontrada', 'Otro']),
+  note: z.string().max(200).nullish(),
+  action: z.enum(['Reprogramar', 'Cancelar']).optional(),
+  markedAt,
+})
+
+export const settleStopsInput = z.object({ planId: id })

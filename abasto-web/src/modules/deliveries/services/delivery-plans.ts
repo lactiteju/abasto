@@ -25,6 +25,7 @@ import {
 import type {
   DeliveryPlanStatus,
   PlanStopStatus,
+  StopResolution,
 } from '#/modules/deliveries/db/schema'
 import { assignStops } from '#/modules/deliveries/lib/plan-assignment'
 import type { PlanStop } from '#/modules/deliveries/lib/plan-assignment'
@@ -59,6 +60,10 @@ export type PlanStopView = {
   reason: string | null
   cashReportedCents: number | null
   markedAt: Date | null
+  /** How a not-delivered stop ended (rescheduled or cancelled). */
+  resolution: StopResolution | null
+  /** Delivered stop whose cash and stock are posted; false while the drawer was closed. */
+  settledAt: Date | null
   customerName: string
   address: string
   latitude: number
@@ -201,6 +206,8 @@ export async function readPlan(
           reason: stop.reason,
           cashReportedCents: stop.cashReportedCents,
           markedAt: stop.markedAt,
+          resolution: stop.resolution,
+          settledAt: stop.settledAt,
           ...rest,
         })),
     })),

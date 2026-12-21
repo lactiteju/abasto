@@ -7,6 +7,8 @@ import {
   AccordionTrigger,
 } from '@ui-sdk/react/accordion'
 
+import { RunSummary } from '#/modules/deliveries/components/run-summary'
+import type { StopMarkActions } from '#/modules/deliveries/components/stop-mark-form'
 import { RunStopsList } from '#/modules/deliveries/components/run-stops-list'
 import { runTotals, shiftStop } from '#/modules/deliveries/lib/plan-view'
 import type { PlanView } from '#/modules/deliveries/services/delivery-plans'
@@ -23,6 +25,7 @@ type RunsPanelProps = {
   onHover: (stopId: string | null) => void
   onReorder: (runId: string, stopIds: string[]) => void
   onMove: (stopId: string, toRunId: string) => void
+  marks: StopMarkActions
 }
 
 /** One accordion item per rider: color, stops, distance, money to collect. */
@@ -34,6 +37,7 @@ export function RunsPanel({
   onHover,
   onReorder,
   onMove,
+  marks,
 }: RunsPanelProps) {
   const editable = plan.status === 'Borrador'
   return (
@@ -76,7 +80,9 @@ export function RunsPanel({
             <AccordionPanel className="px-3.5">
               {selectedId === run.id ? (
                 <div className="pt-1 pb-3">
+                  {!editable && <RunSummary run={run} />}
                   <RunStopsList
+                    marks={marks}
                     run={run}
                     otherRuns={plan.runs.filter(({ id }) => id !== run.id)}
                     editable={editable}

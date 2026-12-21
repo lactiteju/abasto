@@ -1,5 +1,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 
+import { StopMarkForm } from '#/modules/deliveries/components/stop-mark-form'
+import type { StopMarkActions } from '#/modules/deliveries/components/stop-mark-form'
 import { NativeSelect } from '#/components/native-select'
 import { cn } from '#/lib/utils/cn'
 import { changeDue } from '#/modules/deliveries/lib/plan-view'
@@ -28,6 +30,7 @@ type RunStopsListProps = {
   onHover: (stopId: string | null) => void
   onShift: (stopId: string, direction: -1 | 1) => void
   onMove: (stopId: string, toRunId: string) => void
+  marks: StopMarkActions
 }
 
 /** Stops of one run in visiting order, with move and reorder controls. */
@@ -39,6 +42,7 @@ export function RunStopsList({
   onHover,
   onShift,
   onMove,
+  marks,
 }: RunStopsListProps) {
   if (!run.stops.length) {
     return (
@@ -83,10 +87,22 @@ export function RunStopsList({
                     stopStatusTone[stop.status],
                   )}
                 >
-                  {stop.status}
+                  {stop.status === 'Entregado' && !stop.settledAt
+                    ? 'Entregado · sin cobrar'
+                    : stop.status}
                 </span>
               )}
             </div>
+            {!editable && stop.status === 'No entregado' && stop.reason && (
+              <p className="text-xs text-[#a3173f]">
+                {stop.reason}
+                {stop.resolution === 'Reprogramado' && ' · Reprogramado'}
+                {stop.resolution === 'Cancelado' && ' · Cancelado'}
+              </p>
+            )}
+            {!editable && stop.status === 'Pendiente' && (
+              <StopMarkForm stop={stop} disabled={disabled} {...marks} />
+            )}
             {editable && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -118,7 +134,9 @@ export function RunStopsList({
                     event.target.value && onMove(stop.id, event.target.value)
                   }
                 >
-                  <option value="">Mover a…</option>
+                  <option value="" disabled>
+                    Mover a…
+                  </option>
                   {otherRuns.map((other) => (
                     <option key={other.id} value={other.id}>
                       {other.riderName}

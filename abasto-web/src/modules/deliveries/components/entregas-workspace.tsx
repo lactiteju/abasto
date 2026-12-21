@@ -9,6 +9,7 @@ import {
   usePlanActions,
 } from '#/modules/deliveries/hooks/use-delivery-plan'
 import { dayTotals, mapPoints } from '#/modules/deliveries/lib/plan-view'
+import { runSummary } from '#/modules/deliveries/lib/stop-marks'
 import type { EntregasOverview } from '#/modules/deliveries/services/entregas-overview'
 import { ActionButton } from '#/modules/inventory/components/action-button'
 import { MapPlaceholder } from '#/modules/routes/components/route-map-preview'
@@ -46,7 +47,11 @@ export function EntregasWorkspace({
   const browser = useHydrated()
   const query = useDeliveryPlan(warehouse.id, date, true)
   const actions = usePlanActions(warehouse.id, date)
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
+  // Riders ticked by hand, valid for one plan of one day; otherwise the plan's own.
+  const [picked, setPicked] = useState<{
+    key: string
+    riders: ReadonlySet<string>
+  } | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
 
   const plan = query.data?.plan ?? null
@@ -75,6 +80,11 @@ export function EntregasWorkspace({
         })),
     [runs, selected?.id],
   )
+  const pickKey = `${warehouse.id}:${date}:${plan?.id ?? 'none'}`
+  const chosen: ReadonlySet<string> =
+    picked?.key === pickKey
+      ? picked.riders
+      : new Set((runs ?? []).map((run) => run.riderId))
   const origin = {
     latitude: warehouse.latitude,
     longitude: warehouse.longitude,
@@ -97,11 +107,18 @@ export function EntregasWorkspace({
 
   const totals = dayTotals(plan, unplanned ?? [])
   const locked = plan?.status === 'Confirmado'
+  const unsettled = (runs ?? []).reduce(
+    (acc, run) => acc + runSummary(run.stops).unsettled,
+    0,
+  )
   const toggle = (riderId: string) =>
-    setChosen((current) => {
-      const next = new Set(current)
-      if (!next.delete(riderId)) next.add(riderId)
-      return next
+    setPicked({
+      key: pickKey,
+      riders: (() => {
+        const next = new Set(chosen)
+        if (!next.delete(riderId)) next.add(riderId)
+        return next
+      })(),
     })
 
   return (
@@ -169,15 +186,33 @@ export function EntregasWorkspace({
               plan={plan}
               selectedId={selected?.id}
               onSelect={onRunChange}
-              disabled={actions.pending || locked}
+              disabled={actions.pending}
+              marks={{
+                onDelivered: actions.markDelivered,
+                onFailed: actions.markFailed,
+              }}
               onHover={setHovered}
               onReorder={(id, stopIds) => void actions.reorder(id, stopIds)}
               onMove={(stopId, toRunId) => void actions.move(stopId, toRunId)}
             />
+            {locked && unsettled > 0 && (
+              <div className="grid gap-2 rounded-[10px] bg-[#fff0d1] p-3 text-sm text-[#7d5a14]">
+                {unsettled === 1
+                  ? '1 entrega está marcada pero sin cobrar en caja.'
+                  : `${unsettled} entregas están marcadas pero sin cobrar en caja.`}{' '}
+                Abre la caja y regístralas.
+                <ActionButton
+                  disabled={actions.pending}
+                  onClick={() => void actions.settle(plan.id)}
+                >
+                  Cobrar entregas en caja
+                </ActionButton>
+              </div>
+            )}
             {locked ? (
               <p className="flex items-center gap-2 rounded-[10px] bg-[#e9f4ef] p-3 text-sm font-[650] text-[#2f6b5a]">
                 <CheckCheckIcon size={18} aria-hidden="true" />
-                Plan confirmado. Ya no se puede editar.
+                Plan confirmado. Marca cada parada al terminar.
               </p>
             ) : (
               <div className="grid gap-2">

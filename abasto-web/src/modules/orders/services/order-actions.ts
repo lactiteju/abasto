@@ -1,9 +1,12 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
-import { orderDeliveries } from '#/modules/deliveries/db/schema'
+import {
+  deliveryPlanStops,
+  orderDeliveries,
+} from '#/modules/deliveries/db/schema'
 import { appendMovement } from '#/modules/inventory/services/stock-ledger'
 import { notifyOrderClosed } from '#/modules/notifications/services/events'
 import { flushPushSoon } from '#/modules/notifications/services/outbox'
@@ -78,6 +81,40 @@ export async function transition(
 const operate = (actor: Actor) => (head: { warehouseId: string }) =>
   authorize(actor, 'warehouse.operate', head.warehouseId)
 
+/**
+ * Cancels an order inside the caller's transaction: releases its reserved
+ * units and closes it. A delivery order's own row follows it, and a plan stop
+ * that was not settled yet becomes "No entregado (cancelado)".
+ */
+export async function cancelInTx(tx: Tx, order: Order) {
+  await releaseReserved(tx, [order.id])
+  await tx
+    .update(orders)
+    .set({ status: 'Cancelado', closedAt: now() })
+    .where(eq(orders.id, order.id))
+  if (order.fulfillment === 'delivery') {
+    await tx
+      .update(orderDeliveries)
+      .set({ status: 'Cancelado' })
+      .where(eq(orderDeliveries.orderId, order.id))
+    await tx
+      .update(deliveryPlanStops)
+      .set({
+        status: 'No entregado',
+        reason: 'Pedido cancelado',
+        resolution: 'Cancelado',
+        markedAt: now(),
+      })
+      .where(
+        and(
+          eq(deliveryPlanStops.orderId, order.id),
+          isNull(deliveryPlanStops.settledAt),
+          inArray(deliveryPlanStops.status, ['Pendiente', 'Entregado']),
+        ),
+      )
+  }
+}
+
 /** Cancels from the given statuses and releases the reserved units. */
 export const cancelOrderWith = (
   guard: Guard,
@@ -89,18 +126,7 @@ export const cancelOrderWith = (
 ) =>
   transition(guard, orderId, from, notAllowed, async (tx, order) => {
     await check?.(tx, order)
-    await releaseReserved(tx, [orderId])
-    await tx
-      .update(orders)
-      .set({ status: 'Cancelado', closedAt: now() })
-      .where(eq(orders.id, orderId))
-    // A delivery order's own row follows it, so no cancelled order shows open.
-    if (order.fulfillment === 'delivery') {
-      await tx
-        .update(orderDeliveries)
-        .set({ status: 'Cancelado' })
-        .where(eq(orderDeliveries.orderId, orderId))
-    }
+    await cancelInTx(tx, order)
   })
 
 /** Reservado → Cancelado; releases the reserved units. */
