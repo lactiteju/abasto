@@ -77,6 +77,9 @@ export const orderDeliveries = pgTable(
     status: text('status', { enum: deliveryStatuses })
       .notNull()
       .default('Pendiente'),
+    /** Staff reviewed the products (stock checked, total exact): the order can leave with a rider. */
+    readyAt: timestamp('ready_at'),
+    readyBy: text('ready_by').references(() => user.id),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     assignedAt: timestamp('assigned_at'),
     onTheWayAt: timestamp('on_the_way_at'),
@@ -88,6 +91,10 @@ export const orderDeliveries = pgTable(
       sql`${table.status} in ('Pendiente', 'En camino', 'Entregado', 'Cancelado')`,
     ),
     check('order_deliveries_fee_min', sql`${table.feeCents} >= 0`),
+    check(
+      'order_deliveries_ready_consistent',
+      sql`(${table.readyAt} is null) = (${table.readyBy} is null)`,
+    ),
     check(
       'order_deliveries_tendered_min',
       sql`${table.cashTenderedCents} is null or ${table.cashTenderedCents} > 0`,

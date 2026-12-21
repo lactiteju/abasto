@@ -28,7 +28,7 @@ export type StopMarkActions = {
 }
 
 type StopMarkFormProps = StopMarkActions & {
-  stop: PlanStopView
+  stop: Pick<PlanStopView, 'id' | 'totalCents' | 'cashTenderedCents'>
   disabled: boolean
 }
 

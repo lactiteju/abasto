@@ -95,6 +95,45 @@ Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/riders/
   reportado vs cobrado) shown in the confirmed plan in Entregas; staff can mark
   stops from the web too. Tests.
 
+## T4b — Entregas redesign: Pedidos list + Mapa tab (user, 21 dic 2026) ✅ done
+
+Done: migration `0058_tidy_pyro` (`order_deliveries.ready_at/ready_by`). `/entregas?vista=pedidos|mapa`. Pedidos: table + products dialog (photo, qty ↓/remove via `editReservedOrder`, now allowed for delivery orders only while Pendiente and only down/out, fee kept in total, clears Listo) + «Marcar listo»; multi-select → «Asignar a repartidor» (`assignOrdersToRider`: creates/extends the rider's run in a plan born Confirmado, OSRM optimize, orders En camino; `unassignOrder` until the rider's first mark); «Corregir…» overflow reuses `StopMarkForm`; «Liquidar entregas» per rider (`settleRiderDeliveries`). Rider marks never post cash now (staff marks still post if the drawer is open). Mapa: monitoring only (runs, status-colored pins, progress «x de y», reported cash, «Sin señal» until T5). Dev seed: `FRESH=1`.
+Deviations: no car icons / location yet (T5); «Sugerir repartidor» skipped; «Liquidar entregas» not yet in Repartos; extra-load link goes to Repartos. Obsolete `entregas-workspace`, `runs-panel`, `run-stops-list`, `run-summary` blanked to `export {}` (delete them).
+Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/orders/**`, `abasto-web/src/modules/counter/**`, `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/routes/entregas.tsx`, `abasto-web/src/routeTree.gen.ts`, `abasto-web/drizzle/**`, `docs/qa/entregas/**`, `odd/tasks/entregas.md`.
+User direction replaces the map-first planner UI:
+- `/entregas` gets tabs **"Pedidos" | "Mapa"** (same tab pattern as Repartos;
+  search param `vista`).
+- **Pedidos** = list/table of the date's delivery orders (cliente, dirección,
+  productos/cajas, total, estado: Por revisar / Listo / Asignado a X / En
+  camino / Entregado / No entregado). Each row has a button that opens our
+  usual **products dialog** (find and reuse the existing ones: counter
+  `order-view-dialog`, riders `assignment-products-dialog`, products tables
+  with photos) showing the ordered products with photo, presentation, qty,
+  price, line total. In it staff can **remove a product or lower its qty when
+  out of stock** (reuse `orders/services/order-edit.ts` rules: release stock,
+  recompute total incl. delivery fee, keep frozen prices) so the charge is
+  exact, then **"Marcar listo"** (new order-delivery flag `readyAt/readyBy`).
+  Customer sees the updated total in the app.
+- Multi-select ready orders → **"Asignar a repartidor"** dialog: choose rider
+  (only free riders), optional extra load note/link; this creates or extends
+  that rider's run for the date (T2 model), computes the optimal route with
+  OSRM and confirms it (orders → En camino with that rider). Unassign/move
+  allowed until the rider starts (first mark). The auto-proposal stays as an
+  optional "Sugerir repartidor" helper only if cheap; not required.
+- **Mapa** tab = monitoring only (no manual marking): all runs in colors,
+  **car icons** for riders at their latest position (from T5 `rider_locations`;
+  until then show "Sin señal" and place nothing), numbered stops colored by
+  status, side panel per rider: progress "5 de 12", efectivo reportado, última
+  señal "hace 2 min", stale >10 min warning; click rider → focus their run.
+- Web no longer offers per-stop marking in the main UI (rider does it from
+  the phone). Keep the T4 services; keep a staff fallback only in an overflow
+  "Corregir" menu on the Pedidos row for exceptions.
+- **Money:** rider marks never post cash; cash + stock post when the rider
+  returns, via "Liquidar entregas" per rider (reuse `settleDeliveredStops`,
+  drawer must be open) shown in the Pedidos tab and in Repartos when the rider
+  has delivery stops. Update T4 behavior accordingly (delivered marks from a
+  rider actor always defer posting).
+
 ## T5 — Rider accounts + rider mobile API
 Allowed: `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/access/**`, `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/modules/store/server/**`, `abasto-web/src/routes/api/**`, `abasto-web/src/db/**`, `abasto-web/drizzle/**`, `packages/store-contracts/**`, `odd/tasks/entregas.md`.
 - Riders can get a login (owner/manager creates username + password from the

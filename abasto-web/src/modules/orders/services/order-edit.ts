@@ -3,6 +3,7 @@ import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { presentations } from '#/modules/catalog/db/schema'
+import { orderDeliveries } from '#/modules/deliveries/db/schema'
 import { lots } from '#/modules/inventory/db/schema'
 import { fitsInt4 } from '#/modules/inventory/services/stock-ledger'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
@@ -123,7 +124,15 @@ async function recomputeTotal(tx: Tx, orderId: string) {
     .select({ lineTotalCents: orderLines.lineTotalCents })
     .from(orderLines)
     .where(eq(orderLines.orderId, orderId))
-  const totalCents = rows.reduce((sum, l) => sum + l.lineTotalCents, 0)
+  // A delivery order's total carries the fee frozen by its zone.
+  const fee =
+    (
+      await tx
+        .select({ feeCents: orderDeliveries.feeCents })
+        .from(orderDeliveries)
+        .where(eq(orderDeliveries.orderId, orderId))
+    ).at(0)?.feeCents ?? 0
+  const totalCents = rows.reduce((sum, l) => sum + l.lineTotalCents, 0) + fee
   if (!fitsInt4(totalCents)) {
     throw new AppError('invalid', 'El total del pedido es demasiado grande.')
   }
@@ -155,14 +164,42 @@ export async function addToReservedOrder(
   )
 }
 
-/** A delivery order's total carries a fee frozen by its zone: it is not edited. */
+/** Adding products to a delivery order is not supported: only lowering or removing (see `editReservedOrder`). */
 function refuseDelivery(order: { fulfillment: string }) {
   if (order.fulfillment === 'delivery') {
     throw new AppError(
       'conflict',
-      'Un pedido a domicilio no se edita. Cancélalo y crea uno nuevo.',
+      'A un pedido a domicilio solo se le pueden bajar o quitar productos.',
     )
   }
+}
+
+/**
+ * A delivery order can be reviewed by staff until a rider takes it: products
+ * may only go down or out (out of stock), never up or new, and it must still
+ * be waiting for a rider. The fee stays frozen and is part of the new total.
+ */
+async function guardDeliveryEdit(
+  tx: Tx,
+  order: Order,
+  growing: boolean,
+): Promise<boolean> {
+  if (order.fulfillment !== 'delivery') return false
+  if (growing) refuseDelivery(order)
+  const delivery = (
+    await tx
+      .select({ status: orderDeliveries.status })
+      .from(orderDeliveries)
+      .where(eq(orderDeliveries.orderId, order.id))
+      .for('update')
+  ).at(0)
+  if (delivery?.status !== 'Pendiente') {
+    throw new AppError(
+      'conflict',
+      'Este pedido ya salió con un repartidor y no se puede editar.',
+    )
+  }
+  return true
 }
 
 function validateEdit(input: EditOrderInput) {
@@ -244,7 +281,11 @@ export async function editReservedOrder(
     ['Reservado'],
     'Solo se puede editar un pedido reservado.',
     async (tx, order) => {
-      refuseDelivery(order)
+      const isDelivery = await guardDeliveryEdit(
+        tx,
+        order,
+        input.add.length > 0,
+      )
       const existing = await tx
         .select()
         .from(orderLines)
@@ -262,6 +303,7 @@ export async function editReservedOrder(
         }
         if (quantity < line.quantity) lowered.push({ line, target: quantity })
         else if (quantity > line.quantity) {
+          if (isDelivery) refuseDelivery(order)
           raised.push({ presentationId, quantity: quantity - line.quantity })
         }
       }
@@ -335,6 +377,13 @@ export async function editReservedOrder(
       await releaseLots(tx, perLot)
       if (grown.length) await addUnits(tx, order, grown)
       await recomputeTotal(tx, order.id)
+      if (isDelivery) {
+        // Changed products need a new review before the order can leave.
+        await tx
+          .update(orderDeliveries)
+          .set({ readyAt: null, readyBy: null })
+          .where(eq(orderDeliveries.orderId, order.id))
+      }
     },
   )
 }

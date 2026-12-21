@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
@@ -8,6 +8,7 @@ import {
   readDeliveryEnabled,
 } from '#/modules/deliveries/services/delivery-settings'
 import { businessTimeZone, now } from '#/modules/orders/services/clock'
+import { riderAssignments } from '#/modules/riders/db/schema'
 import { listRiders } from '#/modules/riders/services/riders'
 import { warehouses as warehousesTable } from '#/modules/warehouses/db/schema'
 import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
@@ -26,8 +27,8 @@ export type EntregasOverview = {
     latitude: number | null
     longitude: number | null
   } | null
-  /** Active riders of the selected warehouse. */
-  riders: Array<{ id: string; name: string }>
+  /** Active riders of the selected warehouse; `onRoute` = open load in Repartos (not free). */
+  riders: Array<{ id: string; name: string; onRoute: boolean }>
 }
 
 /** What the Entregas page needs before it loads a day's plan. */
@@ -54,7 +55,7 @@ export async function getEntregasOverview(
   if (!selected) {
     return { ...base, selectedId: null, warehouse: null, riders: [] }
   }
-  const [location, riders] = await Promise.all([
+  const [location, riders, open] = await Promise.all([
     db
       .select({
         latitude: warehousesTable.latitude,
@@ -63,7 +64,17 @@ export async function getEntregasOverview(
       .from(warehousesTable)
       .where(eq(warehousesTable.id, selected.id)),
     listRiders(actor, { warehouseId: selected.id }),
+    db
+      .select({ riderId: riderAssignments.riderId })
+      .from(riderAssignments)
+      .where(
+        and(
+          eq(riderAssignments.warehouseId, selected.id),
+          eq(riderAssignments.status, 'En ruta'),
+        ),
+      ),
   ])
+  const onRoute = new Set(open.map(({ riderId }) => riderId))
   const { latitude, longitude } = location.at(0) ?? {
     latitude: null,
     longitude: null,
@@ -74,6 +85,6 @@ export async function getEntregasOverview(
     warehouse: { id: selected.id, name: selected.name, latitude, longitude },
     riders: riders
       .filter(({ active }) => active)
-      .map(({ id, name }) => ({ id, name })),
+      .map(({ id, name }) => ({ id, name, onRoute: onRoute.has(id) })),
   }
 }

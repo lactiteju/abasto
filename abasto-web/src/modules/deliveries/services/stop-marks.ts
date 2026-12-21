@@ -9,13 +9,15 @@
  * - Idempotency: the mark id is stored on the stop; resending it replays the
  *   stored result, a different id on an already marked stop is a conflict.
  * - Offline: `markedAt` is the client's time (never in the future).
- * - Money/stock: a delivered stop posts through the same `deliverInTx` as
- *   `markDelivered` (cash into the open drawer, stock out of the lots). With
- *   the drawer closed the stop is still recorded as Entregado but cash and
- *   stock stay untouched (order Reservado) until `settleDeliveredStops` runs
- *   with an open drawer; `settledAt` tells which is which.
+ * - Money/stock: a rider's mark NEVER posts: the stop is recorded Entregado
+ *   with the cash they declare, the order stays Reservado, and cash plus stock
+ *   post when the rider is back, through `settleRiderDeliveries` (or
+ *   `settleDeliveredStops` for a whole plan) with the drawer open. A staff
+ *   correction posts at once through the same `deliverInTx` as
+ *   `markDelivered` when the drawer is open; `settledAt` tells which is which.
  */
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
@@ -277,9 +279,10 @@ export async function markStopDelivered(
         return
       }
       const stamp = now()
-      const settled = (await drawerIsOpen(tx, order.warehouseId))
-        ? (await postDelivery(tx, order, userIdOf(who)), true)
-        : false
+      const settled =
+        who.kind === 'staff' && (await drawerIsOpen(tx, order.warehouseId))
+          ? (await postDelivery(tx, order, userIdOf(who)), true)
+          : false
       await tx
         .update(deliveryPlanStops)
         .set({
@@ -431,22 +434,57 @@ export async function settleDeliveredStops(
     throw new AppError('not_found', 'No encontramos ese plan de entregas.')
   }
   authorize(actor, 'warehouse.operate', plan.warehouseId)
-  const open = () =>
-    db
-      .select({ id: deliveryPlanStops.id, orderId: deliveryPlanStops.orderId })
-      .from(deliveryPlanStops)
-      .innerJoin(
-        deliveryPlanRuns,
-        eq(deliveryPlanRuns.id, deliveryPlanStops.runId),
-      )
-      .where(
-        and(
-          eq(deliveryPlanRuns.planId, input.planId),
-          eq(deliveryPlanStops.status, 'Entregado'),
-          isNull(deliveryPlanStops.settledAt),
-        ),
-      )
-      .orderBy(asc(deliveryPlanStops.markedAt), asc(deliveryPlanStops.id))
+  return settleQueue(actor, () =>
+    openStops(eq(deliveryPlanRuns.planId, input.planId)),
+  )
+}
+
+const openStops = (scope: SQL | undefined) =>
+  db
+    .select({ id: deliveryPlanStops.id, orderId: deliveryPlanStops.orderId })
+    .from(deliveryPlanStops)
+    .innerJoin(
+      deliveryPlanRuns,
+      eq(deliveryPlanRuns.id, deliveryPlanStops.runId),
+    )
+    .innerJoin(deliveryPlans, eq(deliveryPlans.id, deliveryPlanRuns.planId))
+    .where(
+      and(
+        scope,
+        eq(deliveryPlanStops.status, 'Entregado'),
+        isNull(deliveryPlanStops.settledAt),
+      ),
+    )
+    .orderBy(asc(deliveryPlanStops.markedAt), asc(deliveryPlanStops.id))
+
+/**
+ * Posts every delivered, unsettled stop of one rider in a warehouse (all their
+ * days): the «Liquidar entregas» step when the rider is back. Staff only; needs
+ * the drawer open.
+ */
+export async function settleRiderDeliveries(
+  actor: Actor,
+  input: { warehouseId: string; riderId: string },
+): Promise<{ settled: number; remaining: number }> {
+  await requireDeliveryEnabled()
+  if (!isUuid(input.warehouseId) || !isUuid(input.riderId)) {
+    throw new AppError('not_found', 'No encontramos al repartidor.')
+  }
+  authorize(actor, 'warehouse.operate', input.warehouseId)
+  return settleQueue(actor, () =>
+    openStops(
+      and(
+        eq(deliveryPlans.warehouseId, input.warehouseId),
+        eq(deliveryPlanRuns.riderId, input.riderId),
+      ),
+    ),
+  )
+}
+
+async function settleQueue(
+  actor: Actor,
+  open: () => ReturnType<typeof openStops>,
+): Promise<{ settled: number; remaining: number }> {
   const queue = await open()
   let settled = 0
   for (const stop of queue) {

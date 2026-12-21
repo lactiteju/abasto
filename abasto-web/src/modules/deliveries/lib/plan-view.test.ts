@@ -97,3 +97,23 @@ describe('plan view helpers', () => {
     expect(parsePlanDate(undefined)).toBeUndefined()
   })
 })
+
+describe('monitoring helpers', () => {
+  test('monitorPoints colors by status and progressLabel counts marks', async () => {
+    const { monitorPoints, progressLabel } =
+      await import('#/modules/deliveries/lib/plan-view')
+    const mk = (status: string) =>
+      ({ latitude: 1, longitude: 2, customerName: 'C', status }) as never
+    const sample = {
+      riderName: 'Luis',
+      color: '#111111',
+      stops: [mk('Entregado'), mk('No entregado'), mk('Pendiente')],
+    } as never
+    expect(monitorPoints([sample]).map((p) => p.color)).toEqual([
+      '#2f6b5a',
+      '#a3173f',
+      '#111111',
+    ])
+    expect(progressLabel(sample)).toBe('2 de 3')
+  })
+})

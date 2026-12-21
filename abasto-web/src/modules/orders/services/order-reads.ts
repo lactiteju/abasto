@@ -35,6 +35,8 @@ export type OrderLineDetail = {
   productId: string
   productName: string
   sku: string
+  /** Product photo; null when it has none. */
+  imageUrl: string | null
   presentationId: string
   presentationName: string
   factor: number
@@ -110,6 +112,7 @@ export async function readOrder(
       productId: orderLines.productId,
       productName: products.name,
       sku: products.sku,
+      imageUrl: products.imageUrl,
       presentationId: orderLines.presentationId,
       presentationName: presentations.name,
       factor: presentations.factor,

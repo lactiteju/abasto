@@ -7,7 +7,8 @@
  * delivery orders (for the next delivery date) from Centro's customers around
  * Tejupilco, Luvianos, Temascaltepec, Amatepec and San Simón. Orders go through
  * the real placing service, so stock is held as in production. Safe to rerun:
- * addresses already seeded are skipped.
+ * addresses already seeded are skipped. With FRESH=1 they are placed again
+ * (suffixed "· 2") for a clean Pedidos list; quantities then include 2 lines.
  */
 import { and, asc, eq, gt, sql } from 'drizzle-orm'
 import { db } from '#/db'
@@ -103,9 +104,11 @@ const taken = new Set(
       .where(eq(orderDeliveries.references, 'Pedido de demostración'))
   ).map((row) => row.address),
 )
+const fresh = process.env.FRESH === '1'
 let placed = 0
-for (const [index, [address, latitude, longitude]] of places.entries()) {
-  if (taken.has(address)) continue
+for (const [index, [baseAddress, latitude, longitude]] of places.entries()) {
+  if (!fresh && taken.has(baseAddress)) continue
+  const address = fresh ? `${baseAddress} · 2` : baseAddress
   const client = clients[index % clients.length]
   try {
     await placeDeliveryOrder(
@@ -121,6 +124,14 @@ for (const [index, [address, latitude, longitude]] of places.entries()) {
             presentationId: stocked[index % stocked.length].id,
             quantity: 1 + (index % 3),
           },
+          ...(fresh
+            ? [
+                {
+                  presentationId: stocked[(index + 1) % stocked.length].id,
+                  quantity: 2,
+                },
+              ]
+            : []),
         ],
         delivery: {
           address,

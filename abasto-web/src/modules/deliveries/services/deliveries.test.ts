@@ -547,12 +547,12 @@ describe('cancel and refused shortcuts', () => {
         await errorOf(
           editReservedOrder(fx.staffA, {
             orderId,
-            changes: [{ presentationId: fx.pieceId, quantity: 1 }],
+            changes: [{ presentationId: fx.pieceId, quantity: 5 }],
             add: [],
           }),
         )
       ).message,
-    ).toContain('no se edita')
+    ).toContain('bajar o quitar')
     await assignRider(fx.staffA, { orderId, riderId: fx.rider.id })
     await markOnTheWay(fx.staffA, orderId)
     await markDelivered(fx.staffA, orderId)

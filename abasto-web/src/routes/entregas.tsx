@@ -12,6 +12,8 @@ type EntregasSearch = {
   fecha?: string
   /** Run (rider) open in the panel. */
   run?: string
+  /** Open tab. */
+  vista?: 'pedidos' | 'mapa'
 }
 
 const text = (value: unknown) =>
@@ -22,10 +24,12 @@ export const Route = createFileRoute('/entregas')({
     const almacen = text(search.almacen)
     const fecha = parsePlanDate(search.fecha)
     const run = text(search.run)
+    const vista = search.vista === 'mapa' ? 'mapa' : undefined
     return {
       ...(almacen ? { almacen } : {}),
       ...(fecha ? { fecha } : {}),
       ...(run ? { run } : {}),
+      ...(vista ? { vista } : {}),
     }
   },
   loaderDeps: ({ search }) => ({ almacen: search.almacen }),
@@ -45,10 +49,21 @@ function EntregasRoute() {
       overview={overview}
       date={search.fecha ?? overview.defaultDate}
       runId={search.run}
+      view={search.vista ?? 'pedidos'}
+      onViewChange={(vista) =>
+        void navigate({
+          search: (prev) => ({
+            ...(prev.almacen ? { almacen: prev.almacen } : {}),
+            ...(prev.fecha ? { fecha: prev.fecha } : {}),
+            ...(vista === 'mapa' ? { vista } : {}),
+          }),
+        })
+      }
       onDateChange={(fecha) =>
         void navigate({
           search: (prev) => ({
             ...(prev.almacen ? { almacen: prev.almacen } : {}),
+            ...(prev.vista ? { vista: prev.vista } : {}),
             fecha,
           }),
         })
@@ -58,6 +73,7 @@ function EntregasRoute() {
           search: (prev) => ({
             ...(prev.almacen ? { almacen: prev.almacen } : {}),
             ...(prev.fecha ? { fecha: prev.fecha } : {}),
+            ...(prev.vista ? { vista: prev.vista } : {}),
             ...(run ? { run } : {}),
           }),
         })

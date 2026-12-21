@@ -102,3 +102,28 @@ export function parsePlanDate(value: unknown): string | undefined {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return
   return addDays(value, 0) === value ? value : undefined
 }
+
+const DONE_COLOR = '#2f6b5a'
+const FAILED_COLOR = '#a3173f'
+
+/** Monitoring pins: numbered per run, green when delivered, red when not, run color while pending. */
+export function monitorPoints(runs: ReadonlyArray<PlanRunView>): MapPoint[] {
+  return runs.flatMap((run) =>
+    run.stops.map((stop, index) => ({
+      latitude: stop.latitude,
+      longitude: stop.longitude,
+      label: `${run.riderName}, parada ${index + 1}: ${stop.customerName} (${stop.status})`,
+      text: String(index + 1),
+      color:
+        stop.status === 'Entregado'
+          ? DONE_COLOR
+          : stop.status === 'No entregado'
+            ? FAILED_COLOR
+            : run.color,
+    })),
+  )
+}
+
+/** «5 de 12»: stops marked (delivered or not) over all the run's stops. */
+export const progressLabel = (run: Pick<PlanRunView, 'stops'>) =>
+  `${run.stops.filter((stop) => stop.status !== 'Pendiente').length} de ${run.stops.length}`

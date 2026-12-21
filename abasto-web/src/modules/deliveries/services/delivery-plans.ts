@@ -115,14 +115,17 @@ export type DeliveryPlanData = {
 
 const planNotFound = () =>
   new AppError('not_found', 'No encontramos ese plan de entregas.')
-const notDraft = () =>
+export const notDraft = () =>
   new AppError('conflict', 'Este plan ya está confirmado y no se puede editar.')
 
-const isDate = (value: string) =>
+export const isDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
 
 /** Warehouse coordinates, or a clear error when it has none. */
-async function warehouseStart(executor: Pick<typeof db, 'select'>, id: string) {
+export async function warehouseStart(
+  executor: Pick<typeof db, 'select'>,
+  id: string,
+) {
   const warehouse = (
     await executor.select().from(warehouses).where(eq(warehouses.id, id))
   ).at(0)
@@ -326,7 +329,7 @@ async function followStops(
   return { order: points.map((_, i) => i), path }
 }
 
-const pathColumns = (path: RoutePath | null) => ({
+export const pathColumns = (path: RoutePath | null) => ({
   geometry: path?.geometry ?? null,
   distanceKm: path?.distanceKm ?? null,
   durationMin: path?.durationMin ?? null,
@@ -385,7 +388,7 @@ async function writeRun(
 }
 
 /** Optimizes or follows the given order, then stores positions + path. */
-async function recomputeRun(
+export async function recomputeRun(
   tx: Tx,
   provider: RoutingProvider,
   start: Point,
@@ -618,7 +621,7 @@ async function stopHead(stopId: string) {
   return head
 }
 
-const orderedStopIds = async (tx: Tx, runId: string) =>
+export const orderedStopIds = async (tx: Tx, runId: string) =>
   (
     await tx
       .select({ id: deliveryPlanStops.id })

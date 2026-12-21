@@ -61,3 +61,16 @@ export const markStopFailedInput = z.object({
 })
 
 export const settleStopsInput = z.object({ planId: id })
+
+export const orderReadyInput = z.object({ orderId: id, ready: z.boolean() })
+
+export const assignOrdersInput = deliveryPlanInput.extend({
+  riderId: id,
+  orderIds: z.array(id).min(1),
+})
+
+export const unassignOrderInput = z.object({ orderId: id })
+
+export const warehouseInput = z.object({ warehouseId: id })
+
+export const settleRiderInput = z.object({ warehouseId: id, riderId: id })
