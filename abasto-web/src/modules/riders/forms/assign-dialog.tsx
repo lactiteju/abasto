@@ -29,6 +29,7 @@ import {
 } from '#/modules/riders/lib/next-assignment'
 import type { SettledLine } from '#/modules/riders/lib/next-assignment'
 import type { LoadQuantities } from '#/modules/riders/lib/load-picker'
+import type { AssignableRoute } from '#/modules/riders/lib/riders-view'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
 import type { Rider } from '#/modules/riders/services/riders'
 
@@ -37,6 +38,10 @@ type AssignDialogProps = {
   riders: ReadonlyArray<Rider>
   products: ReadonlyArray<AssignableProduct>
   onClose: () => void
+  /** Active routes of the warehouse; the select is hidden when there are none. */
+  routes?: ReadonlyArray<AssignableRoute>
+  /** Route chosen when it opens (e.g. the previous assignment's); else the rider's usual one. */
+  initialRouteId?: string | null
   /** Rider chosen when it opens (e.g. preparing their next assignment). */
   initialRiderId?: string
   /** Lines the form starts with; editable and removable. */
@@ -62,6 +67,8 @@ export function AssignDialog({
   riders,
   products,
   onClose,
+  routes = [],
+  initialRouteId,
   initialRiderId,
   initialLines,
   notices = [],
@@ -72,6 +79,13 @@ export function AssignDialog({
   const [riderId, setRiderId] = useState(
     recharge?.riderId ?? initialRiderId ?? riders.at(0)?.id ?? '',
   )
+  const usualRoute = (id: string) =>
+    routes.find((route) => route.defaultRiderId === id)?.id ?? ''
+  const [routeId, setRouteId] = useState(
+    initialRouteId ?? (recharge ? '' : usualRoute(riderId)),
+  )
+  /** Once the route is picked by hand, changing rider no longer replaces it. */
+  const [routeTouched, setRouteTouched] = useState(initialRouteId != null)
   const leftoverPrefill = (id: string) => {
     const back = leftovers?.[id]
     return back?.length ? prefillFromSettlement(back, products) : null
@@ -96,6 +110,7 @@ export function AssignDialog({
 
   function chooseRider(id: string) {
     setRiderId(id)
+    if (!routeTouched) setRouteId(usualRoute(id))
     if (edited || initialLines) return
     const next = leftoverPrefill(id)
     setPrefill(next)
@@ -118,7 +133,12 @@ export function AssignDialog({
   const lines = draftLines(quantities)
 
   async function submit() {
-    const parsed = assignInputFromDraft(riderId, lines, products)
+    const parsed = assignInputFromDraft(
+      riderId,
+      lines,
+      products,
+      routeId || null,
+    )
     if (!parsed.ok) return setError(parsed.message)
     setError(null)
     setPending(true)
@@ -169,6 +189,34 @@ export function AssignDialog({
               </FieldSelect>
             </Field>
           </div>
+        )}
+        {!recharge && routes.length > 0 && (
+          <div className="max-w-sm">
+            <Field label="Ruta (opcional)">
+              <FieldSelect
+                value={routeId}
+                onChange={(event) => {
+                  setRouteTouched(true)
+                  setRouteId(event.target.value)
+                }}
+              >
+                <option value="">Sin ruta</option>
+                {routes.map((route) => (
+                  <option key={route.id} value={route.id}>
+                    {route.name}
+                  </option>
+                ))}
+              </FieldSelect>
+            </Field>
+          </div>
+        )}
+        {recharge?.routeName && (
+          <p className="flex flex-col gap-[7px] text-[13px] font-medium text-[#513f45]">
+            Ruta
+            <span className="text-sm font-[650] text-[#442460]">
+              {recharge.routeName}
+            </span>
+          </p>
         )}
         {shownNotices.map((notice) => (
           <WarningInline key={notice} className="my-0">

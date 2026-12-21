@@ -30,6 +30,7 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
     ['Fecha', note.date],
     ['Repartidor', note.rider],
     ['Almacén', note.warehouse],
+    ...(note.route ? [['Ruta', note.route]] : []),
   ]
   const column = (width - 2 * margin) / 2
   for (const [index, [label, value]] of info.entries()) {
@@ -38,7 +39,7 @@ function draw(doc: jsPDF, autoTable: AutoTable, note: LoadNote, scale: number) {
     doc.setFont('helvetica', 'bold').text(`${label}:`, x, y)
     doc.setFont('helvetica', 'normal').text(pdfText(value), x + 54, y)
   }
-  const top = margin + 22 + 24 + 2
+  const top = margin + 22 + Math.ceil(info.length / 2) * 12 + 2
   doc.setDrawColor(rule).line(margin, top, width - margin, top)
 
   const font = 8.5 * scale

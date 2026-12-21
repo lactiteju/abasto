@@ -115,3 +115,37 @@ describe('buildLoadNote', () => {
     expect(empty.total).toBe('$0.00')
   })
 })
+
+describe('buildLoadNote · route', () => {
+  test('no route: the note has none', () => {
+    expect(buildLoadNote(assignment, meta, now).route).toBeNull()
+  })
+
+  test('name only while the path is not computed', () => {
+    const note = buildLoadNote(
+      {
+        ...assignment,
+        routeName: 'Ruta Norte',
+        routeDistanceKm: null,
+        routeDurationMin: null,
+      },
+      meta,
+      now,
+    )
+    expect(note.route).toBe('Ruta Norte')
+  })
+
+  test('name with km and minutes once computed', () => {
+    const note = buildLoadNote(
+      {
+        ...assignment,
+        routeName: 'Ruta Norte',
+        routeDistanceKm: 42.34,
+        routeDurationMin: 95,
+      },
+      meta,
+      now,
+    )
+    expect(note.route).toBe('Ruta Norte · 42.3 km · 1 h 35 min')
+  })
+})

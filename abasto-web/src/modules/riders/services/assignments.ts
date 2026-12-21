@@ -45,6 +45,7 @@ import {
   warehouseOfAssignment,
 } from '#/modules/riders/services/assignment-reads'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
+import { routes } from '#/modules/routes/db/schema'
 import { riderNotFound } from '#/modules/riders/services/riders'
 
 export type AssignLineInput = BoxesAndUnits & { productId: string }
@@ -193,6 +194,25 @@ export function allocationRows(
   })
 }
 
+/** The route of a load must exist, be active and belong to its warehouse. */
+async function checkAssignmentRoute(
+  tx: Tx,
+  warehouseId: string,
+  routeId: string | null | undefined,
+): Promise<string | null> {
+  if (routeId == null) return null
+  const invalid = () =>
+    new AppError('invalid', 'Elige una ruta activa de este almacén.')
+  if (!isUuid(routeId)) throw invalid()
+  const route = (
+    await tx.select().from(routes).where(eq(routes.id, routeId))
+  ).at(0)
+  if (!route || route.warehouseId !== warehouseId || !route.active) {
+    throw invalid()
+  }
+  return route.id
+}
+
 /**
  * Hands stock to a rider: converts boxes + units to base units, reserves the
  * product's lots FIFO (the order rules: expired lots excluded, no overselling,
@@ -201,7 +221,12 @@ export function allocationRows(
  */
 export async function assignRider(
   actor: Actor,
-  input: { riderId: string; lines: ReadonlyArray<AssignLineInput> },
+  input: {
+    riderId: string
+    /** Optional route of the same warehouse (active) the rider follows. */
+    routeId?: string | null
+    lines: ReadonlyArray<AssignLineInput>
+  },
 ): Promise<AssignmentDetail> {
   if (!isUuid(input.riderId)) throw riderNotFound()
   const head = (
@@ -243,6 +268,7 @@ export async function assignRider(
         'Este repartidor ya tiene un reparto en ruta.',
       )
     }
+    const routeId = await checkAssignmentRoute(tx, warehouseId, input.routeId)
     const productIds = input.lines.map((line) => line.productId)
     const info = await readProducts(tx, productIds)
     const wanted = input.lines.map((line) => {
@@ -273,6 +299,7 @@ export async function assignRider(
       .values({
         warehouseId,
         riderId: rider.id,
+        routeId,
         status: 'En ruta',
         createdBy: actor.userId,
         createdAt: now(),

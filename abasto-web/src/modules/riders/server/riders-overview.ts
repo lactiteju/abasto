@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm'
+import { db } from '#/db'
 import { can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { getOpenCashSession } from '#/modules/cash/services/cash-sessions'
@@ -12,6 +14,8 @@ import {
 } from '#/modules/riders/services/assignment-reads'
 import { listRiders } from '#/modules/riders/services/riders'
 import type { RidersOverview } from '#/modules/riders/lib/riders-view'
+import { listRoutes } from '#/modules/routes/services/routes'
+import { warehouses as warehousesTable } from '#/modules/warehouses/db/schema'
 import { pickWarehouse } from '#/modules/warehouses/lib/warehouse-choice'
 import { listWarehouses } from '#/modules/warehouses/services/warehouses'
 
@@ -36,18 +40,33 @@ export async function getRidersOverview(
       now,
       canManageRiders: false,
       riders: [],
+      routes: [],
+      warehouseLocation: null,
       cash: null,
       assignments: [],
       products: [],
       leftovers: {},
     }
   }
-  const [riders, cash, summaries, products] = await Promise.all([
-    listRiders(actor, { warehouseId: selected.id }),
-    getOpenCashSession(actor, selected.id),
-    listAssignments(actor, { warehouseId: selected.id }),
-    listAssignableProducts(actor, selected.id),
-  ])
+  const [riders, routes, location, cash, summaries, products] =
+    await Promise.all([
+      listRiders(actor, { warehouseId: selected.id }),
+      listRoutes(actor, { warehouseId: selected.id }),
+      db
+        .select({
+          latitude: warehousesTable.latitude,
+          longitude: warehousesTable.longitude,
+        })
+        .from(warehousesTable)
+        .where(eq(warehousesTable.id, selected.id)),
+      getOpenCashSession(actor, selected.id),
+      listAssignments(actor, { warehouseId: selected.id }),
+      listAssignableProducts(actor, selected.id),
+    ])
+  const { latitude, longitude } = location.at(0) ?? {
+    latitude: null,
+    longitude: null,
+  }
   const assignments = await Promise.all(
     currentAssignments(summaries, businessDate(clockNow())).map(({ id }) =>
       getAssignment(actor, id),
@@ -73,6 +92,13 @@ export async function getRidersOverview(
     now,
     canManageRiders: can(actor, 'riders.manage'),
     riders,
+    routes: routes.map(({ id, name, defaultRiderId }) => ({
+      id,
+      name,
+      defaultRiderId,
+    })),
+    warehouseLocation:
+      latitude !== null && longitude !== null ? { latitude, longitude } : null,
     cash,
     assignments,
     products,

@@ -13,6 +13,7 @@ import {
   riders,
 } from '#/modules/riders/db/schema'
 import type { AssignmentStatus } from '#/modules/riders/db/schema'
+import { routes } from '#/modules/routes/db/schema'
 import { isUuid } from '#/modules/riders/lib/quantities'
 import { requireWarehouseId } from '#/modules/riders/services/riders'
 
@@ -23,6 +24,12 @@ export type AssignmentSummary = {
   warehouseId: string
   riderId: string
   riderName: string
+  /** Route followed with this load; null when none was chosen. */
+  routeId: string | null
+  routeName: string | null
+  /** Stored path totals of the route; null until it is computed. */
+  routeDistanceKm: number | null
+  routeDurationMin: number | null
   status: AssignmentStatus
   createdAt: Date
   closedAt: Date | null
@@ -77,6 +84,10 @@ const summaryColumns = {
   warehouseId: riderAssignments.warehouseId,
   riderId: riderAssignments.riderId,
   riderName: riders.name,
+  routeId: riderAssignments.routeId,
+  routeName: routes.name,
+  routeDistanceKm: routes.distanceKm,
+  routeDurationMin: routes.durationMin,
   status: riderAssignments.status,
   createdAt: riderAssignments.createdAt,
   closedAt: riderAssignments.closedAt,
@@ -116,6 +127,7 @@ export async function readAssignment(
       })
       .from(riderAssignments)
       .innerJoin(riders, eq(riders.id, riderAssignments.riderId))
+      .leftJoin(routes, eq(routes.id, riderAssignments.routeId))
       .where(eq(riderAssignments.id, assignmentId))
   ).at(0)
   if (!head) throw assignmentNotFound()
@@ -204,6 +216,7 @@ export async function listAssignments(
     .select(summaryColumns)
     .from(riderAssignments)
     .innerJoin(riders, eq(riders.id, riderAssignments.riderId))
+    .leftJoin(routes, eq(routes.id, riderAssignments.routeId))
     .where(eq(riderAssignments.warehouseId, input.warehouseId))
     .orderBy(desc(riderAssignments.createdAt), asc(riderAssignments.id))
   return input.status ? rows.filter((r) => r.status === input.status) : rows

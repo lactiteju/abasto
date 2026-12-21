@@ -1,9 +1,12 @@
+import { RouteMapPreview } from '#/modules/routes/components/route-map-preview'
+import { useRouteDetail } from '#/modules/routes/hooks/use-routes-overview'
 import { StatusBadge } from '#/components/status-badge'
 import { ActionButton } from '#/modules/inventory/components/action-button'
 import {
   DialogActions,
   InventoryDialog,
 } from '#/modules/inventory/components/inventory-dialog'
+import { formatKm, formatMinutes } from '#/modules/routes/lib/route-format'
 import { formatCents } from '#/modules/pricing/lib/money'
 import { DifferenceText } from '#/modules/riders/components/difference-text'
 import { loadSummary, statusTone } from '#/modules/riders/lib/assignment-view'
@@ -12,7 +15,38 @@ import type { AssignmentDetail } from '#/modules/riders/services/assignment-read
 
 type AssignmentProductsDialogProps = {
   assignment: AssignmentDetail
+  /** Warehouse coordinates; without them the route map is not shown. */
+  warehouseLocation?: { latitude: number; longitude: number } | null
   onClose: () => void
+}
+
+/** Read-only map of the route this load follows (only when it has a path). */
+function AssignmentRouteMap({
+  assignment,
+  origin,
+}: {
+  assignment: AssignmentDetail
+  origin: { latitude: number; longitude: number }
+}) {
+  const query = useRouteDetail(assignment.warehouseId, assignment.routeId!)
+  const route = query.data
+  if (!route?.geometry) return null
+  return (
+    <div className="mt-5">
+      <h3 className="mb-2 text-sm font-[650] text-[#5f4a51]">
+        Ruta {assignment.routeName}
+        {assignment.routeDistanceKm !== null &&
+          assignment.routeDurationMin !== null &&
+          ` · ${formatKm(assignment.routeDistanceKm)} · ${formatMinutes(assignment.routeDurationMin)}`}
+      </h3>
+      <RouteMapPreview
+        origin={origin}
+        points={route.points}
+        geometry={route.geometry}
+        className="h-[280px]"
+      />
+    </div>
+  )
 }
 
 const th =
@@ -22,6 +56,7 @@ const td = 'px-3 py-3 align-top text-sm text-[#5f4a51] first:pl-0 last:pr-0'
 /** Everything an assignment carried and, once settled, what came of it. */
 export function AssignmentProductsDialog({
   assignment,
+  warehouseLocation = null,
   onClose,
 }: AssignmentProductsDialogProps) {
   const settled = assignment.status === 'Liquidada'
@@ -98,6 +133,12 @@ export function AssignmentProductsDialog({
           ))}
         </tbody>
       </table>
+      {assignment.routeId && warehouseLocation && (
+        <AssignmentRouteMap
+          assignment={assignment}
+          origin={warehouseLocation}
+        />
+      )}
       {settled && assignment.expectedCents !== null && (
         <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 rounded-[10px] bg-[#faf6f1] px-4 py-3 text-sm text-[#5f4a51]">
           <dt>Esperado</dt>

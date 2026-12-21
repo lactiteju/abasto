@@ -6,6 +6,14 @@ import type { Rider } from '#/modules/riders/services/riders'
 
 export type RiderWarehouse = { id: string; name: string }
 
+/** An active route of the warehouse, offered when assigning a load. */
+export type AssignableRoute = {
+  id: string
+  name: string
+  /** Rider whose usual route this is; preselected when assigning. */
+  defaultRiderId: string | null
+}
+
 /** Everything Repartos needs for one warehouse. */
 export type RidersOverview = {
   /** Warehouses the actor can operate. */
@@ -16,6 +24,10 @@ export type RidersOverview = {
   /** Only the owner sees and edits the riders catalog. */
   canManageRiders: boolean
   riders: Array<Rider>
+  /** Active routes of the warehouse, by name. */
+  routes: Array<AssignableRoute>
+  /** Where the warehouse is (start of every route); null until it is set. */
+  warehouseLocation: { latitude: number; longitude: number } | null
   /** The warehouse's open drawer; settling needs it. */
   cash: CashSessionDetail | null
   /** Open assignments plus today's, newest first, with their lines. */

@@ -22,6 +22,8 @@ export type AssignDraftLine = {
 
 export type AssignInput = {
   riderId: string
+  /** Route the rider follows with this load; null/absent = none. */
+  routeId?: string | null
   lines: Array<{ productId: string; boxes: number; units: number }>
 }
 
@@ -45,6 +47,7 @@ export function assignInputFromDraft(
   riderId: string,
   draft: ReadonlyArray<AssignDraftLine>,
   products: ReadonlyArray<AssignableProduct>,
+  routeId: string | null = null,
 ): Parsed<AssignInput> {
   if (!riderId) return fail('Elige al repartidor.')
   if (!draft.length) return fail('Agrega al menos un producto al reparto.')
@@ -75,5 +78,5 @@ export function assignInputFromDraft(
     }
     lines.push({ productId: line.productId, boxes, units })
   }
-  return { ok: true, value: { riderId, lines } }
+  return { ok: true, value: { riderId, routeId, lines } }
 }

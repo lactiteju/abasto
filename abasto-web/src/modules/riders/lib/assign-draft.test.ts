@@ -9,6 +9,16 @@ const products: Array<AssignableProduct> = [
 ]
 
 describe('assignInputFromDraft', () => {
+  test('carries the chosen route', () => {
+    const parsed = assignInputFromDraft(
+      'r1',
+      [{ productId: 'p1', boxes: '1', units: '' }],
+      products,
+      'route-1',
+    )
+    expect(parsed).toMatchObject({ ok: true, value: { routeId: 'route-1' } })
+  })
+
   test('turns typed boxes and units into the server input', () => {
     const parsed = assignInputFromDraft(
       'r1',
@@ -22,6 +32,7 @@ describe('assignInputFromDraft', () => {
       ok: true,
       value: {
         riderId: 'r1',
+        routeId: null,
         lines: [
           { productId: 'p1', boxes: 4, units: 2 },
           { productId: 'p2', boxes: 0, units: 3 },

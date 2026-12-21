@@ -130,6 +130,11 @@ function AssignmentRow({
     <ListRow>
       <ListCell>
         <strong className="text-[#5f4a51]">{assignment.riderName}</strong>
+        {assignment.routeName && (
+          <small className="block text-[#907e84]">
+            Ruta {assignment.routeName}
+          </small>
+        )}
       </ListCell>
       <ListCell>
         <button

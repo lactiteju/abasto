@@ -4,6 +4,7 @@ import {
 } from '#/modules/counter/lib/remission-note'
 import type { RemissionNoteMeta } from '#/modules/counter/lib/remission-note'
 import { formatCents } from '#/modules/pricing/lib/money'
+import { formatKm, formatMinutes } from '#/modules/routes/lib/route-format'
 import { priceSold } from '#/modules/riders/lib/allocation-pricing'
 import { assignmentCode } from '#/modules/riders/lib/settlement-note'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
@@ -28,6 +29,8 @@ export type LoadNote = {
   date: string
   rider: string
   warehouse: string
+  /** «Name · 42.3 km · 95 min» (totals only when computed); null without route. */
+  route: string | null
   head: Array<string>
   /** Blank boxes at the end of each row, for the rider's return by hand. */
   returnHead: Array<string>
@@ -93,13 +96,33 @@ export function loadNoteRows(lines: ReadonlyArray<Line>) {
   })
 }
 
+/** Route name, plus km and minutes once its path has been computed. */
+export function routeLabel(
+  assignment: Pick<
+    AssignmentDetail,
+    'routeName' | 'routeDistanceKm' | 'routeDurationMin'
+  >,
+): string | null {
+  if (!assignment.routeName) return null
+  const { routeDistanceKm: km, routeDurationMin: min } = assignment
+  return km !== null && min !== null
+    ? `${assignment.routeName} · ${formatKm(km)} · ${formatMinutes(min)}`
+    : assignment.routeName
+}
+
 /**
  * The «Nota de carga» of an assignment: what the rider holds now (the assigned
  * quantity, current after any recharge or edit) at the frozen sale prices.
  * `now` is the print time.
  */
 export function buildLoadNote(
-  assignment: Pick<AssignmentDetail, 'id' | 'riderName' | 'lines'>,
+  assignment: Pick<AssignmentDetail, 'id' | 'riderName' | 'lines'> &
+    Partial<
+      Pick<
+        AssignmentDetail,
+        'routeName' | 'routeDistanceKm' | 'routeDurationMin'
+      >
+    >,
   meta: RemissionNoteMeta,
   now: Date,
 ): LoadNote {
@@ -112,6 +135,11 @@ export function buildLoadNote(
     date: formatNoteDateTime(now),
     rider: assignment.riderName,
     warehouse: meta.warehouseName,
+    route: routeLabel({
+      routeName: assignment.routeName ?? null,
+      routeDistanceKm: assignment.routeDistanceKm ?? null,
+      routeDurationMin: assignment.routeDurationMin ?? null,
+    }),
     head: [
       'ARTÍCULO',
       'CAJAS',

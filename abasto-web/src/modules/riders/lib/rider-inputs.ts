@@ -17,6 +17,8 @@ export const setActiveInput = z.object({ riderId: id, active: z.boolean() })
 
 export const assignInput = z.object({
   riderId: id,
+  /** Optional route the rider follows with this load. */
+  routeId: id.nullish(),
   lines: z.array(z.object({ productId: id, ...boxesAndUnits })),
 })
 
