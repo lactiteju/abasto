@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { StateMessage } from '@/components/ui/StateMessage';
 import { useAppConfig } from '@/hooks/use-app-config';
 import { errorMessage } from '@/lib/api/client';
-import { canReportIncident, deliveryDayPhrase, formatClock, formatPickupDate, orderCode, orderStatusStyle, pickupDeadline } from '@/shared/order-labels';
+import { canReportIncident, deliveredStepDetail, deliveryDayPhrase, formatClock, formatPickupDate, orderCode, orderStatusStyle, pickupDeadline } from '@/shared/order-labels';
 import { money } from '@/shared/presentations';
 import type { StoreOrder } from '@abasto/store-contracts';
 import { useCancelOrder, useOrders } from '../hooks/use-orders';
@@ -31,7 +31,7 @@ function trackingSteps(order: StoreOrder, delivery: Delivery) {
     { title: 'Pedido recibido', time: time(order.createdAt), detail: 'Registrado vía portal Abarroteros', icon: 'check', reached: true },
     { title: 'Repartidor asignado', time: time(delivery.assignedAt), detail: delivery.riderName ?? 'El almacén asignará un repartidor.', icon: 'badge', reached: done(delivery.assignedAt) },
     { title: 'En ruta de entrega', time: time(delivery.onTheWayAt), detail: delivery.onTheWayAt ? 'Tu pedido va en camino a tu domicilio.' : `Sale con la ruta de entrega: te llega ${deliveryDayPhrase(delivery.deliveryDate)}.`, icon: 'truck', reached: done(delivery.onTheWayAt) },
-    { title: 'Entregado', time: time(delivery.deliveredAt), detail: 'Pagas en efectivo al repartidor al recibir.', icon: 'store', reached: done(delivery.deliveredAt) },
+    { title: 'Entregado', time: time(delivery.deliveredAt), detail: deliveredStepDetail(done(delivery.deliveredAt)), icon: 'store', reached: done(delivery.deliveredAt) },
   ] as const;
   const current = steps.findIndex(step => !step.reached);
   return { steps, current: order.status === 'Reservado' ? current : -1 };

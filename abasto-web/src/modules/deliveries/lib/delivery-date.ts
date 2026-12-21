@@ -63,6 +63,24 @@ export function deliveryDateFor(
   return addDays(local.date, local.minutes < minutesOf(cutoff) ? 1 : 2)
 }
 
+/** Local calendar day of an instant in a time zone. */
+export function localDate(now: Date, timeZone: string): string {
+  return localParts(now, timeZone).date
+}
+
+/**
+ * Day Entregas opens on: today while an outing of today is still open (stops
+ * to deliver or delivered but not settled), otherwise the day a new order is
+ * delivered, where staff review incoming orders.
+ */
+export function entregasOpeningDate(input: {
+  today: string
+  orderDate: string
+  hasOpenOutingToday: boolean
+}): string {
+  return input.hasOpenOutingToday ? input.today : input.orderDate
+}
+
 /** The instant a local calendar date and time happen in a time zone. */
 function instantOf(date: string, minutes: number, timeZone: string): Date {
   const [year, month, day] = date.split('-').map(Number)

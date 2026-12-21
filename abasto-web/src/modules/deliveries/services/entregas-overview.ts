@@ -1,8 +1,17 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull, or } from 'drizzle-orm'
 import { db } from '#/db'
 import { can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
-import { deliveryDateFor } from '#/modules/deliveries/lib/delivery-date'
+import {
+  deliveryDateFor,
+  entregasOpeningDate,
+  localDate,
+} from '#/modules/deliveries/lib/delivery-date'
+import {
+  deliveryPlanRuns,
+  deliveryPlanStops,
+  deliveryPlans,
+} from '#/modules/deliveries/db/schema'
 import {
   readDeliveryCutoff,
   readDeliveryEnabled,
@@ -18,7 +27,7 @@ export type EntregasOverview = {
   warehouses: Array<{ id: string; name: string }>
   selectedId: string | null
   enabled: boolean
-  /** The day an order placed now would be delivered. */
+  /** Day the page opens on: today while an outing of today is open, else the day a new order is delivered. */
   defaultDate: string
   /** Selected warehouse; coordinates are null until the owner sets them. */
   warehouse: {
@@ -55,7 +64,8 @@ export async function getEntregasOverview(
   if (!selected) {
     return { ...base, selectedId: null, warehouse: null, riders: [] }
   }
-  const [location, riders, open] = await Promise.all([
+  const today = localDate(now(), businessTimeZone)
+  const [location, riders, open, openToday] = await Promise.all([
     db
       .select({
         latitude: warehousesTable.latitude,
@@ -73,6 +83,28 @@ export async function getEntregasOverview(
           eq(riderAssignments.status, 'En ruta'),
         ),
       ),
+    db
+      .select({ id: deliveryPlanStops.id })
+      .from(deliveryPlanStops)
+      .innerJoin(
+        deliveryPlanRuns,
+        eq(deliveryPlanRuns.id, deliveryPlanStops.runId),
+      )
+      .innerJoin(deliveryPlans, eq(deliveryPlans.id, deliveryPlanRuns.planId))
+      .where(
+        and(
+          eq(deliveryPlans.warehouseId, selected.id),
+          eq(deliveryPlans.deliveryDate, today),
+          or(
+            eq(deliveryPlanStops.status, 'Pendiente'),
+            and(
+              eq(deliveryPlanStops.status, 'Entregado'),
+              isNull(deliveryPlanStops.settledAt),
+            ),
+          ),
+        ),
+      )
+      .limit(1),
   ])
   const onRoute = new Set(open.map(({ riderId }) => riderId))
   const { latitude, longitude } = location.at(0) ?? {
@@ -81,6 +113,11 @@ export async function getEntregasOverview(
   }
   return {
     ...base,
+    defaultDate: entregasOpeningDate({
+      today,
+      orderDate: base.defaultDate,
+      hasOpenOutingToday: openToday.length > 0,
+    }),
     selectedId: selected.id,
     warehouse: { id: selected.id, name: selected.name, latitude, longitude },
     riders: riders

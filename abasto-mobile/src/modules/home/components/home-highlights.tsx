@@ -33,5 +33,5 @@ export function Promotion() {
 }
 
 export function DeliveryGuarantee() {
-  return <View className="mx-4 mb-5 mt-5 flex-row items-center gap-3 rounded-xl bg-surface-container p-3.5"><Icon name="guarantee" color={palette.stockGreen} size={28} /><View className="flex-1"><Text className="font-bold text-text-carbon">Garantía de entrega Abarroteros</Text><Text className="text-home-sm text-text-muted">Pedidos antes de la 1:00 PM se entregan hoy mismo sin costo extra.</Text></View></View>;
+  return <View className="mx-4 mb-5 mt-5 flex-row items-center gap-3 rounded-xl bg-surface-container p-3.5"><Icon name="guarantee" color={palette.stockGreen} size={28} /><View className="flex-1"><Text className="font-bold text-text-carbon">Garantía de entrega Abarroteros</Text><Text className="text-home-sm text-text-muted">Pide antes del corte del almacén y recibe al día siguiente; el envío se calcula según tu distancia.</Text></View></View>;
 }

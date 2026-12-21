@@ -66,3 +66,17 @@ export const canReportIncident = (order: { status: OrderStatus; pickedUpAt: stri
 const incidentFormat = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', hour: 'numeric', minute: '2-digit' });
 /** "2:30 p.m." (Mexico City time) from an ISO string. */
 export const formatClock = (iso: string) => incidentFormat.format(new Date(iso));
+
+/** Confirmation headline copy: a delivery order is brought to the customer, a pickup order is collected. */
+export const confirmationLead = (delivery: boolean) =>
+  delivery
+    ? 'Tu pedido quedó apartado. Te lo llevamos y pagas en efectivo al recibirlo.'
+    : 'Tu pedido quedó apartado. Recógelo en el almacén y págalo en efectivo.';
+
+/** Badge under the folio: where the stock is held. */
+export const confirmationBadge = (delivery: boolean, warehouseName: string) =>
+  `${delivery ? 'Reparto desde' : 'Apartado en'} ${warehouseName}`;
+
+/** Detail of the "Entregado" tracking step, in the tense that matches its state. */
+export const deliveredStepDetail = (delivered: boolean) =>
+  delivered ? 'Pedido entregado; pagado en efectivo al repartidor.' : 'Pagas en efectivo al repartidor al recibir.';

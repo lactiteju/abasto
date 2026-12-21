@@ -245,6 +245,25 @@ apps without manual setup:
   or services for ready/assign; rider login → today → mark delivered; settle)
   and asserts final states (order closed, cash movement, stock moved).
 
+## T10 — UI walkthrough of the E2E flow through the real apps ✅ done
+Allowed: `abasto-web/src/modules/**`, `abasto-web/src/routes/**`, `abasto-mobile/src/**`, `docs/qa/e2e/**`, `odd/tasks/entregas.md`.
+API E2E (`bun run e2e:entregas`) passed on the fresh seed. Now repeat the
+flow by clicking through the UIs (headless Chromium), fix any defect found,
+and leave screenshots: customer app order → web Entregas review/ready/assign
+→ advance day → rider app deliver + cash → web Mapa shows progress →
+Liquidar entregas → customer app sees Entregado. Then model A: Repartos load
+with route → rider app sees route, visits a point, sells → web settle
+prefilled.
+
+Result (21 dic 2026): both models walked through headless Chromium (screens in `docs/qa/e2e/`, 01–39). Defects found/fixed:
+- Entregas opened on tomorrow even while today's outing was open (rider's progress/Liquidar hidden): opens on today while an outing of today is open (`entregasOpeningDate`, `entregas-overview.ts`, tested).
+- Order confirmation in the customer app said "Recógelo en el almacén" / "Apartado en…" for delivery orders: copy by mode (`confirmationLead/Badge` in `shared/order-labels.ts`, tested).
+- Tracking step "Entregado" kept future tense after delivery (`deliveredStepDetail`, tested).
+- Home banner promised "hoy mismo" before 1 PM, contradicting the next-day/cutoff rule: reworded.
+- Repartos showed "Ruta Ruta Poniente y Sur" (`routeLabel`, tested).
+- Guide: assigned orders show _Asignado_, not _En camino_.
+Open: Metro (:8081) stopped serving file changes, so the 3 mobile copy fixes are verified by jest/tsc only, not in the UI; the legacy "Repartos a domicilio" panel in Ventas still lets staff mark orders En camino/assign without Entregas' ready step.
+
 Decisions — rider profile in the mobile app (user, 21 dic 2026):
 - **Same mobile app, view by role.** Riders get their own login (owner creates
   it, like customer store access); a rider session sees only the rider view.

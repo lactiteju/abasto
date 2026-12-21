@@ -57,7 +57,7 @@ anterior a la entrega. La app muestra la fecha al confirmar.
    o quita lo que no hay, y pulsa **Marcar listo**.
 3. **Asigna repartidor**: selecciona pedidos listos → **Asignar a repartidor**
    (`rosa` o `juan`; deben estar libres, sin reparto en ruta). Se calcula la ruta
-   óptima con OSRM y los pedidos pasan a _En camino_. La pestaña _Mapa_ muestra
+   óptima con OSRM y los pedidos pasan a _Asignado_ (el repartidor los ve al salir). La pestaña _Mapa_ muestra
    las rutas por color.
 4. **Para probar «hoy»**: la app del repartidor solo muestra las salidas de hoy,
    pero lo normal es entregar mañana. Mueve las entregas de días posteriores a hoy:

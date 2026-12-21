@@ -4,6 +4,8 @@ import {
   canCancelDelivery,
   cancelDeadline,
   deliveryDateFor,
+  entregasOpeningDate,
+  localDate,
   normalizeCutoff,
 } from '#/modules/deliveries/lib/delivery-date'
 
@@ -97,5 +99,22 @@ describe('helpers', () => {
     expect(normalizeCutoff('8:00')).toBeNull()
     expect(addDays('2026-02-28', 1)).toBe('2026-03-01')
     expect(addDays('2026-01-01', -1)).toBe('2025-12-31')
+  })
+})
+
+describe('entregasOpeningDate', () => {
+  const base = { today: '2026-12-21', orderDate: '2026-12-22' }
+  test('opens on today while an outing of today is open', () => {
+    expect(entregasOpeningDate({ ...base, hasOpenOutingToday: true })).toBe(
+      '2026-12-21',
+    )
+  })
+  test('opens on the order delivery day otherwise', () => {
+    expect(entregasOpeningDate({ ...base, hasOpenOutingToday: false })).toBe(
+      '2026-12-22',
+    )
+  })
+  test('localDate reads the warehouse calendar day', () => {
+    expect(localDate(at('2026-12-22T03:00:00Z'), tz)).toBe('2026-12-21')
   })
 })

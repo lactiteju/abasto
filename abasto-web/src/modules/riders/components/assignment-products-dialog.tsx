@@ -12,6 +12,7 @@ import { DifferenceText } from '#/modules/riders/components/difference-text'
 import { loadSummary, statusTone } from '#/modules/riders/lib/assignment-view'
 import { describeQuantity } from '#/modules/riders/lib/box-quantities'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
+import { routeLabel } from '#/modules/riders/lib/route-label'
 
 type AssignmentProductsDialogProps = {
   assignment: AssignmentDetail
@@ -34,7 +35,7 @@ function AssignmentRouteMap({
   return (
     <div className="mt-5">
       <h3 className="mb-2 text-sm font-[650] text-[#5f4a51]">
-        Ruta {assignment.routeName}
+        {routeLabel(assignment.routeName ?? '')}
         {assignment.routeDistanceKm !== null &&
           assignment.routeDurationMin !== null &&
           ` · ${formatKm(assignment.routeDistanceKm)} · ${formatMinutes(assignment.routeDurationMin)}`}

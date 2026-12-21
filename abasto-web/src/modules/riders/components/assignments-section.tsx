@@ -23,6 +23,7 @@ import {
 } from '#/modules/riders/lib/assignment-view'
 import type { RowAction } from '#/modules/riders/lib/next-assignment'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
+import { routeLabel } from '#/modules/riders/lib/route-label'
 
 type AssignmentsSectionProps = {
   assignments: ReadonlyArray<AssignmentDetail>
@@ -132,7 +133,7 @@ function AssignmentRow({
         <strong className="text-[#5f4a51]">{assignment.riderName}</strong>
         {assignment.routeName && (
           <small className="block text-[#907e84]">
-            Ruta {assignment.routeName}
+            {routeLabel(assignment.routeName)}
           </small>
         )}
       </ListCell>
