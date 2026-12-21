@@ -29,6 +29,26 @@ TEST_DATABASE_URL=postgresql://abasto:abasto@localhost:55451/abasto_test
 
 `TEST_DATABASE_URL` is optional (that value is the default). Tests refuse to run against a database whose name does not end in `_test`, and they apply the migrations in `drizzle/` before running.
 
+# Object storage (product photos)
+
+Photos live in an S3-compatible bucket: RustFS locally (`rustfs` service) and Cloudflare R2 in production; same client, different env. `docker compose up -d --wait rustfs && docker compose up rustfs-init` starts RustFS (S3 API on `127.0.0.1:55480`, console on `127.0.0.1:55481`, user `abasto-dev` / `abasto-dev-secret`, data in the `abasto-media` volume) and `rustfs-init` creates the `abasto-media` bucket with anonymous read (safe to re-run).
+
+Set these in `.env.local` (all but `S3_REGION` and `S3_FORCE_PATH_STYLE` are required; uploads fail with "El almacenamiento de imágenes no está configurado." otherwise):
+
+```bash
+S3_ENDPOINT=http://127.0.0.1:55480
+S3_REGION=us-east-1            # default "auto" (R2)
+S3_BUCKET=abasto-media
+S3_ACCESS_KEY_ID=abasto-dev
+S3_SECRET_ACCESS_KEY=abasto-dev-secret
+S3_PUBLIC_BASE_URL=http://127.0.0.1:55480/abasto-media   # where apps read objects, no trailing slash
+S3_FORCE_PATH_STYLE=true       # default true; "false" for virtual-host style
+```
+
+A phone cannot reach `127.0.0.1`: use the machine's LAN address in `S3_PUBLIC_BASE_URL` when testing photos on a device. For R2 use the account endpoint, the bucket's public (custom) domain as `S3_PUBLIC_BASE_URL`, and `S3_REGION=auto`.
+
+In Catálogo, editing a product shows "Foto del producto" under "Más detalles": upload (JPG/PNG/WebP, up to 5 MB, type checked by content), replace or remove. The browser posts the file to `POST /api/products/:id/image` (`DELETE` removes it); the server checks the session and `catalog.manage`, uploads to `products/<id>/<uuid>.<ext>`, sets `products.imageUrl` to the public URL and deletes the replaced object. No resizing: no image library is installed.
+
 # Building For Production
 
 To build this application for production:

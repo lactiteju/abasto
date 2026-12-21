@@ -12,6 +12,7 @@ import {
   TextArea,
   TextInput,
 } from '#/modules/catalog/forms/form-field'
+import { ProductPhotoField } from '#/modules/catalog/forms/product-photo-field'
 import { PresentationRows } from '#/modules/catalog/forms/presentation-rows'
 import { categories } from '#/modules/catalog/lib/catalog-types'
 import {
@@ -381,16 +382,11 @@ export function ProductFormDialog({
                   }
                 />
               </Field>
-              <Field label="URL de la imagen" className="md:col-span-2">
-                <TextInput
-                  aria-label="URL de la imagen"
-                  type="url"
-                  inputMode="url"
-                  value={draft.imageUrl}
-                  placeholder="https://…"
-                  onChange={(event) => patch({ imageUrl: event.target.value })}
-                />
-              </Field>
+              <ProductPhotoField
+                productId={product?.id}
+                imageUrl={draft.imageUrl}
+                onChange={(imageUrl) => patch({ imageUrl })}
+              />
             </>
           )}
         </Section>

@@ -1,5 +1,7 @@
 # Local Postgres: `db` for development (durable volume) and `db-test` for
 # `bun test` (in memory, no fsync: the Docker volume's fsync stalled tests).
+# `rustfs` is the local S3-compatible object store for product photos
+# (Cloudflare R2 in production); `rustfs-init` creates the public-read bucket.
 name: abasto
 
 services:
@@ -43,5 +45,45 @@ services:
       timeout: 3s
       retries: 15
 
+  rustfs:
+    image: rustfs/rustfs:latest
+    command: /data
+    environment:
+      RUSTFS_ACCESS_KEY: abasto-dev
+      RUSTFS_SECRET_KEY: abasto-dev-secret
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+    ports:
+      - '127.0.0.1:55480:9000' # S3 API
+      - '127.0.0.1:55481:9001' # console
+    volumes:
+      - abasto-media:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs http://localhost:9000/health || exit 1']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  # One-shot: creates the bucket (idempotent) and opens it for anonymous reads.
+  rustfs-init:
+    image: amazon/aws-cli:latest
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    restart: 'no'
+    environment:
+      AWS_ACCESS_KEY_ID: abasto-dev
+      AWS_SECRET_ACCESS_KEY: abasto-dev-secret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        S3="aws --endpoint-url http://rustfs:9000"
+        $$S3 s3api head-bucket --bucket abasto-media 2>/dev/null || $$S3 s3api create-bucket --bucket abasto-media
+        $$S3 s3api put-bucket-policy --bucket abasto-media --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::abasto-media/*"]}]}'
+
 volumes:
   abasto-db:
+  abasto-media:
