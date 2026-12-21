@@ -2,6 +2,32 @@ import '../global.css';
 
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { persistMaxAge, queryClient, queryPersister } from '@/lib/query-client';
+import { useSession } from '@/modules/auth/hooks/use-session';
+
+function Routes() {
+  const { isSignedIn, isPending } = useSession();
+  if (isPending) return null;
+  return <Stack screenOptions={{ headerShown: false }}>
+    <Stack.Protected guard={!isSignedIn}>
+      <Stack.Screen name="login" />
+      <Stack.Screen name="registro-negocio" />
+    </Stack.Protected>
+    <Stack.Protected guard={isSignedIn}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="abarrotes" />
+      <Stack.Screen name="detalle-producto" />
+      <Stack.Screen name="carrito" />
+      <Stack.Screen name="checkout" />
+      <Stack.Screen name="pedidos-confirmados" />
+      <Stack.Screen name="pedidos" />
+      <Stack.Screen name="cuenta" />
+      <Stack.Screen name="reporte-incidencias" />
+      <Stack.Screen name="explore" />
+    </Stack.Protected>
+  </Stack>;
+}
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -18,5 +44,7 @@ export default function RootLayout() {
   });
 
   if (!loaded) return null;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: queryPersister, maxAge: persistMaxAge }}>
+    <Routes />
+  </PersistQueryClientProvider>;
 }

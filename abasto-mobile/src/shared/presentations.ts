@@ -1,23 +1,9 @@
-/** Mirrors `StorePresentation` from the web store (`abasto-web/.../store/services/storefront.ts`). */
-export type Availability = 'Disponible' | 'Pocas' | 'Agotado';
+import type { Availability, StorePresentation } from '@abasto/store-contracts';
 
-export type Presentation = {
-  id: string;
-  name: string;
-  /** Pieces contained in one unit of this presentation (1 for "Pieza"). */
-  factor: number;
-  priceCents: number;
-  isDefault: boolean;
-  availability: Availability;
-};
+export type { Availability };
 
-/** Mock helper: a product sold by the box (default) or by the piece. */
-export function boxAndPiece(boxName: string, factor: number, boxCents: number, pieceCents: number): Presentation[] {
-  return [
-    { id: 'box', name: boxName, factor, priceCents: boxCents, isDefault: true, availability: 'Disponible' },
-    { id: 'piece', name: 'Pieza', factor: 1, priceCents: pieceCents, isDefault: false, availability: 'Disponible' },
-  ];
-}
+/** Sale unit of a product ("Caja", "Pieza"); contract shape from `@abasto/store-contracts`. */
+export type Presentation = StorePresentation;
 
 export const money = (cents: number) => '$' + (cents / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

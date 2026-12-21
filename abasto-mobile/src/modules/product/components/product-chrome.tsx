@@ -2,6 +2,9 @@ import { palette } from '@/constants/palette';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { goBack } from '@/lib/navigation';
+import { useMe } from '@/modules/account/hooks/use-me';
+import { useCartCount } from '@/shared/cart-store';
 import { IconButton } from '../../../components/ui/IconButton';
 import { BrandText as Text } from '../../../components/ui/brand-text';
 
@@ -40,8 +43,10 @@ export function ProductIcon({ name, color = palette.carbon, size = 20 }: { name:
 }
 
 export function ProductHeader() {
+  const cartCount = useCartCount();
+  const me = useMe();
   return <View className="h-16 flex-row items-center justify-between gap-2 bg-surface px-3">
-    <View className="min-w-0 flex-1 flex-row items-center"><IconButton accessibilityLabel="Volver" onPress={() => router.back()}><ProductIcon name="back" size={24} /></IconButton><View className="min-w-0 flex-1"><Text variant="display" numberOfLines={1} className="text-[18px] font-semibold text-text-carbon">Detalle De Producto — Ficha Mayorista</Text><Text numberOfLines={1} className="text-[11px] font-bold text-text-muted">Abarrotes Lupita</Text></View></View>
-    <View className="flex-row"><Pressable accessibilityLabel="Notificaciones (vista de demostración)" className="h-11 w-11 items-center justify-center"><ProductIcon name="bell" size={22} /><View className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" /></Pressable><IconButton accessibilityLabel="Carrito de compras" onPress={() => router.push('/carrito')}> <ProductIcon name="cart" size={22} /><View className="absolute right-1 top-1 rounded-full bg-maize-gold px-1"><Text className="text-[11px] font-extrabold">3</Text></View></IconButton></View>
+    <View className="min-w-0 flex-1 flex-row items-center"><IconButton accessibilityLabel="Volver" onPress={() => goBack('/abarrotes')}><ProductIcon name="back" size={24} /></IconButton><View className="min-w-0 flex-1"><Text variant="display" numberOfLines={1} className="text-[18px] font-semibold text-text-carbon">Detalle De Producto — Ficha Mayorista</Text><Text numberOfLines={1} className="text-[11px] font-bold text-text-muted">{me.data?.customerName ?? ''}</Text></View></View>
+    <View className="flex-row"><Pressable accessibilityLabel="Notificaciones (vista de demostración)" className="h-11 w-11 items-center justify-center"><ProductIcon name="bell" size={22} /><View className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" /></Pressable><IconButton accessibilityLabel={`Carrito de compras, ${cartCount} artículos`} onPress={() => router.push('/carrito')}><ProductIcon name="cart" size={22} />{cartCount > 0 && <View className="absolute right-1 top-1 rounded-full bg-maize-gold px-1"><Text className="text-[11px] font-extrabold">{cartCount}</Text></View>}</IconButton></View>
   </View>;
 }

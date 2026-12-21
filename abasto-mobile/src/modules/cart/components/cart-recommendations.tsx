@@ -1,13 +1,22 @@
 import { palette } from '@/constants/palette';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, View } from 'react-native';
 import { BrandText as Text } from '../../../components/ui/brand-text';
+import { ProductImage } from '@/components/ui/ProductImage';
+import { useCatalog } from '@/modules/catalog/hooks/use-catalog';
+import { useCartLines, useCartStore } from '@/shared/cart-store';
+import { defaultPresentation, money } from '@/shared/presentations';
+import { packLabel } from '@/shared/products';
 import { CartIcon } from './cart-chrome';
 
-const products = [
-  { name: 'Encendedor Bic Maxi', pack: 'Charola × 12 pzas', price: '$180.00', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB3DgvA6-hIsrd1lpWkQcyA0M1qZvfyq8VDR5b_uVWPbSPxzRmWlZbIB1uO4yds6AVUVz5IY05MXENRzf8gYyDXIXf-fgrZel9OjvAFkenrOiRA564odZ0dKZIhwKj0OGVq4TfqXhfaQx8fpldMN0m7fjdHYcnV3HlCkXWVulpi-Lronqp0N7Nv3g-nQv_4dHd79QKiLWqSRwS9REX0Iw8vLybAR6R4iQ75G-E30zXoEKVzhUU-FDwqrA' },
-  { name: 'Mayonesa con Limón', pack: 'Caja × 12 (390g)', price: '$324.00', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDPYYuBUmOG2mfpeMy3XlHGLlcXHEo9q9P13XDJ_y0JSUgkg7pnAT1F29O1XoXu8cyPAy3GpPZvG7BoMKgU12ahyEem26ueLyxsSNdptEt2DoUXGfnQ8ocy49d2q_K5TBeg5qGApwji6LchW6fmvhU2o3vvseFu71UPl81wyfpjlkAZ0ZJBoezJCJ0LsMU4ArgnWH5uEWHg7kbKZ29lpk5UVRMrk8CzSUjugUG2E_MSPBJ9987qjteqlg' },
-  { name: 'Papel Higiénico 4 rollos', pack: 'Bulto × 12 paq', price: '$216.00', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD66UP3wiZYnqCS61J8IjYfBGHS8adUaBWiTsVEsbIJSskahNZ2pc1J4-hkrXcaL7aVB7O8HnHJZQgllEiIgo66TJ5T6i-mzHwXSdVHXX4ianSLFxLLnDuMQdwLvKH3D_N25vLJ9BLl_mZMxoWOKPzFHqvGiJpxLLwYPgCYMwU9iEDRR9jhsDbzQotvQR1EKjQkvgaKVaEGq9uBOwmkRNlOX3A6OE21HYfoqjjeeYmIswektLMy3dlQug' },
-];
 export function CartRecommendations() {
-  return <View className="mt-4"><View className="mb-2 flex-row items-center justify-between px-3"><View className="flex-row items-center gap-1.5"><CartIcon name="idea" size={18} color={palette.maizeDark} /><Text className="text-[11px] font-bold uppercase tracking-wider text-text-carbon">Surtido rápido para el mostrador</Text></View><Text className="text-[12px] font-bold text-primary">Ver más</Text></View><ScrollView horizontal showsHorizontalScrollIndicator={false} ><View className="flex-row gap-2.5 px-3 pb-1">{products.map((product) => <View key={product.name} className="w-40 justify-between rounded-lg bg-white p-2.5 shadow-xs"><View><Image source={{ uri: product.image }} className="mb-1.5 h-20 w-full rounded-sm bg-surface-container" /><Text numberOfLines={1} className="text-[11px] font-bold text-text-carbon">{product.name}</Text><Text className="text-[12px] text-text-muted">{product.pack}</Text><Text className="mt-0.5 text-[12px] font-bold text-primary">{product.price}</Text></View><Pressable accessibilityLabel={`Agregar ${product.name} (vista de demostración)`} className="mt-2 flex-row items-center justify-center gap-1 rounded-sm bg-surface-container py-1.5"><CartIcon name="add" size={16} /><Text className="text-[11px] font-bold text-text-carbon">Agregar</Text></Pressable></View>)}</View></ScrollView></View>;
+  const { products } = useCatalog();
+  const inCart = new Set(useCartLines().map(line => line.presentationId));
+  const add = useCartStore(state => state.add);
+  const suggestions = products.filter(product => {
+    const presentation = defaultPresentation(product.presentations);
+    return presentation.availability !== 'Agotado' && !inCart.has(presentation.id);
+  }).slice(0, 6);
+  if (suggestions.length === 0) return null;
+  return <View className="mt-4"><View className="mb-2 flex-row items-center justify-between px-3"><View className="flex-row items-center gap-1.5"><CartIcon name="idea" size={18} color={palette.maizeDark} /><Text className="text-[11px] font-bold uppercase tracking-wider text-text-carbon">Surtido rápido para el mostrador</Text></View><Pressable accessibilityLabel="Ver más productos" onPress={() => router.push('/abarrotes')}><Text className="text-[12px] font-bold text-primary">Ver más</Text></Pressable></View><ScrollView horizontal showsHorizontalScrollIndicator={false} ><View className="flex-row gap-2.5 px-3 pb-1">{suggestions.map((product) => { const presentation = defaultPresentation(product.presentations); return <View key={product.id} className="w-40 justify-between rounded-lg bg-white p-2.5 shadow-xs"><View><ProductImage uri={product.imageUrl} resizeMode="cover" className="mb-1.5 h-20 w-full rounded-sm bg-surface-container" /><Text numberOfLines={1} className="text-[11px] font-bold text-text-carbon">{product.name}</Text><Text numberOfLines={1} className="text-[12px] text-text-muted">{packLabel(presentation)}</Text><Text className="mt-0.5 text-[12px] font-bold text-primary">{money(presentation.priceCents)}</Text></View><Pressable accessibilityLabel={`Agregar ${product.name}`} onPress={() => add(presentation.id)} className="mt-2 flex-row items-center justify-center gap-1 rounded-sm bg-surface-container py-1.5"><CartIcon name="add" size={16} /><Text className="text-[11px] font-bold text-text-carbon">Agregar</Text></Pressable></View>; })}</View></ScrollView></View>;
 }

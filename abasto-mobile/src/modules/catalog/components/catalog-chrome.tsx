@@ -3,6 +3,10 @@ import { StorefrontHeader } from '../../../components/storefront-header';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { useActiveOrders } from '@/modules/orders/hooks/use-orders';
+import { useCartCount } from '@/shared/cart-store';
+import { useCart } from '@/modules/cart/hooks/use-cart';
+import { money } from '@/shared/presentations';
 import { BrandText as Text } from '../../../components/ui/brand-text';
 
 type SymbolName = React.ComponentProps<typeof SymbolView>['name'];
@@ -33,8 +37,12 @@ const tabs: { label: string; icon: CatalogIconName; href: '/' | '/abarrotes' | '
   { label: 'Inicio', icon: 'home', href: '/' }, { label: 'Catálogo', icon: 'catalog', href: '/abarrotes' }, { label: 'Pedidos', icon: 'orders', href: '/pedidos' }, { label: 'Carrito', icon: 'cart', href: '/carrito' }, { label: 'Cuenta', icon: 'storefront', href: '/cuenta' },
 ];
 export function CatalogBottomNav() {
-  return <View className="h-16 flex-row items-center justify-around border-t border-border-warm bg-surface px-3">{tabs.map((tab, index) => <Pressable key={tab.label} accessibilityLabel={tab.label} onPress={() => router.push(tab.href)} className="h-14 w-14 items-center justify-center gap-0.5"><View><CatalogIcon name={tab.icon} size={24} color={index === 1 ? palette.primary : palette.muted} />{index === 2 && <View className="absolute -right-1 top-0 h-2 w-2 rounded-full bg-stock-green" />}{index === 3 && <View className="absolute -right-2 -top-1 rounded-full bg-maize-gold px-1"><Text className="text-[10px] font-bold">3</Text></View>}</View><Text className={index === 1 ? 'text-[11px] font-bold text-primary' : 'text-[11px] text-text-muted'}>{tab.label}</Text></Pressable>)}</View>;
+  const cartCount = useCartCount();
+  const hasActiveOrders = useActiveOrders().length > 0;
+  return <View className="h-16 flex-row items-center justify-around border-t border-border-warm bg-surface px-3">{tabs.map((tab, index) => <Pressable key={tab.label} accessibilityLabel={tab.label} onPress={() => router.push(tab.href)} className="h-14 w-14 items-center justify-center gap-0.5"><View><CatalogIcon name={tab.icon} size={24} color={index === 1 ? palette.primary : palette.muted} />{index === 2 && hasActiveOrders && <View className="absolute -right-1 top-0 h-2 w-2 rounded-full bg-stock-green" />}{index === 3 && cartCount > 0 && <View className="absolute -right-2 -top-1 rounded-full bg-maize-gold px-1"><Text className="text-[10px] font-bold">{cartCount}</Text></View>}</View><Text className={index === 1 ? 'text-[11px] font-bold text-primary' : 'text-[11px] text-text-muted'}>{tab.label}</Text></Pressable>)}</View>;
 }
 export function FloatingCart() {
-  return <View className="absolute bottom-16 left-0 right-0 px-4 pb-2"><View className="flex-row items-center justify-between gap-2 rounded-2xl bg-text-carbon p-2.5"><View className="min-w-0 flex-1 flex-row items-center gap-2.5"><View className="h-9 w-9 items-center justify-center rounded-xl bg-primary"><Text className="text-lg font-black text-white">3</Text></View><View className="min-w-0"><Text className="text-[11px] font-bold uppercase tracking-wider text-secondary-fixed">3 bultos / cajas</Text><Text variant="display" numberOfLines={1} className="text-[16px] font-extrabold text-white">$1,304.80 MXN</Text></View></View><Pressable accessibilityLabel="Ver Carrito" onPress={() => router.push('/carrito')} className="h-10 flex-row items-center gap-1 rounded-xl bg-maize-gold px-3"><Text className="text-[13px] font-black text-text-carbon">Ver Carrito</Text><CatalogIcon name="arrow" size={18} /></Pressable></View></View>;
+  const { count, totalCents } = useCart();
+  if (count === 0) return null;
+  return <View className="absolute bottom-16 left-0 right-0 px-4 pb-2"><View className="flex-row items-center justify-between gap-2 rounded-2xl bg-text-carbon p-2.5"><View className="min-w-0 flex-1 flex-row items-center gap-2.5"><View className="h-9 w-9 items-center justify-center rounded-xl bg-primary"><Text className="text-lg font-black text-white">{count}</Text></View><View className="min-w-0"><Text className="text-[11px] font-bold uppercase tracking-wider text-secondary-fixed">{count} {count === 1 ? 'bulto' : 'bultos'} / cajas</Text><Text variant="display" numberOfLines={1} className="text-[16px] font-extrabold text-white">{totalCents === null ? '…' : `${money(totalCents)} MXN`}</Text></View></View><Pressable accessibilityLabel="Ver Carrito" onPress={() => router.push('/carrito')} className="h-10 flex-row items-center gap-1 rounded-xl bg-maize-gold px-3"><Text className="text-[13px] font-black text-text-carbon">Ver Carrito</Text><CatalogIcon name="arrow" size={18} /></Pressable></View></View>;
 }

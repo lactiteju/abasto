@@ -3,6 +3,8 @@ import { StorefrontHeader } from '../../../components/storefront-header';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { useActiveOrders } from '@/modules/orders/hooks/use-orders';
+import { useCartCount } from '@/shared/cart-store';
 import { BrandText as Text } from '../../../components/ui/brand-text';
 
 type SymbolName = React.ComponentProps<typeof SymbolView>['name'];
@@ -47,11 +49,13 @@ const tabs: { label: string; icon: HomeIcon; href: '/' | '/abarrotes' | '/pedido
   { label: 'Cuenta', icon: 'storefront', href: '/cuenta' },
 ];
 export function HomeBottomNav() {
+  const cartCount = useCartCount();
+  const hasActiveOrders = useActiveOrders().length > 0;
   return <View className="h-16 flex-row items-center justify-around bg-surface px-3">
     {tabs.map((tab, index) => <Pressable key={tab.label} accessibilityLabel={tab.label} onPress={() => router.push(tab.href)} className="h-14 w-14 items-center justify-center gap-0.5">
       <View><Icon name={tab.icon} size={24} color={index === 0 ? palette.primary : palette.muted} />
-        {index === 2 && <View className="absolute -right-1 top-0 h-2 w-2 rounded-full bg-stock-green" />}
-        {index === 3 && <View className="absolute -right-2 -top-1 rounded-full bg-maize-gold px-1"><Text className="text-home-xs font-bold">3</Text></View>}
+        {index === 2 && hasActiveOrders && <View className="absolute -right-1 top-0 h-2 w-2 rounded-full bg-stock-green" />}
+        {index === 3 && cartCount > 0 && <View className="absolute -right-2 -top-1 rounded-full bg-maize-gold px-1"><Text className="text-home-xs font-bold">{cartCount}</Text></View>}
       </View><Text className={index === 0 ? 'text-home-xs font-bold text-primary' : 'text-home-xs text-text-muted'}>{tab.label}</Text>
     </Pressable>)}
   </View>;
