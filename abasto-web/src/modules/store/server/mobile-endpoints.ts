@@ -8,6 +8,9 @@ import {
   cartPreviewSchema,
   cartRequestSchema,
   catalogSchema,
+  incidentPhotoMaxBytes,
+  incidentSchema,
+  incidentsSchema,
   meSchema,
   orderIdParamsSchema,
   orderSchema,
@@ -29,6 +32,11 @@ import { AppError } from '#/lib/errors'
 import { clientKey, createRateLimiter } from '#/lib/rate-limit'
 import type { RateLimiter } from '#/lib/rate-limit'
 import type { ObjectStorage } from '#/lib/storage/object-storage'
+import {
+  createIncident,
+  listMyIncidents,
+} from '#/modules/incidents/services/incidents'
+import type { IncidentView } from '#/modules/incidents/services/incidents'
 import {
   getRegistrationStatus,
   listRegistrationWarehouses,
@@ -53,6 +61,7 @@ const toContractOrder = (order: StoreOrder): ContractOrder =>
     ...order,
     createdAt: order.createdAt.toISOString(),
     expiresAt: order.expiresAt.toISOString(),
+    pickedUpAt: order.pickedUpAt?.toISOString() ?? null,
   })
 
 const warehouseIdOf = (request: Request) =>
@@ -64,7 +73,7 @@ export const getConfig = mobileHandler(
   async () =>
     appConfigSchema.parse({
       minAppVersion,
-      features: { delivery: false, selfRegistration: true, incidents: false },
+      features: { delivery: false, selfRegistration: true, incidents: true },
     }),
   { public: true },
 )
@@ -152,6 +161,38 @@ function limitedRequest(request: Request, limit: number): Request {
   } as RequestInit)
 }
 
+/**
+ * Reads a multipart body with a `photo` image under the size cap, counting the
+ * real stream (a lying or missing Content-Length cannot get past it).
+ */
+async function readPhotoForm(
+  request: Request,
+  maxBytes: number,
+  missingPhoto: string,
+) {
+  const tooBig = new AppError('invalid', 'La foto debe pesar 5 MB o menos.')
+  const limit = maxBytes + photoEnvelopeBytes
+  const declared = Number(request.headers.get('content-length') ?? 0)
+  if (declared > limit) throw tooBig
+  let overflowed = false
+  const bounded = limitedRequest(request, limit)
+  const form = await bounded.formData().catch((error: unknown) => {
+    overflowed = error instanceof Error && /too large/.test(error.message)
+    return null
+  })
+  if (overflowed) throw tooBig
+  const photo = form?.get('photo')
+  if (!form || !(photo instanceof File)) {
+    throw new AppError('invalid', missingPhoto)
+  }
+  if (photo.size > maxBytes) throw tooBig
+  const text = (name: string) => {
+    const value = form.get(name)
+    return typeof value === 'string' ? value : ''
+  }
+  return { text, photo: new Uint8Array(await photo.arrayBuffer()) }
+}
+
 // 5 registrations per 15 minutes per IP (per server instance).
 const newRegistrationLimiter = () => createRateLimiter(5, 15 * 60 * 1000)
 
@@ -168,26 +209,11 @@ export const registrationPoster = (
           'Demasiados intentos. Prueba de nuevo más tarde.',
         )
       }
-      const tooBig = new AppError('invalid', 'La foto debe pesar 5 MB o menos.')
-      const limit = registrationPhotoMaxBytes + photoEnvelopeBytes
-      const declared = Number(request.headers.get('content-length') ?? 0)
-      if (declared > limit) throw tooBig
-      let overflowed = false
-      const bounded = limitedRequest(request, limit)
-      const form = await bounded.formData().catch((error: unknown) => {
-        overflowed = error instanceof Error && /too large/.test(error.message)
-        return null
-      })
-      if (overflowed) throw tooBig
-      const photo = form?.get('photo')
-      if (!form || !(photo instanceof File)) {
-        throw new AppError('invalid', 'Agrega la foto de la fachada.')
-      }
-      if (photo.size > registrationPhotoMaxBytes) throw tooBig
-      const text = (name: string) => {
-        const value = form.get(name)
-        return typeof value === 'string' ? value : ''
-      }
+      const { text, photo } = await readPhotoForm(
+        request,
+        registrationPhotoMaxBytes,
+        'Agrega la foto de la fachada.',
+      )
       return toContractRegistration(
         await submitRegistration(
           {
@@ -198,7 +224,7 @@ export const registrationPoster = (
             address: text('address'),
             warehouseId: text('warehouseId'),
           },
-          new Uint8Array(await photo.arrayBuffer()),
+          photo,
           storage,
         ),
       )
@@ -219,3 +245,58 @@ export const getRegistration = (request: Request, registrationId: string) =>
       ),
     { public: true },
   )(request)
+
+const toContractIncident = (view: IncidentView) =>
+  incidentSchema.parse({
+    ...view,
+    createdAt: view.createdAt.toISOString(),
+    resolvedAt: view.resolvedAt?.toISOString() ?? null,
+  })
+
+// 10 incidents per 15 minutes per customer (per server instance).
+const newIncidentLimiter = () => createRateLimiter(10, 15 * 60 * 1000)
+
+/** Multipart: the contract's incident fields plus a `photo` image file. */
+export const incidentPoster = (
+  orderId: string,
+  storage?: ObjectStorage,
+  limiter: RateLimiter = sharedIncidentLimiter,
+) =>
+  mobileHandler(async ({ customer, request }) => {
+    if (!limiter(customer.customerId)) {
+      throw new AppError(
+        'rate_limited',
+        'Demasiados intentos. Prueba de nuevo más tarde.',
+      )
+    }
+    const { text, photo } = await readPhotoForm(
+      request,
+      incidentPhotoMaxBytes,
+      'Agrega la foto de la incidencia.',
+    )
+    return toContractIncident(
+      await createIncident(
+        customer,
+        parseWith(orderIdParamsSchema, { orderId }).orderId,
+        {
+          lineId: text('lineId'),
+          type: text('type'),
+          quantity: text('quantity'),
+          description: text('description'),
+        },
+        photo,
+        storage,
+      ),
+    )
+  })
+
+const sharedIncidentLimiter = newIncidentLimiter()
+
+export const postIncident = (request: Request, orderId: string) =>
+  incidentPoster(orderId)(request)
+
+export const getIncidents = mobileHandler(async ({ customer }) =>
+  incidentsSchema.parse(
+    (await listMyIncidents(customer)).map(toContractIncident),
+  ),
+)

@@ -121,8 +121,12 @@ export const orderSchema = z.object({
   notes: z.string(),
   createdAt: z.string(),
   expiresAt: z.string(),
+  /** When a Recogido order was picked up (the incident window starts then); null otherwise. */
+  pickedUpAt: z.string().nullable(),
   lines: z.array(
     z.object({
+      /** Order line id: what an incident refers to. */
+      id,
       productName: z.string(),
       presentationName: z.string(),
       quantity: z.number(),
@@ -180,3 +184,41 @@ export const registrationSchema = z.object({
 export type Registration = z.infer<typeof registrationSchema>;
 export const registrationIdParamsSchema = z.object({ registrationId: id });
 export const registrationPhotoMaxBytes = 5 * 1024 * 1024;
+
+// Incidents (customer): POST /orders/:orderId/incidents (multipart: the fields
+// below plus a `photo` file), GET /incidents (mine, newest first).
+export const incidentTypeSchema = z.enum(["Dañado", "Faltante", "Producto equivocado"]);
+export type IncidentType = z.infer<typeof incidentTypeSchema>;
+export const incidentStatusSchema = z.enum(["Abierta", "Resuelta"]);
+export type IncidentStatus = z.infer<typeof incidentStatusSchema>;
+export const incidentResolutionSchema = z.enum(["Reposición", "Solo registro"]);
+export type IncidentResolution = z.infer<typeof incidentResolutionSchema>;
+
+export const incidentFieldsSchema = z.object({
+  lineId: id,
+  type: incidentTypeSchema,
+  /** Units of the order line's presentation, 1 up to the line quantity. */
+  quantity: z.coerce.number().int().min(1).max(100000),
+  description: z.string().trim().max(300),
+});
+export type IncidentFields = z.infer<typeof incidentFieldsSchema>;
+
+export const incidentSchema = z.object({
+  id,
+  orderId: id,
+  lineId: id,
+  productName: z.string(),
+  presentationName: z.string(),
+  type: incidentTypeSchema,
+  quantity: z.number(),
+  description: z.string(),
+  status: incidentStatusSchema,
+  resolution: incidentResolutionSchema.nullable(),
+  /** The warehouse's note when resolved. */
+  note: z.string().nullable(),
+  createdAt: z.string(),
+  resolvedAt: z.string().nullable(),
+});
+export type Incident = z.infer<typeof incidentSchema>;
+export const incidentsSchema = z.array(incidentSchema);
+export const incidentPhotoMaxBytes = 5 * 1024 * 1024;

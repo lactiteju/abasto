@@ -28,3 +28,13 @@ export const statusStyle: Record<OrderStatus, { label: string; className: string
   Cancelado: { label: '● Cancelado', className: 'bg-surface-container-high text-text-muted' },
   Vencido: { label: '● Vencido', className: 'bg-surface-container-high text-error' },
 };
+
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** An incident can be reported only the same day (Mexico City) the order was picked up; the server enforces it. */
+export const canReportIncident = (order: { status: OrderStatus; pickedUpAt: string | null }, now = new Date()) =>
+  order.status === 'Recogido' && order.pickedUpAt !== null && dayFormat.format(new Date(order.pickedUpAt)) === dayFormat.format(now);
+
+const incidentFormat = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', hour: 'numeric', minute: '2-digit' });
+/** "2:30 p.m." (Mexico City time) from an ISO string. */
+export const formatClock = (iso: string) => incidentFormat.format(new Date(iso));

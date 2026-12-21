@@ -5,6 +5,8 @@ import {
   apiErrorSchema,
   cartPreviewSchema,
   catalogSchema,
+  incidentSchema,
+  incidentsSchema,
   meSchema,
   orderSchema,
   ordersSchema,
@@ -27,13 +29,16 @@ import {
   getMe,
   getOrders,
   getRegistration,
+  getIncidents,
   getRegistrationWarehouses,
+  incidentPoster,
   getWarehouses,
   postCancelOrder,
   postCartPreview,
   postOrder,
   registrationPoster,
 } from '#/modules/store/server/mobile-endpoints'
+import { pickupOrder } from '#/modules/orders/services/order-actions'
 import { grantStoreAccess } from '#/modules/store/services/store-access'
 
 beforeEach(() => {
@@ -86,7 +91,7 @@ describe('auth', () => {
     expect(appConfigSchema.parse(await response.json()).features).toEqual({
       delivery: false,
       selfRegistration: true,
-      incidents: false,
+      incidents: true,
     })
   })
 
@@ -321,5 +326,127 @@ describe('registrations', () => {
     expect(limited.status).toBe(429)
     expect((await limited.json()).error.code).toBe('rate_limited')
     expect((await send('2.2.2.2')).status).not.toBe(429)
+  })
+})
+
+describe('incidents', () => {
+  const png = Uint8Array.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1,
+  ])
+  const storage = {
+    put: async () => undefined,
+    delete: async () => undefined,
+    publicUrl: (key: string) => `https://media.test/${key}`,
+    keyFromUrl: () => null,
+  }
+
+  async function pickedUp() {
+    const fx = await setup()
+    const placed = orderSchema.parse(
+      await (
+        await postOrder(
+          fx.post('/orders', {
+            warehouseId: fx.a.id,
+            lines: [{ presentationId: fx.pieceId, quantity: 3 }],
+          }),
+        )
+      ).json(),
+    )
+    await pickupOrder(fx.staffA, placed.id, {
+      terms: 'contado',
+      tenderedCents: 100_000,
+    })
+    const [order] = ordersSchema.parse(
+      await (await getOrders(fx.get('/orders'))).json(),
+    )
+    const form = (extra: Record<string, string> = {}, withPhoto = true) => {
+      const body = new FormData()
+      const values: Record<string, string> = {
+        lineId: order.lines[0].id,
+        type: 'Dañado',
+        quantity: '2',
+        description: 'Rotas',
+        ...extra,
+      }
+      for (const [key, value] of Object.entries(values)) body.set(key, value)
+      if (withPhoto) {
+        body.set('photo', new File([png], 'x.png', { type: 'image/png' }))
+      }
+      return body
+    }
+    const send = (
+      body: FormData,
+      limiter?: ReturnType<typeof createRateLimiter>,
+      headers: Record<string, string> = {},
+    ) =>
+      incidentPoster(
+        order.id,
+        storage,
+        limiter,
+      )(
+        new Request(url(`/orders/${order.id}/incidents`), {
+          method: 'POST',
+          headers: {
+            cookie: fx.get('/me').headers.get('cookie') ?? '',
+            ...headers,
+          },
+          body,
+        }),
+      )
+    return { fx, order, form, send }
+  }
+
+  test('a picked-up order exposes pickedUpAt and line ids; create and list mine', async () => {
+    const { fx, order, form, send } = await pickedUp()
+    expect(order.status).toBe('Recogido')
+    expect(order.pickedUpAt).not.toBeNull()
+    const created = await send(form())
+    expect(created.status).toBe(200)
+    expect(incidentSchema.parse(await created.json()).status).toBe('Abierta')
+    const list = incidentsSchema.parse(
+      await (await getIncidents(fx.get('/incidents'))).json(),
+    )
+    expect(list).toHaveLength(1)
+    expect(list[0].lineId).toBe(order.lines[0].id)
+  })
+
+  test('requires a session, a photo and valid fields; duplicates conflict', async () => {
+    const { order, form, send, fx } = await pickedUp()
+    const anonymous = await incidentPoster(
+      order.id,
+      storage,
+    )(
+      new Request(url(`/orders/${order.id}/incidents`), {
+        method: 'POST',
+        body: form(),
+      }),
+    )
+    expect(anonymous.status).toBe(401)
+    expect((await send(form({}, false))).status).toBe(422)
+    expect((await send(form({ quantity: '9' }))).status).toBe(422)
+    expect((await send(form({ type: 'Otro' }))).status).toBe(422)
+    expect((await send(form())).status).toBe(200)
+    expect((await send(form())).status).toBe(409)
+    expect((await getIncidents(new Request(url('/incidents')))).status).toBe(
+      401,
+    )
+    expect(fx.a.id).toBeTruthy()
+  })
+
+  test('an oversized body is refused', async () => {
+    const { form, send } = await pickedUp()
+    const response = await send(form(), undefined, {
+      'content-length': String(20 * 1024 * 1024),
+    })
+    expect(response.status).toBe(422)
+  })
+
+  test('incident creation is rate limited per customer', async () => {
+    const { form, send } = await pickedUp()
+    const limiter = createRateLimiter(1, 60_000)
+    expect((await send(form(), limiter)).status).toBe(200)
+    const limited = await send(form(), limiter)
+    expect(limited.status).toBe(429)
+    expect((await limited.json()).error.code).toBe('rate_limited')
   })
 })

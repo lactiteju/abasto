@@ -3,6 +3,8 @@ import { useState } from 'react'
 
 import { cn } from '#/lib/utils/cn'
 import { PageHeading } from '#/components/page-heading'
+import { IncidentsPanel } from '#/modules/incidents/components/incidents-panel'
+import type { IncidentRow } from '#/modules/incidents/lib/incident-inputs'
 import { CashPanel } from '#/modules/cash/components/cash-panel'
 import { ActionButton } from '#/modules/counter/components/action-button'
 import { NewOrderDialog } from '#/modules/counter/components/new-order-dialog'
@@ -19,9 +21,10 @@ import type { CounterOverview } from '#/modules/counter/types/counter-view'
 
 type CounterPageProps = {
   overview: CounterOverview
+  incidents?: ReadonlyArray<IncidentRow>
 }
 
-export function CounterPage({ overview }: CounterPageProps) {
+export function CounterPage({ overview, incidents = [] }: CounterPageProps) {
   const [filter, setFilter] = useState<StatusFilter>(defaultStatusFilter)
   const [composing, setComposing] = useState(false)
   const [openId, setOpenId] = useState<string>()
@@ -68,6 +71,7 @@ export function CounterPage({ overview }: CounterPageProps) {
         cash={overview.cash}
         canViewHistory={overview.canViewCashHistory}
       />
+      <IncidentsPanel incidents={incidents} />
       <div
         role="group"
         aria-label="Filtrar por estado"

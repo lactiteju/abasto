@@ -70,7 +70,36 @@ approver = owner or manager of the request's warehouse (`warehouse.operate`).
 No IP rate limit yet: body/photo size capped at 5 MB and one pending request per phone/email per warehouse.
 `pushToken` column is unused until T5.
 
-## T3 — Incidencias
+## T3 — Incidencias (done, 20 dic 2026)
+Allowed: `abasto-web/**` (not `.env*`), `abasto-mobile/src/**`, `packages/store-contracts/**`, `bun.lock`, `odd/tasks/mobile-phase2.md`.
+- Web module `incidents`: table (order, order line/product + presentation,
+  type Dañado/Faltante/Producto equivocado, quantity, description, photo
+  key, status Abierta/Resuelta, resolution Reposición/Solo registro, resolver,
+  note, timestamps). Migration via drizzle-kit, applied locally.
+- Rules: only the order's customer; only orders `Recogido` (later also
+  delivered); only the **same calendar day** (business timezone used by the
+  orders module) as pickup; quantity ≤ line quantity; one open incident per
+  line. Reposición does NOT move stock automatically unless the inventory
+  module already has a clean way; otherwise it records it and the counter
+  handles stock by hand (say which in the report).
+- Mobile endpoints: `POST orders/:id/incidents` (multipart with photo, reuse
+  the T2 stream size cap and rate limiter), `GET incidents` (mine).
+  `features.incidents` becomes true.
+- Web UI (ui-sdk, counter/mostrador style): list of open incidents per
+  warehouse with photo, resolve with Reposición or Solo registro + note.
+  Authorized: owner or staff of that warehouse with the counter permission.
+- Mobile: keep the existing `reporte-incidencias` screen and the Pedidos entry
+  point; wire them (product from the order, type, quantity, photo, note),
+  show each incident's status on the order. Remove credit/refund copy only.
+- Tests: rules (same day, ownership, status, quantity), authorization,
+  endpoints.
+Notes (as built): table `incidents` (migration `0050_incidents`); module
+`abasto-web/src/modules/incidents`; endpoints `POST orders/:orderId/incidents`
+(multipart + `photo`, 5 MB stream cap shared via `readPhotoForm`, 10 per 15 min per
+customer) and `GET incidents`; orders now expose `pickedUpAt` and line `id`.
+Web: open-incidents panel on Ventas (`/mostrador`), owner or `warehouse.operate`.
+Reposición only records the outcome; it does not move stock (counter adjusts by hand).
+`features.incidents` is `true`.
 ## T4 — Reparto a domicilio (dormido)
 ## T5 — Notificaciones push
 Each is detailed when the previous lands.

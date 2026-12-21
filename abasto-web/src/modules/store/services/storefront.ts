@@ -57,7 +57,9 @@ export type StoreOrder = {
   notes: string
   createdAt: Date
   expiresAt: Date
+  pickedUpAt: Date | null
   lines: Array<{
+    id: string
     productName: string
     presentationName: string
     quantity: number
@@ -296,6 +298,7 @@ function toStoreOrder(detail: OrderDetail, head: OrderHead): StoreOrder {
     notes: head.source === 'store' ? detail.notes : '',
     createdAt: detail.createdAt,
     expiresAt: detail.expiresAt,
+    pickedUpAt: detail.status === 'Recogido' ? detail.closedAt : null,
     lines: [...detail.lines]
       .sort(
         (a, b) =>
@@ -303,6 +306,7 @@ function toStoreOrder(detail: OrderDetail, head: OrderHead): StoreOrder {
           b.factor - a.factor,
       )
       .map((line) => ({
+        id: line.id,
         productName: line.productName,
         presentationName: line.presentationName,
         quantity: line.quantity,

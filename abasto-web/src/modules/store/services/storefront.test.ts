@@ -282,8 +282,10 @@ describe('placeStoreOrder', () => {
       notes: 'Paso a las 5',
       createdAt: placed.createdAt,
       expiresAt: new Date(placed.createdAt.getTime() + 24 * 3_600_000),
+      pickedUpAt: null,
       lines: [
         {
+          id: placed.lines[0].id,
           productName: 'Leche entera 1L',
           presentationName: 'Caja',
           quantity: 2,
@@ -291,6 +293,7 @@ describe('placeStoreOrder', () => {
           lineTotalCents: 22000,
         },
         {
+          id: placed.lines[1].id,
           productName: 'Leche entera 1L',
           presentationName: 'Pieza',
           quantity: 3,
