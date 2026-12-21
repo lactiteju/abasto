@@ -41,10 +41,16 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Abarroteros usa tu ubicación solo para calcular el costo de reparto a tu domicilio."
+          "locationWhenInUsePermission": "Abarroteros usa tu ubicación para calcular el costo de reparto a tu domicilio y para mostrarte en el mapa de tu ruta.",
+          "locationAlwaysAndWhenInUsePermission": "Abarroteros comparte tu ubicación con el almacén mientras dure tu ruta de reparto, aunque la app esté en segundo plano.",
+          "locationAlwaysPermission": "Abarroteros comparte tu ubicación con el almacén mientras dure tu ruta de reparto, aunque la app esté en segundo plano.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true,

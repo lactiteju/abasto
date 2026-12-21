@@ -7,18 +7,26 @@ import { persistMaxAge, queryClient, queryPersister } from '@/lib/query-client';
 import { usePushDevice } from '@/modules/notifications/hooks/use-push-device';
 import { useNotificationTaps } from '@/modules/notifications/hooks/use-notification-taps';
 import { useSession } from '@/modules/auth/hooks/use-session';
+import { useRiderRole } from '@/modules/rider/hooks/use-rider-role';
+import '@/modules/rider/services/location-task';
 
 function Routes() {
   const { isSignedIn, isPending } = useSession();
-  usePushDevice(isSignedIn);
-  useNotificationTaps(!isPending);
-  if (isPending) return null;
+  const { role, isPending: rolePending } = useRiderRole(isSignedIn);
+  const isRider = isSignedIn && role === 'rider';
+  const isCustomer = isSignedIn && !isRider;
+  usePushDevice(isCustomer);
+  useNotificationTaps(!isPending && !isRider);
+  if (isPending || rolePending) return null;
   return <Stack screenOptions={{ headerShown: false }}>
     <Stack.Protected guard={!isSignedIn}>
       <Stack.Screen name="login" />
       <Stack.Screen name="registro-negocio" />
     </Stack.Protected>
-    <Stack.Protected guard={isSignedIn}>
+    <Stack.Protected guard={isRider}>
+      <Stack.Screen name="(rider)" />
+    </Stack.Protected>
+    <Stack.Protected guard={isCustomer}>
       <Stack.Screen name="index" />
       <Stack.Screen name="abarrotes" />
       <Stack.Screen name="detalle-producto" />

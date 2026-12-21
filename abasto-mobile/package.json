@@ -7,6 +7,7 @@
     "@better-auth/expo": "^1.7.31",
     "@expo/ui": "~57.0.19",
     "@gorhom/bottom-sheet": "^5.2.14",
+    "@maplibre/maplibre-react-native": "^11.5.2",
     "@react-native-community/netinfo": "12.0.1",
     "@sentry/react-native": "~7.11.0",
     "@shopify/flash-list": "2.0.2",
@@ -35,10 +36,12 @@
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",
+    "expo-task-manager": "~57.0.24",
     "expo-updates": "~57.0.29",
     "expo-web-browser": "~57.0.3",
     "lucide-react": "^1.47.0",
     "lucide-react-native": "^1.94.0",
+    "maplibre-gl": "^6.23.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
@@ -74,9 +77,29 @@
     "android": "expo start --android",
     "android:install": "expo run:android",
     "ios": "expo start --ios",
-    "web": "expo start --web",
+    "web": "node ./scripts/copy-maplibre-worker.js && expo start --web",
     "lint": "expo lint",
-    "dev:metro": "expo start --web --host localhost --port 8081"
+    "dev:metro": "node ./scripts/copy-maplibre-worker.js && expo start --web --host localhost --port 8081",
+    "test": "jest"
   },
-  "private": true
+  "private": true,
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {
+      "^.+\\.tsx?$": [
+        "babel-jest",
+        {
+          "presets": [
+            "babel-preset-expo"
+          ]
+        }
+      ]
+    },
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1"
+    },
+    "testMatch": [
+      "<rootDir>/src/**/*.test.ts"
+    ]
+  }
 }

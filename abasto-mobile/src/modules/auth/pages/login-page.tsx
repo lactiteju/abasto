@@ -12,6 +12,7 @@ import { useAppConfig } from '@/hooks/use-app-config';
 import { apiRequest, errorMessage } from '@/lib/api/client';
 import { authClient } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
+import { resolveRiderRole } from '@/modules/rider/hooks/use-rider-role';
 import { signOut } from '../hooks/use-session';
 
 const wordmark = require('../../../../assets/images/storefront-wordmark.jpg');
@@ -35,9 +36,11 @@ export default function LoginPage() {
       setBusy(false);
       return setError(result.error.code === disabledCode ? 'Tu cuenta no está activa. Comunícate con el almacén.' : result.error.status === 401 || result.error.status === 400 ? 'Usuario o contraseña incorrectos.' : 'No se pudo iniciar sesión. Intenta de nuevo.');
     }
-    // Only store customers use this app: staff accounts sign in fine but have no customer behind them.
+    // Riders get their own view (`rider/me` answers 200). Every other account must be a store customer:
+    // staff accounts sign in fine but have no customer behind them.
     try {
-      await queryClient.fetchQuery({ queryKey: ['me'], queryFn: () => apiRequest('me', meSchema), staleTime: 0 });
+      const rider = await queryClient.fetchQuery({ queryKey: ['rider', 'me'], queryFn: resolveRiderRole, staleTime: 0 });
+      if (!rider) await queryClient.fetchQuery({ queryKey: ['me'], queryFn: () => apiRequest('me', meSchema), staleTime: 0 });
     } catch (failure) {
       await signOut();
       setError(errorMessage(failure));

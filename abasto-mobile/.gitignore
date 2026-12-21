@@ -43,3 +43,6 @@ example
 /android
 # Local Pi runtime state
 .atl/
+
+# maplibre-gl worker copied for Expo web (scripts/copy-maplibre-worker.js)
+public/maplibre-gl-worker.mjs
