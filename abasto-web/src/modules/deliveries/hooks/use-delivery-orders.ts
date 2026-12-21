@@ -55,8 +55,8 @@ export function useOrderDetail(orderId: string) {
   })
 }
 
-/** Writes of the Pedidos tab: each toasts the outcome and refreshes every delivery query. */
-export function useDeliveryOrderActions(warehouseId: string, date: string) {
+/** Runs a delivery write: toasts the outcome and refreshes every delivery query. */
+function useDeliveryRunner() {
   const queryClient = useQueryClient()
   const [pending, setPending] = useState(false)
   const run = useCallback(
@@ -80,6 +80,24 @@ export function useDeliveryOrderActions(warehouseId: string, date: string) {
     },
     [queryClient],
   )
+  return { pending, run }
+}
+
+/** «Liquidar entregas» of one rider (used in Entregas and in Repartos). */
+export function useSettleRider(warehouseId: string) {
+  const { pending, run } = useDeliveryRunner()
+  return {
+    pending,
+    settleRider: (riderId: string) =>
+      run(() => settleRiderFn({ data: { warehouseId, riderId } }), {
+        success: 'Entregas liquidadas en la caja.',
+      }),
+  }
+}
+
+/** Writes of the Pedidos tab: each toasts the outcome and refreshes every delivery query. */
+export function useDeliveryOrderActions(warehouseId: string, date: string) {
+  const { pending, run } = useDeliveryRunner()
   return {
     pending,
     editLines: (

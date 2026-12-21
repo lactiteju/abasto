@@ -179,7 +179,10 @@ Allowed: `abasto-mobile/**`, `packages/store-contracts/**`, `bun.lock`, `odd/tas
   entries in app.json (permissions texts in Spanish). Batched upload.
 - No EAS build is run (needs credentials); document the dev-build steps.
 
-## T7 — Live tracking in web
+## T7 — Live tracking in web ✅ done (visual QA pending: gentle-browser app not running)
+
+Done: `riders/services/rider-live.ts` (`getLivePositions` = `latestRiderLocations` + heading from earlier fixes; `listLiveRoutes` for model A), server fns `riders/server/rider-live.ts`, hooks `use-rider-live.ts` (15 s `refetchInterval`, not in background tabs), pure `lib/live-position.ts`, `deliveries/lib/live-view.ts`, `riders/lib/live-routes.ts`. `RouteMap` takes `riders` (car pill with initials, heading arrow, «hace N min», gray + «!» when stale >10 min); Entregas Mapa tab polls plan and positions, side panel shows última señal / «Sin señal» / stale warning. Repartos: «En ruta ahora» map (model A routes + cars + visited progress) and «Liquidar entregas» strip (`UnsettledDeliveries`, shared with Pedidos). Assign dialog disables riders whose run already has marks. Locations accepted 30 min after the last mark. «Acceso a la app» shown to warehouse managers (`canGrantRiderAccess`; catalog read-only otherwise).
+Not done: screenshots `docs/qa/entregas/t7-*.png` (browser app unavailable). Demo: 3 fixes for `rosa` posted to dev (accepted via grace window).
 Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/modules/riders/**`, `odd/tasks/entregas.md`.
 - Entregas (confirmed plan) and Repartos (Rutas tab / assignments) show each
   rider's latest position (pin with initials + "hace 2 min"), stop statuses

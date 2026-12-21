@@ -1,5 +1,5 @@
 import { Suspense, lazy, useMemo } from 'react'
-import { CarFrontIcon } from 'lucide-react'
+import { CarFrontIcon, TriangleAlertIcon } from 'lucide-react'
 
 import { useHydrated } from '#/hooks/use-hydrated'
 import { ColorDot } from '#/modules/routes/components/route-color-picker'
@@ -8,7 +8,9 @@ import {
   monitorPoints,
   progressLabel,
 } from '#/modules/deliveries/lib/plan-view'
+import { riderMarkers, runSignal } from '#/modules/deliveries/lib/live-view'
 import { runSummary } from '#/modules/deliveries/lib/stop-marks'
+import { useLivePositions, useNow } from '#/modules/riders/hooks/use-rider-live'
 import type { EntregasOverview } from '#/modules/deliveries/services/entregas-overview'
 import { formatKm, formatMinutes } from '#/modules/routes/lib/route-format'
 import { MapPlaceholder } from '#/modules/routes/components/route-map-preview'
@@ -37,8 +39,18 @@ type Props = {
 /** Mapa tab: monitoring only. Runs in color, stops by status, one card per rider. */
 export function DeliveryMapTab({ warehouse, date, runId, onRunChange }: Props) {
   const browser = useHydrated()
-  const query = useDeliveryPlan(warehouse.id, date, true)
+  const query = useDeliveryPlan(warehouse.id, date, true, { live: true })
   const runs = query.data?.plan?.runs
+  const now = useNow()
+  const live = useLivePositions(
+    warehouse.id,
+    (runs ?? []).map(({ riderId }) => riderId),
+  )
+  const positions = live.data
+  const cars = useMemo(
+    () => riderMarkers(runs ?? [], positions ?? [], now),
+    [runs, positions, now],
+  )
   const selected = runs?.find(({ id }) => id === runId)
   const points = useMemo(() => monitorPoints(runs ?? []), [runs])
   const others = useMemo(
@@ -81,6 +93,7 @@ export function DeliveryMapTab({ warehouse, date, runId, onRunChange }: Props) {
             color={selected?.color}
             path={selected?.geometry?.coordinates ?? null}
             others={others}
+            riders={cars}
             fitKey={`${date}:${selected?.id ?? 'all'}:${runs?.length ?? 0}`}
             onSelectRoute={onRunChange}
           />
@@ -98,6 +111,7 @@ export function DeliveryMapTab({ warehouse, date, runId, onRunChange }: Props) {
         {runs?.map((run) => {
           const summary = runSummary(run.stops)
           const active = run.id === selected?.id
+          const signal = runSignal(run.riderId, positions ?? [], now)
           return (
             <button
               key={run.id}
@@ -124,16 +138,25 @@ export function DeliveryMapTab({ warehouse, date, runId, onRunChange }: Props) {
                 Efectivo reportado {formatCents(summary.reportedCents)} de{' '}
                 {formatCents(summary.expectedCents)}
               </span>
-              <span className="text-xs text-ink-muted">
-                Última señal: Sin señal
+              <span
+                className={cn(
+                  'flex items-center gap-1.5 text-xs',
+                  signal.stale ? 'font-[650] text-[#7d5a14]' : 'text-ink-muted',
+                )}
+              >
+                {signal.stale && (
+                  <TriangleAlertIcon size={14} aria-hidden="true" />
+                )}
+                Última señal: {signal.label}
+                {signal.stale && ' · sin señal reciente'}
               </span>
             </button>
           )
         })}
         <p className="text-xs text-ink-muted">
-          El mapa solo monitorea: el repartidor marca las entregas desde su
-          teléfono. Los autos aparecen cuando el repartidor comparte su
-          ubicación.
+          El mapa solo monitorea y se actualiza cada 15 segundos: el repartidor
+          marca las entregas desde su teléfono. Los autos aparecen cuando
+          comparte su ubicación; en gris, sin señal en más de 10 minutos.
         </p>
       </div>
     </div>

@@ -127,3 +127,14 @@ export function monitorPoints(runs: ReadonlyArray<PlanRunView>): MapPoint[] {
 /** «5 de 12»: stops marked (delivered or not) over all the run's stops. */
 export const progressLabel = (run: Pick<PlanRunView, 'stops'>) =>
   `${run.stops.filter((stop) => stop.status !== 'Pendiente').length} de ${run.stops.length}`
+
+/** Riders whose run already has a mark: their orders can no longer change. */
+export function startedRiderIds(
+  runs: ReadonlyArray<Pick<PlanRunView, 'riderId' | 'stops'>>,
+): Set<string> {
+  return new Set(
+    runs
+      .filter((run) => run.stops.some((stop) => stop.status !== 'Pendiente'))
+      .map((run) => run.riderId),
+  )
+}

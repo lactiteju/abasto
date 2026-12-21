@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { PageHeading } from '#/components/page-heading'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { RoutesSection } from '#/modules/routes/components/routes-section'
+import { LiveRoutesPanel } from '#/modules/riders/components/live-routes-panel'
+import { UnsettledDeliveries } from '#/modules/deliveries/components/unsettled-deliveries'
 import { WarningInline } from '#/modules/inventory/components/info-blocks'
 import { AssignmentProductsDialog } from '#/modules/riders/components/assignment-products-dialog'
 import { AssignmentsSection } from '#/modules/riders/components/assignments-section'
@@ -143,6 +145,11 @@ export function RepartosPage({
             : 'La caja de este almacén está cerrada. Para liquidar un reparto necesitarás abrirla en Ventas.'}
         </WarningInline>
       )}
+      <UnsettledDeliveries warehouseId={selected.id} className="mb-5" />
+      <LiveRoutesPanel
+        warehouseId={selected.id}
+        origin={overview.warehouseLocation}
+      />
       <AssignmentsSection
         assignments={overview.assignments}
         canAssign={blockedReason === null}
@@ -179,9 +186,10 @@ export function RepartosPage({
           setOpen({ kind: action, assignment })
         }}
       />
-      {overview.canManageRiders && (
+      {(overview.canManageRiders || overview.canGrantRiderAccess) && (
         <RidersCatalog
           riders={overview.riders}
+          canEdit={overview.canManageRiders}
           onRouteIds={onRoute}
           onNew={() => setOpen({ kind: 'rider' })}
           onRename={(rider) => setOpen({ kind: 'rider', rider })}

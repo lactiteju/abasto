@@ -8,7 +8,7 @@
  * A rider only ever reads and marks their own rows. Stop marks reuse the
  * stop-mark services with the rider actor (they never post cash).
  */
-import { and, asc, eq, inArray, lt, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { customers } from '#/modules/customers/db/schema'
@@ -43,6 +43,8 @@ import { warehouses } from '#/modules/warehouses/db/schema'
 
 export const locationRetentionDays = 7
 export const locationBatchMax = 100
+/** Fixes are still accepted this long after the last stop mark (offline tail). */
+export const locationGraceMinutes = 30
 
 type WarehousePin = {
   name: string
@@ -315,6 +317,30 @@ export async function hasActiveOuting(riderId: string): Promise<boolean> {
   return pending !== undefined
 }
 
+/** Whether the rider marked a stop of a confirmed run within the grace window. */
+async function markedWithinGrace(riderId: string): Promise<boolean> {
+  const since = new Date(now().getTime() - locationGraceMinutes * 60_000)
+  const recent = (
+    await db
+      .select({ id: deliveryPlanStops.id })
+      .from(deliveryPlanStops)
+      .innerJoin(
+        deliveryPlanRuns,
+        eq(deliveryPlanRuns.id, deliveryPlanStops.runId),
+      )
+      .innerJoin(deliveryPlans, eq(deliveryPlans.id, deliveryPlanRuns.planId))
+      .where(
+        and(
+          eq(deliveryPlanRuns.riderId, riderId),
+          eq(deliveryPlans.status, 'Confirmado'),
+          gte(deliveryPlanStops.markedAt, since),
+        ),
+      )
+      .limit(1)
+  ).at(0)
+  return recent !== undefined
+}
+
 /** Marks a stop of the rider's own run delivered (cash is only declared). */
 export function markStopAsRider(
   rider: SignedRider,
@@ -411,7 +437,8 @@ export type LocationFix = {
 }
 
 /**
- * Stores a batch of fixes of the rider while an outing is active. Fixes from
+ * Stores a batch of fixes of the rider while an outing is active, or within
+ * `locationGraceMinutes` of its last stop mark (the phone may upload late). Fixes from
  * the future are clamped to the server time; fixes older than the retention
  * window are dropped. Returns how many were stored. Old rows of the rider are
  * deleted on every call (indexed by rider and time).
@@ -426,7 +453,12 @@ export async function recordRiderLocations(
       `Envía entre 1 y ${locationBatchMax} ubicaciones.`,
     )
   }
-  if (!(await hasActiveOuting(rider.riderId))) throw noOuting()
+  if (
+    !(await hasActiveOuting(rider.riderId)) &&
+    !(await markedWithinGrace(rider.riderId))
+  ) {
+    throw noOuting()
+  }
   const stamp = now()
   const oldest = new Date(stamp.getTime() - locationRetentionDays * 86_400_000)
   const rows = fixes

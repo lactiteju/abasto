@@ -2,6 +2,8 @@ import { useState } from 'react'
 
 import { LargeDialog } from '#/components/large-dialog'
 import { NativeSelect } from '#/components/native-select'
+import { useDeliveryPlan } from '#/modules/deliveries/hooks/use-delivery-plan'
+import { startedRiderIds } from '#/modules/deliveries/lib/plan-view'
 import { useDeliveryOrderActions } from '#/modules/deliveries/hooks/use-delivery-orders'
 import { ActionButton } from '#/modules/inventory/components/action-button'
 import { formatCents } from '#/modules/pricing/lib/money'
@@ -28,7 +30,13 @@ export function AssignRiderDialog({
   onClose,
 }: Props) {
   const actions = useDeliveryOrderActions(warehouseId, date)
-  const [riderId, setRiderId] = useState(riders[0]?.id ?? '')
+  const plan = useDeliveryPlan(warehouseId, date, true)
+  const started = startedRiderIds(plan.data?.plan?.runs ?? [])
+  const available = riders.filter(({ id }) => !started.has(id))
+  const [picked, setPicked] = useState('')
+  const riderId = available.some(({ id }) => id === picked)
+    ? picked
+    : (available[0]?.id ?? '')
   const total = orders.reduce((sum, o) => sum + o.totalCents, 0)
   return (
     <LargeDialog
@@ -40,24 +48,37 @@ export function AssignRiderDialog({
         {orders.length === 1 ? '1 pedido' : `${orders.length} pedidos`} ·{' '}
         {formatCents(total)} por cobrar
       </p>
-      {riders.length ? (
+      {available.length ? (
         <label className="grid gap-1 text-sm font-[650] text-[#503f45]">
           Repartidor
           <NativeSelect
             value={riderId}
-            onChange={(event) => setRiderId(event.target.value)}
+            onChange={(event) => setPicked(event.target.value)}
           >
             {riders.map((rider) => (
-              <option key={rider.id} value={rider.id}>
-                {rider.name}
+              <option
+                key={rider.id}
+                value={rider.id}
+                disabled={started.has(rider.id)}
+              >
+                {started.has(rider.id)
+                  ? `${rider.name} (ya salió a repartir)`
+                  : rider.name}
               </option>
             ))}
           </NativeSelect>
         </label>
       ) : (
         <p role="status" className="text-sm text-[#a1372e]">
-          No hay repartidores libres: los que tienen un reparto en ruta se
-          liquidan primero en Repartos.
+          {riders.length
+            ? 'Los repartidores libres ya iniciaron su recorrido de este día: ya no se les pueden agregar pedidos.'
+            : 'No hay repartidores libres: los que tienen un reparto en ruta se liquidan primero en Repartos.'}
+        </p>
+      )}
+      {started.size > 0 && available.length > 0 && (
+        <p className="text-xs text-[#9c898f]">
+          Quien ya marcó una entrega de este día no aparece disponible: su
+          recorrido ya inició.
         </p>
       )}
       <p className="text-xs text-[#9c898f]">

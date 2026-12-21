@@ -19,6 +19,8 @@ import {
   pathSourceId,
 } from '#/modules/routes/lib/route-map-layers'
 import type { MapPath, OtherRoute } from '#/modules/routes/lib/route-map-layers'
+import { riderMarkerElement } from '#/modules/routes/lib/rider-marker'
+import type { RiderMarker } from '#/modules/routes/lib/rider-marker'
 
 type Origin = { latitude: number; longitude: number }
 
@@ -45,6 +47,8 @@ type RouteMapProps = {
   others?: ReadonlyArray<OtherRoute>
   /** Called when the line of another route is clicked (instead of adding a point). */
   onSelectRoute?: (routeId: string) => void
+  /** Riders drawn as car pills at their latest position. */
+  riders?: ReadonlyArray<RiderMarker>
   /** Index of the point to emphasize (hovered in the list). */
   highlight?: number | null
   /** Changing it fits the view to the markers and paths again. */
@@ -121,6 +125,7 @@ export function RouteMap({
   color = DEFAULT_COLOR,
   others,
   onSelectRoute,
+  riders,
   highlight = null,
   fitKey,
   onAdd,
@@ -130,6 +135,7 @@ export function RouteMap({
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const markers = useRef<Array<Marker>>([])
+  const riderMarkers = useRef<Array<Marker>>([])
   const library = useRef<typeof MapLibre | null>(null)
   const handlers = useRef({ onAdd, onMove, onSelectRoute })
   handlers.current = { onAdd, onMove, onSelectRoute }
@@ -296,6 +302,18 @@ export function RouteMap({
       map.moveLayer(pathLineId(item.id))
     }
   }, [ready, paths])
+
+  useEffect(() => {
+    const map = mapRef.current
+    const maplibre = library.current
+    if (!ready || !map || !maplibre) return
+    riderMarkers.current.forEach((marker) => marker.remove())
+    riderMarkers.current = (riders ?? []).map((rider) =>
+      new maplibre.Marker({ element: riderMarkerElement(rider) })
+        .setLngLat([rider.longitude, rider.latitude])
+        .addTo(map),
+    )
+  }, [ready, riders])
 
   useEffect(() => {
     markers.current.slice(origin ? 1 : 0).forEach((marker, index) => {

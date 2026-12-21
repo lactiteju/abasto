@@ -5,6 +5,7 @@ import {
   mapPoints,
   parsePlanDate,
   shiftStop,
+  startedRiderIds,
   UNASSIGNED_COLOR,
 } from '#/modules/deliveries/lib/plan-view'
 import type {
@@ -115,5 +116,19 @@ describe('monitoring helpers', () => {
       '#111111',
     ])
     expect(progressLabel(sample)).toBe('2 de 3')
+  })
+})
+
+describe('startedRiderIds', () => {
+  const marked = (status: 'Pendiente' | 'Entregado' | 'No entregado') => ({
+    status,
+  })
+  test('lists riders with at least one mark', () => {
+    const runs = [
+      { riderId: 'a', stops: [marked('Pendiente'), marked('Entregado')] },
+      { riderId: 'b', stops: [marked('Pendiente')] },
+      { riderId: 'c', stops: [marked('No entregado')] },
+    ] as never
+    expect([...startedRiderIds(runs)].sort()).toEqual(['a', 'c'])
   })
 })

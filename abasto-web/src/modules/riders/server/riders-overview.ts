@@ -39,6 +39,7 @@ export async function getRidersOverview(
       selectedId: null,
       now,
       canManageRiders: false,
+      canGrantRiderAccess: false,
       riders: [],
       routes: [],
       warehouseLocation: null,
@@ -91,6 +92,7 @@ export async function getRidersOverview(
     selectedId: selected.id,
     now,
     canManageRiders: can(actor, 'riders.manage'),
+    canGrantRiderAccess: can(actor, 'warehouse.manage', selected.id),
     riders,
     routes: routes.map(({ id, name, defaultRiderId }) => ({
       id,

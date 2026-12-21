@@ -9,6 +9,7 @@ import type {
   StopFailReason,
 } from '#/modules/deliveries/lib/stop-marks'
 import { unwrap } from '#/lib/boundary'
+import { liveRefetch } from '#/modules/riders/hooks/use-rider-live'
 import type { Result } from '#/lib/boundary'
 import {
   confirmPlanFn,
@@ -29,10 +30,12 @@ export function useDeliveryPlan(
   warehouseId: string,
   date: string,
   enabled: boolean,
+  options: { live?: boolean } = {},
 ) {
   return useQuery({
     queryKey: deliveryPlanKey(warehouseId, date),
     enabled,
+    ...(options.live ? liveRefetch : {}),
     queryFn: async () =>
       unwrap(await deliveryPlanFn({ data: { warehouseId, date } })),
   })

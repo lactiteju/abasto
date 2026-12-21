@@ -43,6 +43,10 @@ import {
   recordRiderLocations,
   visitRoutePoint,
 } from '#/modules/riders/services/rider-outing'
+import {
+  getLivePositions,
+  listLiveRoutes,
+} from '#/modules/riders/services/rider-live'
 import { createRider } from '#/modules/riders/services/riders'
 import { routePoints, routes } from '#/modules/routes/db/schema'
 import type { RoutingProvider } from '#/modules/routes/services/routing'
@@ -378,7 +382,7 @@ describe('locations', () => {
     expect(await db.select().from(riderLocations)).toHaveLength(1)
   })
 
-  test('stops being accepted once every stop is marked', async () => {
+  test('keeps accepting for 30 minutes after the last mark, then stops', async () => {
     const fx = await setup()
     onPlanDay(fx)
     for (const stop of fx.plan.runs[0].stops) {
@@ -388,9 +392,73 @@ describe('locations', () => {
       })
     }
     expect(
+      await recordRiderLocations(fx.luisSession, [fix(new Date())]),
+    ).toEqual({ accepted: 1 })
+    useClock(() => new Date(`${fx.date}T15:20:00Z`))
+    expect(
+      await recordRiderLocations(fx.luisSession, [fix(new Date())]),
+    ).toEqual({ accepted: 1 })
+    useClock(() => new Date(`${fx.date}T15:31:00Z`))
+    expect(
       (await errorOf(recordRiderLocations(fx.luisSession, [fix(new Date())])))
         .code,
     ).toBe('conflict')
+  })
+})
+
+describe('live tracking (web)', () => {
+  test('gives the latest fix with a heading, only for the warehouse riders', async () => {
+    const fx = await setup()
+    onPlanDay(fx)
+    const stamp = new Date(`${fx.date}T14:58:00Z`)
+    const later = new Date(`${fx.date}T14:59:00Z`)
+    await db.insert(riderLocations).values([
+      {
+        riderId: fx.luis.id,
+        latitude: 19.4,
+        longitude: -99.13,
+        recordedAt: stamp,
+      },
+      {
+        riderId: fx.luis.id,
+        latitude: 19.41,
+        longitude: -99.13,
+        recordedAt: later,
+      },
+    ])
+    const live = await getLivePositions(fx.staffA, {
+      warehouseId: fx.a.id,
+      riderIds: [fx.luis.id, fx.marta.id],
+    })
+    expect(live).toHaveLength(1)
+    expect(live[0]).toMatchObject({
+      riderId: fx.luis.id,
+      latitude: 19.41,
+      heading: 0,
+    })
+    expect(
+      await getLivePositions(fx.staffA, {
+        warehouseId: fx.a.id,
+        riderIds: ['not-a-uuid'],
+      }),
+    ).toEqual([])
+  })
+
+  test('another warehouse staff cannot read them; no open assignment means no routes', async () => {
+    const fx = await setup()
+    expect(
+      (
+        await errorOf(
+          getLivePositions(fx.managerB, {
+            warehouseId: fx.a.id,
+            riderIds: [fx.luis.id],
+          }),
+        )
+      ).code,
+    ).toBe('forbidden')
+    expect(await listLiveRoutes(fx.staffA, { warehouseId: fx.a.id })).toEqual(
+      [],
+    )
   })
 })
 

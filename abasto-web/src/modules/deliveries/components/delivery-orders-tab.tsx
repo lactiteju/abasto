@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
-import { PackageIcon, TruckIcon, WalletIcon } from 'lucide-react'
+import { PackageIcon, TruckIcon } from 'lucide-react'
 
 import { CellNote, DataTable, TableWrap, Td, Th } from '#/components/data-table'
 import { RowActionsMenu } from '#/components/row-actions-menu'
 import { StatusBadge } from '#/components/status-badge'
 import { AssignRiderDialog } from '#/modules/deliveries/components/assign-rider-dialog'
 import { CorrectStopDialog } from '#/modules/deliveries/components/correct-stop-dialog'
+import { UnsettledDeliveries } from '#/modules/deliveries/components/unsettled-deliveries'
 import { DeliveryProductsDialog } from '#/modules/deliveries/components/delivery-products-dialog'
 import {
   useDeliveryOrderActions,
   useDeliveryOrders,
-  useUnsettled,
 } from '#/modules/deliveries/hooks/use-delivery-orders'
 import { isAssignable, isEditable } from '#/modules/deliveries/lib/order-stage'
 import type { DeliveryOrderRow } from '#/modules/deliveries/services/delivery-orders'
@@ -32,7 +32,6 @@ type Open =
 /** Pedidos tab: the day's delivery orders, review, ready flag and hand-off to riders. */
 export function DeliveryOrdersTab({ warehouseId, date, riders }: Props) {
   const query = useDeliveryOrders(warehouseId, date)
-  const unsettled = useUnsettled(warehouseId)
   const actions = useDeliveryOrderActions(warehouseId, date)
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [open, setOpen] = useState<Open>()
@@ -67,26 +66,7 @@ export function DeliveryOrdersTab({ warehouseId, date, riders }: Props) {
 
   return (
     <div className="grid gap-4">
-      {unsettled.data?.map((rider) => (
-        <div
-          key={rider.riderId}
-          className="flex flex-wrap items-center gap-3 rounded-[10px] bg-[#fff0d1] p-3 text-sm text-[#7d5a14]"
-        >
-          <WalletIcon size={18} aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            {rider.riderName} entregó {rider.stops}{' '}
-            {rider.stops === 1 ? 'pedido' : 'pedidos'} (
-            {formatCents(rider.totalCents)}); reportó{' '}
-            {formatCents(rider.reportedCents)}. Falta cobrarlos en caja.
-          </span>
-          <ActionButton
-            disabled={actions.pending}
-            onClick={() => void actions.settleRider(rider.riderId)}
-          >
-            Liquidar entregas
-          </ActionButton>
-        </div>
-      ))}
+      <UnsettledDeliveries warehouseId={warehouseId} />
       <div className="flex flex-wrap items-center gap-3">
         <ActionButton
           tone="primary"

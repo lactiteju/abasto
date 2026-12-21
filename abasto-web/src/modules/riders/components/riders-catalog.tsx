@@ -24,6 +24,8 @@ import type { Rider } from '#/modules/riders/services/riders'
 
 type RidersCatalogProps = {
   riders: ReadonlyArray<Rider>
+  /** Owner: add, rename, (de)activate. Managers only handle the app access. */
+  canEdit: boolean
   /** Riders with an assignment "En ruta": they cannot get a new one. */
   onRouteIds: ReadonlySet<string>
   onNew: () => void
@@ -31,9 +33,10 @@ type RidersCatalogProps = {
   onAccess: (rider: Rider) => void
 }
 
-/** The warehouse's riders (owner only): add, rename, activate or deactivate. */
+/** The warehouse's riders: the owner edits them; managers also give app access. */
 export function RidersCatalog({
   riders,
+  canEdit,
   onRouteIds,
   onNew,
   onRename,
@@ -46,10 +49,12 @@ export function RidersCatalog({
         title="Repartidores"
         description="Quién puede recibir producto en este almacén. Un repartidor inactivo no recibe repartos nuevos."
         action={
-          <ActionButton onClick={onNew}>
-            <PlusIcon size={19} />
-            Nuevo repartidor
-          </ActionButton>
+          canEdit ? (
+            <ActionButton onClick={onNew}>
+              <PlusIcon size={19} />
+              Nuevo repartidor
+            </ActionButton>
+          ) : undefined
         }
       />
       {riders.length ? (
@@ -86,14 +91,18 @@ export function RidersCatalog({
                       <RowActionsMenu
                         label={`Acciones de ${rider.name}`}
                         items={[
-                          {
-                            key: 'rename',
-                            label: 'Renombrar',
-                            icon: (
-                              <PencilIcon className="size-4 text-[#927981]" />
-                            ),
-                            onSelect: () => onRename(rider),
-                          },
+                          ...(canEdit
+                            ? [
+                                {
+                                  key: 'rename',
+                                  label: 'Renombrar',
+                                  icon: (
+                                    <PencilIcon className="size-4 text-[#927981]" />
+                                  ),
+                                  onSelect: () => onRename(rider),
+                                },
+                              ]
+                            : []),
                           {
                             key: 'access',
                             label: rider.userId
@@ -102,15 +111,24 @@ export function RidersCatalog({
                             icon: <KeyRoundIcon className="size-4" />,
                             onSelect: () => onAccess(rider),
                           },
-                          {
-                            key: 'active',
-                            label: rider.active ? 'Desactivar' : 'Activar',
-                            icon: <PowerIcon className="size-4" />,
-                            destructive: rider.active,
-                            disabled: actions.pending,
-                            onSelect: () =>
-                              void actions.setActive(rider.id, !rider.active),
-                          },
+                          ...(canEdit
+                            ? [
+                                {
+                                  key: 'active',
+                                  label: rider.active
+                                    ? 'Desactivar'
+                                    : 'Activar',
+                                  icon: <PowerIcon className="size-4" />,
+                                  destructive: rider.active,
+                                  disabled: actions.pending,
+                                  onSelect: () =>
+                                    void actions.setActive(
+                                      rider.id,
+                                      !rider.active,
+                                    ),
+                                },
+                              ]
+                            : []),
                         ]}
                       />
                     </span>

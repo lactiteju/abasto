@@ -21,8 +21,10 @@ export type RidersOverview = {
   selectedId: string | null
   /** Server time, so dates render the same on server and client. */
   now: Date
-  /** Only the owner sees and edits the riders catalog. */
+  /** Only the owner adds, renames and (de)activates riders. */
   canManageRiders: boolean
+  /** Owner or the warehouse's manager: creates the rider's app sign-in. */
+  canGrantRiderAccess: boolean
   riders: Array<Rider>
   /** Active routes of the warehouse, by name. */
   routes: Array<AssignableRoute>
