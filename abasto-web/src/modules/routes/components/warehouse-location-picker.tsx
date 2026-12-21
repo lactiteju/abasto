@@ -20,9 +20,12 @@ type Chosen = { latitude: number; longitude: number }
 export function WarehouseLocationPicker({
   warehouseId,
   warehouseName,
+  onSaved,
 }: {
   warehouseId: string
   warehouseName: string
+  /** Called once the location is stored (for pages that do not refetch themselves). */
+  onSaved?: () => void
 }) {
   const actions = useRouteActions(warehouseId)
   const browser = useMountedAfterHydration()
@@ -39,7 +42,9 @@ export function WarehouseLocationPicker({
           disabled={!chosen || actions.pending}
           onClick={() =>
             chosen &&
-            void actions.setLocation(chosen.latitude, chosen.longitude)
+            void actions
+              .setLocation(chosen.latitude, chosen.longitude)
+              .then((done) => done && onSaved?.())
           }
         >
           <MapPinIcon size={18} />

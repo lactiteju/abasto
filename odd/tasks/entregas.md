@@ -57,6 +57,93 @@ Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/
   Riders already on route are rejected. Document the chosen stock semantics.
 - Server fns with authz `warehouse.operate`. Tests with DB setup.
 
+## T3 — Módulo Entregas (UI) ✅ done (visual QA pending: no dev server on :3200)
+
+Done: page `/entregas` (search `almacen`, `fecha`, `run`; sidebar "Entregas" after Repartos) in `deliveries/components/{entregas-page,entregas-workspace,day-controls,runs-panel,run-stops-list}.tsx`, hook `use-delivery-plan.ts`, pure `lib/plan-view.ts` (+tests), overview server fn `entregas-overview` (default date = next delivery date). Reuses `RouteMap` (now accepts per-pin `text`/`color` and a `fitKey`), `ColorDot`, accordion pattern and `WarehouseLocationPicker` (new `onSaved`). `getDeliveryPlan` now also returns `unplannedOrders` and stops carry `cashTenderedCents` (additive). Dev seed: `deliveries/scripts/seed-delivery-demo.ts`.
+Deviations: summary shows pedidos + total (no "cajas": plan view has no order lines); extra free load at confirm is not in the UI (hint points to Repartos after confirming; `confirmPlanFn` still accepts `extraLoads`).
+Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/routes/entregas.tsx`, `abasto-web/src/routeTree.gen.ts`, `abasto-web/src/config/navigation.ts`, `abasto-web/src/components/route-skeletons/**`, `docs/qa/entregas/**`, `odd/tasks/entregas.md`.
+- Sidebar entry **"Entregas"** (own page `/entregas`, search params `almacen`,
+  `fecha` default = next delivery date, `run` selected). Visible to owner and
+  warehouse managers; hidden when `deliveryEnabled` is off? → show it but with
+  a clear "Activa el reparto a domicilio en Configuración" state.
+- Same map-first layout as Rutas (reuse `RouteMap` multi-route + MapLibre
+  loader): all runs in their colors + order pins (unassigned/gray), warehouse
+  pin. Side panel: date picker, summary (pedidos, cajas, total $), riders
+  multi-select → "Proponer reparto"; then accordion per run (color, rider,
+  nº paradas, km · min, total a cobrar) listing stops in order (cliente,
+  dirección, total, cambio), with move-to-rider (select) and up/down reorder;
+  "Confirmar plan" with optional extra load per rider (reuse the existing
+  assign load picker if practical, else link to Repartos). Confirmed plan is
+  read-only with stop statuses.
+- Empty states: no orders for that date; warehouse without coordinates (reuse
+  location picker); delivery disabled.
+- Responsive (map top on mobile). Pure-lib tests; tsc, lint, build.
+
+## T4 — Seguimiento y cierre (web + API)
+Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/orders/**`, `abasto-web/drizzle/**`, `odd/tasks/entregas.md`.
+- Stop-level transitions as services (used by web now and by the rider API in
+  T6): `markStopDelivered(stop, cashReportedCents?)` (reuses `markDelivered`
+  money/stock flow), `markStopFailed(stop, reason)` with reasons (No estaba,
+  No quiso, Dirección no encontrada, Otro) → order back to Reservado-pending
+  with option "Reprogramar" (next delivery date, back to unplanned pool) or
+  "Cancelar y regresar stock". Idempotent by stop + client mark id.
+- Orders cancelled after confirm → their stop becomes No entregado (cancelado).
+- Close of run: summary per rider (entregados, no entregados, efectivo
+  reportado vs cobrado) shown in the confirmed plan in Entregas; staff can mark
+  stops from the web too. Tests.
+
+## T5 — Rider accounts + rider mobile API
+Allowed: `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/access/**`, `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/modules/store/server/**`, `abasto-web/src/routes/api/**`, `abasto-web/src/db/**`, `abasto-web/drizzle/**`, `packages/store-contracts/**`, `odd/tasks/entregas.md`.
+- Riders can get a login (owner/manager creates username + password from the
+  riders catalog in Repartos, like customer store access; reuse better-auth
+  and the existing mobile auth). Role `rider` linked to `riders.id`.
+- `/api/mobile/v1/rider/*` (contracts in `@abasto/store-contracts`):
+  `GET today` → active outing (model A: assignment + its route path/points with
+  colors; model B: confirmed run stops in order with customer, address, phone,
+  total, cash tendered, status, path), `POST stops/:id/mark` (delivered with
+  cash / failed with reason; idempotency key; accepts `markedAt` from offline
+  queue), `POST points/:id/visit` (model A route point visited, new table),
+  `POST location` (batch of {lat,lng,accuracy,recordedAt}; only while an outing
+  is active; table `rider_locations`, keep latest per rider + 7-day history).
+  Rider auth required; a rider only sees their own outing. Rate limits sane.
+- `GET config` exposes `features.riderApp`.
+- Tests for authz, idempotency, offline timestamps.
+
+## T6 — Mobile rider view
+Allowed: `abasto-mobile/**`, `packages/store-contracts/**`, `bun.lock`, `odd/tasks/entregas.md`.
+- Keep the customer app intact; after login, rider role routes to a rider
+  stack (expo-router group). Minimal Uber-like screen: full map with path,
+  own position, stops/points numbered; bottom sheet with next stop card
+  (cliente, dirección, total, "Paga con $X → cambio $Y", Llamar, Navegar →
+  Google Maps/Waze deep link), actions Entregado (+ cash input prefilled with
+  total) / No entregado (reason); list of all stops; progress "5 de 12".
+  Model A: route points with "Visitado" toggle.
+- Map: MapLibre React Native (`@maplibre/maplibre-react-native`) on native,
+  `maplibre-gl` on web via a `.web.tsx` split so it can be QA'd in Expo web.
+  Same tile style as web (MapTiler key via env, OSM raster fallback dev).
+- Offline queue (AsyncStorage/SQLite already used?) for marks and visits with
+  retry; UI shows "Pendiente de enviar".
+- Background location (expo-location + expo-task-manager) only during an
+  active outing; foreground service notification on Android; config plugin
+  entries in app.json (permissions texts in Spanish). Batched upload.
+- No EAS build is run (needs credentials); document the dev-build steps.
+
+## T7 — Live tracking in web
+Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/modules/riders/**`, `odd/tasks/entregas.md`.
+- Entregas (confirmed plan) and Repartos (Rutas tab / assignments) show each
+  rider's latest position (pin with initials + "hace 2 min"), stop statuses
+  live; polling every 15 s with TanStack Query (no websockets yet); stale
+  (>10 min) indicator.
+
+## T8 — Venta en el camino (model A)
+Allowed: `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/store/server/**`, `abasto-web/drizzle/**`, `packages/store-contracts/**`, `abasto-mobile/**`, `odd/tasks/entregas.md`.
+- Rider records a sale from their load: customer (existing customers of the
+  warehouse, or "Público general"), products from the load with remaining
+  qty, customer's price rules (reuse pricing), cash. Stored as rider sales
+  linked to the assignment; settlement prefill uses them (sold quantities and
+  expected cash). Offline queue like T6. Web shows the sales in the
+  assignment detail.
+
 Decisions — rider profile in the mobile app (user, 21 dic 2026):
 - **Same mobile app, view by role.** Riders get their own login (owner creates
   it, like customer store access); a rider session sees only the rider view.

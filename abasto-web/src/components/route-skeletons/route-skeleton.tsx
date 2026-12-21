@@ -65,6 +65,15 @@ const sections: Array<[prefix: string, view: () => ReactNode]> = [
     ),
   ],
   [
+    '/entregas',
+    () => (
+      <>
+        <SkeletonHeading />
+        <SkeletonPanels count={2} />
+      </>
+    ),
+  ],
+  [
     '/almacenes',
     () => (
       <>

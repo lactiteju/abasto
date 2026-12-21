@@ -64,6 +64,8 @@ export type PlanStopView = {
   latitude: number
   longitude: number
   totalCents: number
+  /** What the customer says they will pay with; null when not given. */
+  cashTenderedCents: number | null
 }
 
 export type PlanRunView = {
@@ -88,10 +90,22 @@ export type PlanView = {
   runs: PlanRunView[]
 }
 
+/** A pending delivery order of the day that no run of the plan holds. */
+export type UnplannedOrderView = {
+  orderId: string
+  customerName: string
+  address: string
+  latitude: number
+  longitude: number
+  totalCents: number
+  cashTenderedCents: number | null
+}
+
 export type DeliveryPlanData = {
   plan: PlanView | null
   /** Pendiente delivery orders of that day that no run of the plan holds. */
   unplanned: number
+  unplannedOrders: UnplannedOrderView[]
 }
 
 const planNotFound = () =>
@@ -144,6 +158,7 @@ export async function readPlan(
           latitude: orderDeliveries.latitude,
           longitude: orderDeliveries.longitude,
           totalCents: orders.totalCents,
+          cashTenderedCents: orderDeliveries.cashTenderedCents,
         })
         .from(deliveryPlanStops)
         .innerJoin(
@@ -243,11 +258,30 @@ export async function getDeliveryPlan(
   const planned = new Set(
     plan?.runs.flatMap((run) => run.stops.map((stop) => stop.orderId)),
   )
-  const pending = await pendingOrders(db, input.warehouseId, input.date)
-  return {
-    plan,
-    unplanned: pending.filter((row) => !planned.has(row.orderId)).length,
-  }
+  const pending = await db
+    .select({
+      orderId: orderDeliveries.orderId,
+      customerName: customers.name,
+      address: orderDeliveries.address,
+      latitude: orderDeliveries.latitude,
+      longitude: orderDeliveries.longitude,
+      totalCents: orders.totalCents,
+      cashTenderedCents: orderDeliveries.cashTenderedCents,
+    })
+    .from(orderDeliveries)
+    .innerJoin(orders, eq(orders.id, orderDeliveries.orderId))
+    .innerJoin(customers, eq(customers.id, orders.customerId))
+    .where(
+      and(
+        eq(orderDeliveries.warehouseId, input.warehouseId),
+        eq(orderDeliveries.deliveryDate, input.date),
+        eq(orderDeliveries.status, 'Pendiente'),
+        eq(orders.status, 'Reservado'),
+      ),
+    )
+    .orderBy(asc(orders.createdAt), asc(orders.id))
+  const unplannedOrders = pending.filter((row) => !planned.has(row.orderId))
+  return { plan, unplanned: unplannedOrders.length, unplannedOrders }
 }
 
 type OrderedPath = { order: number[]; path: RoutePath | null }

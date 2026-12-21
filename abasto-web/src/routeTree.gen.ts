@@ -15,6 +15,7 @@ import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as ClientesRouteImport } from './routes/clientes'
 import { Route as ConfiguracionRouteImport } from './routes/configuracion'
 import { Route as DireccionRouteImport } from './routes/direccion'
+import { Route as EntregasRouteImport } from './routes/entregas'
 import { Route as InventarioRouteImport } from './routes/inventario'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MostradorRouteImport } from './routes/mostrador'
@@ -71,6 +72,11 @@ const ConfiguracionRoute = ConfiguracionRouteImport.update({
 const DireccionRoute = DireccionRouteImport.update({
   id: '/direccion',
   path: '/direccion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntregasRoute = EntregasRouteImport.update({
+  id: '/entregas',
+  path: '/entregas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InventarioRoute = InventarioRouteImport.update({
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/direccion': typeof DireccionRoute
+  '/entregas': typeof EntregasRoute
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mostrador': typeof MostradorRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/direccion': typeof DireccionRoute
+  '/entregas': typeof EntregasRoute
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mostrador': typeof MostradorRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/direccion': typeof DireccionRoute
+  '/entregas': typeof EntregasRoute
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mostrador': typeof MostradorRoute
@@ -329,6 +338,7 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/configuracion'
     | '/direccion'
+    | '/entregas'
     | '/inventario'
     | '/login'
     | '/mostrador'
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/configuracion'
     | '/direccion'
+    | '/entregas'
     | '/inventario'
     | '/login'
     | '/mostrador'
@@ -398,6 +409,7 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/configuracion'
     | '/direccion'
+    | '/entregas'
     | '/inventario'
     | '/login'
     | '/mostrador'
@@ -434,6 +446,7 @@ export interface RootRouteChildren {
   ClientesRoute: typeof ClientesRoute
   ConfiguracionRoute: typeof ConfiguracionRoute
   DireccionRoute: typeof DireccionRoute
+  EntregasRoute: typeof EntregasRoute
   InventarioRoute: typeof InventarioRoute
   LoginRoute: typeof LoginRoute
   MostradorRoute: typeof MostradorRoute
@@ -497,6 +510,13 @@ declare module '@tanstack/react-router' {
       path: '/direccion'
       fullPath: '/direccion'
       preLoaderRoute: typeof DireccionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entregas': {
+      id: '/entregas'
+      path: '/entregas'
+      fullPath: '/entregas'
+      preLoaderRoute: typeof EntregasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inventario': {
@@ -756,6 +776,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClientesRoute: ClientesRoute,
   ConfiguracionRoute: ConfiguracionRoute,
   DireccionRoute: DireccionRoute,
+  EntregasRoute: EntregasRoute,
   InventarioRoute: InventarioRoute,
   LoginRoute: LoginRoute,
   MostradorRoute: MostradorRoute,

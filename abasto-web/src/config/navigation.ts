@@ -4,6 +4,7 @@ import {
   CircleQuestionMark,
   House,
   LayoutGrid,
+  PackageCheck,
   ScanLine,
   Settings2,
   Truck,
@@ -25,6 +26,7 @@ export type NavItem = {
     | '/catalogo'
     | '/inventario'
     | '/repartos'
+    | '/entregas'
     | '/almacenes'
     | '/configuracion'
     | '/reportes'
@@ -37,6 +39,7 @@ export const primaryNav: Array<NavItem> = [
   { label: 'Catálogo', icon: LayoutGrid, to: '/catalogo' },
   { label: 'Inventario', icon: Boxes, to: '/inventario' },
   { label: 'Repartos', icon: Truck, to: '/repartos' },
+  { label: 'Entregas', icon: PackageCheck, to: '/entregas' },
   // A manager only sees their own warehouse there, which Inventario already shows.
   { label: 'Almacenes', icon: Warehouse, to: '/almacenes', ownerOnly: true },
   { label: 'Reportes', icon: ChartColumn, to: '/reportes' },

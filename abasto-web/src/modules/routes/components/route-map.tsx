@@ -25,7 +25,14 @@ type Origin = { latitude: number; longitude: number }
 type RouteMapProps = {
   /** Null: no warehouse yet; the map starts on a default view. */
   origin: Origin | null
-  points: ReadonlyArray<Pick<DraftPoint, 'latitude' | 'longitude' | 'label'>>
+  points: ReadonlyArray<
+    Pick<DraftPoint, 'latitude' | 'longitude' | 'label'> & {
+      /** Pin text instead of the 1-based index. */
+      text?: string
+      /** Pin fill instead of the default raspberry. */
+      color?: string
+    }
+  >
   /** GeoJSON LineString coordinates ([lng, lat]); null hides the path. */
   path: ReadonlyArray<ReadonlyArray<number>> | null
   /** The path no longer matches the points: drawn faded. */
@@ -40,6 +47,8 @@ type RouteMapProps = {
   onSelectRoute?: (routeId: string) => void
   /** Index of the point to emphasize (hovered in the list). */
   highlight?: number | null
+  /** Changing it fits the view to the markers and paths again. */
+  fitKey?: string
   /** Without both handlers the map is read-only. */
   onAdd?: (latitude: number, longitude: number) => void
   onMove?: (index: number, latitude: number, longitude: number) => void
@@ -113,6 +122,7 @@ export function RouteMap({
   others,
   onSelectRoute,
   highlight = null,
+  fitKey,
   onAdd,
   onMove,
   className,
@@ -132,6 +142,7 @@ export function RouteMap({
   const drawn = useRef(new Set<string>())
   const editable = Boolean(onAdd && onMove)
   const fitted = useRef(false)
+  const fittedKey = useRef(fitKey)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -192,12 +203,13 @@ export function RouteMap({
       : null
     const pointMarkers = points.map((point, index) => {
       const element = pin(
-        String(index + 1),
+        point.text ?? String(index + 1),
         pointPin,
         point.label
           ? `Punto ${index + 1}: ${point.label}`
           : `Punto ${index + 1}`,
       )
+      if (point.color) element.style.backgroundColor = point.color
       element.addEventListener('click', (event) => event.stopPropagation())
       const marker = new maplibre.Marker({ element, draggable: editable })
         .setLngLat([point.longitude, point.latitude])
@@ -209,6 +221,10 @@ export function RouteMap({
       return marker
     })
     markers.current = [...(originMarker ? [originMarker] : []), ...pointMarkers]
+    if (fittedKey.current !== fitKey) {
+      fittedKey.current = fitKey
+      fitted.current = false
+    }
     if (!fitted.current) {
       fitted.current = true
       const coordinates = fitCoordinates({
@@ -222,7 +238,7 @@ export function RouteMap({
         map.fitBounds(bounds, { padding: 60, duration: 0, maxZoom: 15 })
       }
     }
-  }, [ready, origin, points, editable])
+  }, [ready, origin, points, editable, fitKey])
 
   useEffect(() => {
     const map = mapRef.current
