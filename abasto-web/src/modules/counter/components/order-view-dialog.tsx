@@ -19,7 +19,7 @@ import { messageOf } from '#/hooks/use-action-runner'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
 import {
   appliedRuleLabel,
-  expiryLabel,
+  reservedNote,
   hasCustomerRule,
   orderCode,
 } from '#/modules/counter/lib/order-format'
@@ -104,8 +104,8 @@ export function OrderViewDialog({
       </CounterDialog>
     )
   }
-  const allowed = availableActions(order.status)
-  const gate = chargeGate(order.status, drawerOpen)
+  const allowed = availableActions(order.status, order.fulfillment)
+  const gate = chargeGate(order.status, drawerOpen, order.fulfillment)
   const showRules = hasCustomerRule(order.lines)
 
   return (
@@ -118,7 +118,7 @@ export function OrderViewDialog({
       <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#8d6f79]">
         <StatusBadge status={order.status} />
         {order.status === 'Reservado' && (
-          <span>{expiryLabel(order.expiresAt, now)}</span>
+          <span>{reservedNote(order, now)}</span>
         )}
         <span>Total {formatCents(order.totalCents)}</span>
         {order.notes && <span>Nota: {order.notes}</span>}
@@ -160,6 +160,17 @@ export function OrderViewDialog({
                 </Td>
               </tr>
             ))}
+            {order.deliveryFeeCents > 0 && (
+              <tr>
+                <Td>Envío a domicilio</Td>
+                <Td>1</Td>
+                {showRules && <Td />}
+                <Td>{formatCents(order.deliveryFeeCents)}</Td>
+                {showRules && <Td />}
+                <Td>{formatCents(order.deliveryFeeCents)}</Td>
+                <Td />
+              </tr>
+            )}
           </tbody>
         </DataTable>
       </TableWrap>

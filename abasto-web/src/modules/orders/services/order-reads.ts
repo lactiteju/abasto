@@ -1,10 +1,11 @@
 import { sortOrderLines } from '#/modules/orders/lib/order-lines'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { presentations, products } from '#/modules/catalog/db/schema'
+import { orderDeliveries } from '#/modules/deliveries/db/schema'
 import { customers } from '#/modules/customers/db/schema'
 import { lots } from '#/modules/inventory/db/schema'
 import { requireWarehouse } from '#/modules/inventory/services/stock-ledger'
@@ -13,7 +14,7 @@ import {
   orderLines,
   orders,
 } from '#/modules/orders/db/schema'
-import type { OrderStatus } from '#/modules/orders/db/schema'
+import type { OrderFulfillment, OrderStatus } from '#/modules/orders/db/schema'
 import { expireOverdueOrders } from '#/modules/orders/services/expiry'
 
 type Executor = Pick<typeof db, 'select'>
@@ -24,6 +25,7 @@ export type OrderSummary = {
   customerId: string
   customerName: string
   status: OrderStatus
+  fulfillment: OrderFulfillment
   totalCents: number
   createdAt: Date
   expiresAt: Date
@@ -59,6 +61,8 @@ export type OrderDetail = OrderSummary & {
   notes: string
   createdBy: string
   closedAt: Date | null
+  /** Delivery fee already included in the total; 0 for pickup orders. */
+  deliveryFeeCents: number
   lines: Array<OrderLineDetail>
 }
 
@@ -71,6 +75,7 @@ const summaryColumns = {
   customerId: orders.customerId,
   customerName: customers.name,
   status: orders.status,
+  fulfillment: orders.fulfillment,
   totalCents: orders.totalCents,
   createdAt: orders.createdAt,
   expiresAt: orders.expiresAt,
@@ -88,9 +93,11 @@ export async function readOrder(
         notes: orders.notes,
         createdBy: orders.createdBy,
         closedAt: orders.closedAt,
+        deliveryFeeCents: sql<number>`coalesce(${orderDeliveries.feeCents}, 0)::int`,
       })
       .from(orders)
       .innerJoin(customers, eq(customers.id, orders.customerId))
+      .leftJoin(orderDeliveries, eq(orderDeliveries.orderId, orders.id))
       .where(eq(orders.id, orderId))
   ).at(0)
   if (!order) throw orderNotFound()

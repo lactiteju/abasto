@@ -82,16 +82,20 @@ export async function getSalesByProduct(
       input.supplierId,
       input.customerId,
     )})
-    select p.id::text as id, p.name, p.sku, p.unit,
+    select coalesce(p.id::text, 'delivery-fee') as id,
+      coalesce(p.name, 'Envío a domicilio') as name,
+      coalesce(p.sku, '') as sku, coalesce(p.unit, '') as unit,
       sum(s.base_quantity)::bigint as units,
       sum(s.line_total_cents)::bigint as revenue,
       round(sum(s.cost))::bigint as cost
-    from lines s join products p on p.id = s.product_id
+    from lines s left join products p on p.id = s.product_id
     group by p.id, p.name, p.sku, p.unit
     order by sum(s.line_total_cents) desc, p.name, p.sku`)
   const sold = result.rows
   const boxes = boxesOf(
-    await presentationsOf(sold.map((row) => row.id)),
+    await presentationsOf(
+      sold.map((row) => row.id).filter((id) => id !== 'delivery-fee'),
+    ),
     new Map(sold.map((row) => [row.id, row.unit])),
   )
   let exactBoxes = 0

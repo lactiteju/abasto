@@ -29,11 +29,13 @@ export function OrderRowActions({
   const note = useRemissionNote(warehouseName)
   const actions = useOrderActions()
   const [confirming, setConfirming] = useState(false)
-  const reopenable = canReopen && order.status === 'Recogido'
+  // Delivery sales are never reopened (the service refuses too).
+  const canEdit = canReopen && order.fulfillment === 'pickup'
+  const reopenable = canEdit && order.status === 'Recogido'
 
   const items = orderRowMenuItems({
     status: order.status,
-    canReopen,
+    canReopen: canEdit,
     pdfPending: note.pending,
     reopenPending: actions.pending,
     onView: () => onOpen(order.id),

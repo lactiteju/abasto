@@ -5,6 +5,7 @@ import {
   apiErrorSchema,
   cartPreviewSchema,
   catalogSchema,
+  deliveryQuoteSchema,
   incidentSchema,
   incidentsSchema,
   meSchema,
@@ -35,9 +36,19 @@ import {
   getWarehouses,
   postCancelOrder,
   postCartPreview,
+  postDeliveryQuote,
   postOrder,
   registrationPoster,
 } from '#/modules/store/server/mobile-endpoints'
+import {
+  assignRider,
+  markOnTheWay,
+} from '#/modules/deliveries/services/deliveries'
+import {
+  setDeliveryEnabled,
+  setWarehouseDelivery,
+} from '#/modules/deliveries/services/delivery-settings'
+import { createRider } from '#/modules/riders/services/riders'
 import { pickupOrder } from '#/modules/orders/services/order-actions'
 import { grantStoreAccess } from '#/modules/store/services/store-access'
 
@@ -448,5 +459,142 @@ describe('incidents', () => {
     const limited = await send(form(), limiter)
     expect(limited.status).toBe(429)
     expect((await limited.json()).error.code).toBe('rate_limited')
+  })
+})
+
+describe('home delivery (dormant)', () => {
+  const point = { lat: 19.4426, lng: -99.1332 }
+  const delivery = {
+    address: 'Calle Hidalgo 34, Centro',
+    references: 'Cortina lateral',
+    phone: '55 1234 5678',
+    ...point,
+    cashTenderedCents: 10_000,
+  }
+
+  async function withDelivery(enabled: boolean) {
+    const fx = await setup()
+    await setWarehouseDelivery(fx.owner, {
+      warehouseId: fx.a.id,
+      latitude: 19.4326,
+      longitude: -99.1332,
+      rings: [{ maxKm: 2, feeCents: 2500 }],
+    })
+    if (enabled) await setDeliveryEnabled(fx.owner, true)
+    return fx
+  }
+
+  const cart = (fx: { a: { id: string }; pieceId: string }) => ({
+    warehouseId: fx.a.id,
+    lines: [{ presentationId: fx.pieceId, quantity: 3 }],
+  })
+
+  test('config reads the setting', async () => {
+    const fx = await withDelivery(true)
+    const config = appConfigSchema.parse(
+      await (await getConfig(new Request(url('/config')))).json(),
+    )
+    expect(config.features.delivery).toBe(true)
+    await setDeliveryEnabled(fx.owner, false)
+    const off = appConfigSchema.parse(
+      await (await getConfig(new Request(url('/config')))).json(),
+    )
+    expect(off.features.delivery).toBe(false)
+  })
+
+  test('with the flag off the quote and a delivery order are 409 and pickup is untouched', async () => {
+    const fx = await withDelivery(false)
+    const quote = await postDeliveryQuote(
+      fx.post('/delivery/quote', { warehouseId: fx.a.id, ...point }),
+    )
+    expect(quote.status).toBe(409)
+    const placed = await postOrder(
+      fx.post('/orders', { ...cart(fx), fulfillment: 'delivery', delivery }),
+    )
+    expect(placed.status).toBe(409)
+    const pickup = await postOrder(fx.post('/orders', cart(fx)))
+    expect(pickup.status).toBe(200)
+    expect(orderSchema.parse(await pickup.json())).toMatchObject({
+      fulfillment: 'pickup',
+      delivery: null,
+      totalCents: 3000,
+    })
+  })
+
+  test('quote needs a session and returns distance and fee or out of range', async () => {
+    const fx = await withDelivery(true)
+    expect(
+      (
+        await postDeliveryQuote(
+          new Request(url('/delivery/quote'), { method: 'POST' }),
+        )
+      ).status,
+    ).toBe(401)
+    const inRange = deliveryQuoteSchema.parse(
+      await (
+        await postDeliveryQuote(
+          fx.post('/delivery/quote', { warehouseId: fx.a.id, ...point }),
+        )
+      ).json(),
+    )
+    expect(inRange).toMatchObject({ inRange: true, feeCents: 2500, maxKm: 2 })
+    const out = deliveryQuoteSchema.parse(
+      await (
+        await postDeliveryQuote(
+          fx.post('/delivery/quote', {
+            warehouseId: fx.a.id,
+            lat: 20.5,
+            lng: -99.1332,
+          }),
+        )
+      ).json(),
+    )
+    expect(out).toMatchObject({ inRange: false, feeCents: null })
+    expect(
+      (
+        await postDeliveryQuote(
+          fx.post('/delivery/quote', { warehouseId: fx.a.id, lat: 200, lng: 0 }),
+        )
+      ).status,
+    ).toBe(422)
+  })
+
+  test('places a delivery order and tracks it through the rider', async () => {
+    const fx = await withDelivery(true)
+    const missing = await postOrder(
+      fx.post('/orders', { ...cart(fx), fulfillment: 'delivery' }),
+    )
+    expect(missing.status).toBe(422)
+    const placed = await postOrder(
+      fx.post('/orders', { ...cart(fx), fulfillment: 'delivery', delivery }),
+    )
+    expect(placed.status).toBe(200)
+    const order = orderSchema.parse(await placed.json())
+    expect(order).toMatchObject({
+      fulfillment: 'delivery',
+      status: 'Reservado',
+      totalCents: 5500,
+      delivery: {
+        status: 'Pendiente',
+        feeCents: 2500,
+        riderName: null,
+        cashTenderedCents: 10_000,
+        phone: '5512345678',
+      },
+    })
+    const rider = await createRider(fx.owner, {
+      warehouseId: fx.a.id,
+      name: 'Carlos',
+    })
+    await assignRider(fx.staffA, { orderId: order.id, riderId: rider.id })
+    await markOnTheWay(fx.staffA, order.id)
+    const [tracked] = ordersSchema.parse(
+      await (await getOrders(fx.get('/orders'))).json(),
+    )
+    expect(tracked.delivery).toMatchObject({
+      status: 'En camino',
+      riderName: 'Carlos',
+    })
+    expect(tracked.delivery?.onTheWayAt).toBeTruthy()
   })
 })

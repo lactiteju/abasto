@@ -100,6 +100,49 @@ customer) and `GET incidents`; orders now expose `pickedUpAt` and line `id`.
 Web: open-incidents panel on Ventas (`/mostrador`), owner or `warehouse.operate`.
 Reposición only records the outcome; it does not move stock (counter adjusts by hand).
 `features.incidents` is `true`.
-## T4 — Reparto a domicilio (dormido)
+## T4 — Reparto a domicilio (dormido) (done, 20 dic 2026)
+Allowed: `abasto-web/**` (not `.env*`), `abasto-mobile/src/**`, `abasto-mobile/app.json`, `packages/store-contracts/**`, `bun.lock`, `odd/tasks/mobile-phase2.md`.
+
+Rules (user, 20 dic 2026): zones are **distance rings from the warehouse
+(km, straight-line haversine)**, each with a **fixed fee**; beyond the last
+ring there is no delivery. Riders are the **existing riders of the Repartos
+module** (`modules/riders`). No time slot: it goes out with the next route.
+The **warehouse manager marks En camino and Entregado from the counter**.
+Payment is cash to the rider (keep "¿Con cuánto pagarás?" → store
+`cashTenderedCents`).
+
+- Migration (additive, defaults keep current behavior): warehouse latitude/
+  longitude (nullable); `delivery_zones` (warehouse, max km, fee cents,
+  ordered); `orders.fulfillment` ('pickup' default | 'delivery');
+  `order_deliveries` 1-1 (address, references, phone, lat/lng, distance km,
+  fee cents, cash tendered, rider id → riders, status Pendiente/En camino/
+  Entregado, timestamps); `order_settings.delivery_enabled` default false.
+- Order total includes the fee; delivery orders don't expire like pickup
+  apartados while the delivery is Pendiente/En camino (state the exact rule
+  you implement); Entregado closes the order as the equivalent of Recogido
+  (cash in the drawer the same way pickup is charged — reuse the existing
+  pickup/charge path, don't invent a new cash flow).
+- Service: quote fee from coordinates (out of range → clear error), place
+  delivery order, assign rider, mark En camino/Entregado, cancel. With the
+  flag off every delivery path rejects with a clear error. Tests.
+- Web (ui-sdk): Configuración gets the toggle (owner only) + warehouse
+  coordinates + zone rings editor; Ventas/mostrador gets a deliveries panel
+  (assign rider, En camino, Entregado) visible only when the flag is on.
+- Mobile API: `config.features.delivery` reads the setting; `POST
+  delivery/quote` ({warehouseId, lat, lng} → distance, fee or out of range);
+  `POST orders` accepts fulfillment + delivery data; orders return
+  fulfillment + delivery block (status, rider name, fee).
+- Mobile (keep current UI): checkout shows Recoger / Reparto only when the
+  flag is on; delivery uses the address card that already exists + current
+  location (expo-location, permission text in app.json) to quote the fee and
+  shows it in the summary; Pedidos shows the existing tracking block driven
+  by the real delivery status and rider name.
+- Leave the flag OFF in the local DB at the end; say how to turn it on.
+Notes (as built): migration `0051_delivery_dormant`; module `abasto-web/src/modules/deliveries`.
+Delivery orders stay `Reservado` (never lazily expired: `expireOverdueOrders` only takes `fulfillment='pickup'`)
+until Entregado (closes as Recogido via `deliverInTx`, cash = declared amount or exact total) or cancelled.
+Total = lines + frozen zone fee. Edit/reopen/direct pickup of delivery orders are refused. Endpoint `POST delivery/quote`.
+Turn on: Configuración → Reparto a domicilio (owner), set warehouse lat/lng + rings, Activar. Flag is OFF locally.
+
 ## T5 — Notificaciones push
 Each is detailed when the previous lands.

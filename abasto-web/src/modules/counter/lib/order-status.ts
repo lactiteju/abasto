@@ -41,9 +41,13 @@ export function statusCounts(
 }
 
 /** Which actions the service allows from this status (L26 transitions). */
-export function availableActions(status: OrderStatus) {
+export function availableActions(
+  status: OrderStatus,
+  fulfillment: 'pickup' | 'delivery' = 'pickup',
+) {
   const open = isOpen(status)
-  return { pickup: open, cancel: open }
+  // Delivery orders close through the delivery flow, never as a pickup or an edit.
+  return { pickup: open && fulfillment === 'pickup', cancel: open }
 }
 
 export const drawerClosedNotice = 'Abre la caja antes de cobrar.'
@@ -53,8 +57,12 @@ export const drawerClosedNotice = 'Abre la caja antes de cobrar.'
  * order that could be delivered still needs an open drawer. The notice is
  * shown before the sale starts, not only after pressing "Entregar".
  */
-export function chargeGate(status: OrderStatus, drawerOpen: boolean) {
-  if (!availableActions(status).pickup) {
+export function chargeGate(
+  status: OrderStatus,
+  drawerOpen: boolean,
+  fulfillment: 'pickup' | 'delivery' = 'pickup',
+) {
+  if (!availableActions(status, fulfillment).pickup) {
     return { enabled: false, notice: null }
   }
   return drawerOpen

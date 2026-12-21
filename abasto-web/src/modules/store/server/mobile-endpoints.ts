@@ -8,6 +8,8 @@ import {
   cartPreviewSchema,
   cartRequestSchema,
   catalogSchema,
+  deliveryQuoteRequestSchema,
+  deliveryQuoteSchema,
   incidentPhotoMaxBytes,
   incidentSchema,
   incidentsSchema,
@@ -43,12 +45,16 @@ import {
   submitRegistration,
 } from '#/modules/registrations/services/registrations'
 import type { RegistrationView } from '#/modules/registrations/services/registrations'
+import { measureDelivery } from '#/modules/deliveries/services/deliveries'
+import { readDeliveryEnabled } from '#/modules/deliveries/services/delivery-settings'
+import { db } from '#/db'
 import { listBuyAgain } from '#/modules/store/services/buy-again'
 import {
   cancelMyOrder,
   getStoreCatalog,
   listMyOrders,
   listStoreWarehouses,
+  placeStoreDeliveryOrder,
   placeStoreOrder,
   previewStoreCart,
 } from '#/modules/store/services/storefront'
@@ -62,6 +68,12 @@ const toContractOrder = (order: StoreOrder): ContractOrder =>
     createdAt: order.createdAt.toISOString(),
     expiresAt: order.expiresAt.toISOString(),
     pickedUpAt: order.pickedUpAt?.toISOString() ?? null,
+    delivery: order.delivery && {
+      ...order.delivery,
+      assignedAt: order.delivery.assignedAt?.toISOString() ?? null,
+      onTheWayAt: order.delivery.onTheWayAt?.toISOString() ?? null,
+      deliveredAt: order.delivery.deliveredAt?.toISOString() ?? null,
+    },
   })
 
 const warehouseIdOf = (request: Request) =>
@@ -73,7 +85,11 @@ export const getConfig = mobileHandler(
   async () =>
     appConfigSchema.parse({
       minAppVersion,
-      features: { delivery: false, selfRegistration: true, incidents: true },
+      features: {
+        delivery: await readDeliveryEnabled(),
+        selfRegistration: true,
+        incidents: true,
+      },
     }),
   { public: true },
 )
@@ -106,13 +122,45 @@ export const postCartPreview = mobileHandler(async ({ customer, request }) =>
   ),
 )
 
-export const postOrder = mobileHandler(async ({ customer, request }) =>
-  toContractOrder(
-    await placeStoreOrder(
-      customer,
-      parseWith(placeOrderRequestSchema, await readJson(request)),
-    ),
-  ),
+export const postOrder = mobileHandler(async ({ customer, request }) => {
+  const { fulfillment, delivery, ...cart } = parseWith(
+    placeOrderRequestSchema,
+    await readJson(request),
+  )
+  if (fulfillment === 'delivery' && delivery) {
+    return toContractOrder(
+      await placeStoreDeliveryOrder(customer, {
+        ...cart,
+        delivery: {
+          address: delivery.address,
+          references: delivery.references,
+          phone: delivery.phone,
+          latitude: delivery.lat,
+          longitude: delivery.lng,
+          cashTenderedCents: delivery.cashTenderedCents,
+        },
+      }),
+    )
+  }
+  return toContractOrder(await placeStoreOrder(customer, cart))
+})
+
+/** Distance and fee for a point; refuses (409) while delivery is off or not set up. */
+export const postDeliveryQuote = mobileHandler(
+  async ({ request }) => {
+    const input = parseWith(
+      deliveryQuoteRequestSchema,
+      await readJson(request),
+    )
+    const measure = await measureDelivery(db, input.warehouseId, {
+      latitude: input.lat,
+      longitude: input.lng,
+    })
+    return deliveryQuoteSchema.parse({
+      ...measure,
+      inRange: measure.feeCents !== null,
+    })
+  },
 )
 
 export const getOrders = mobileHandler(async ({ customer }) =>

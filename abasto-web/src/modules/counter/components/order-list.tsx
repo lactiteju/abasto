@@ -10,9 +10,9 @@ import { EmptyState } from '#/modules/counter/components/empty-state'
 import { OrderRowActions } from '#/modules/counter/components/order-row-actions'
 import { StatusBadge } from '#/modules/counter/components/status-badge'
 import {
-  expiryLabel,
   orderCode,
   orderDateLabel,
+  reservedNote,
 } from '#/modules/counter/lib/order-format'
 import { openOnRowKey } from '#/modules/counter/lib/order-row-menu'
 import { formatCents } from '#/modules/pricing/lib/money'
@@ -72,7 +72,7 @@ export function OrderList({
                   {formatCents(order.totalCents)}
                 </strong>
                 {order.status === 'Reservado' && (
-                  <CellNote>{expiryLabel(order.expiresAt, now)}</CellNote>
+                  <CellNote>{reservedNote(order, now)}</CellNote>
                 )}
               </div>
               <OrderRowActions
@@ -111,9 +111,7 @@ export function OrderList({
                 <Td>
                   <strong>{orderCode(order.id)}</strong>
                   <CellNote>
-                    {order.status === 'Reservado'
-                      ? expiryLabel(order.expiresAt, now)
-                      : ''}
+                    {order.status === 'Reservado' ? reservedNote(order, now) : ''}
                   </CellNote>
                 </Td>
                 <Td className="whitespace-nowrap">

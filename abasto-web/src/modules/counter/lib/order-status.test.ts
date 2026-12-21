@@ -35,6 +35,13 @@ describe('order status', () => {
     }
   })
 
+  test('delivery orders cannot be picked up or edited, only cancelled', () => {
+    expect(availableActions('Reservado', 'delivery')).toEqual({
+      pickup: false,
+      cancel: true,
+    })
+  })
+
   test('every status has a tone and a hint', () => {
     for (const status of [
       'Reservado',

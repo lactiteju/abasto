@@ -3,6 +3,7 @@ import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
+import { orderDeliveries } from '#/modules/deliveries/db/schema'
 import { appendMovement } from '#/modules/inventory/services/stock-ledger'
 import type { Tx } from '#/modules/inventory/services/stock-ledger'
 import { orders } from '#/modules/orders/db/schema'
@@ -80,13 +81,23 @@ export const cancelOrderWith = (
   orderId: string,
   from: ReadonlyArray<OrderStatus>,
   notAllowed: string,
+  /** Extra check inside the transaction, before anything is released. */
+  check?: (tx: Tx, order: Order) => Promise<void>,
 ) =>
-  transition(guard, orderId, from, notAllowed, async (tx) => {
+  transition(guard, orderId, from, notAllowed, async (tx, order) => {
+    await check?.(tx, order)
     await releaseReserved(tx, [orderId])
     await tx
       .update(orders)
       .set({ status: 'Cancelado', closedAt: now() })
       .where(eq(orders.id, orderId))
+    // A delivery order's own row follows it, so no cancelled order shows open.
+    if (order.fulfillment === 'delivery') {
+      await tx
+        .update(orderDeliveries)
+        .set({ status: 'Cancelado' })
+        .where(eq(orderDeliveries.orderId, orderId))
+    }
   })
 
 /** Reservado → Cancelado; releases the reserved units. */
@@ -160,6 +171,12 @@ export async function pickupOrder(
     ['Reservado'],
     'Solo se puede entregar un pedido reservado.',
     async (tx, order) => {
+      if (order.fulfillment === 'delivery') {
+        throw new AppError(
+          'conflict',
+          'Un pedido a domicilio se entrega desde Repartos a domicilio.',
+        )
+      }
       receipt = await deliverInTx(tx, order, payment, actor.userId)
     },
   )

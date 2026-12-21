@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@abasto/store-contracts';
+import type { OrderStatus, StoreOrder } from '@abasto/store-contracts';
 
 /** "PED-3F2A9C1E": the first 8 characters of the order id (same code as the web store). */
 export const orderCode = (id: string) => `PED-${id.slice(0, 8).toUpperCase()}`;
@@ -28,6 +28,15 @@ export const statusStyle: Record<OrderStatus, { label: string; className: string
   Cancelado: { label: '● Cancelado', className: 'bg-surface-container-high text-text-muted' },
   Vencido: { label: '● Vencido', className: 'bg-surface-container-high text-error' },
 };
+
+/** Delivery orders stay Reservado until delivered; their label follows the delivery status. */
+export function orderStatusStyle(order: Pick<StoreOrder, 'status' | 'fulfillment' | 'delivery'>) {
+  if (order.fulfillment === 'delivery' && order.delivery) {
+    if (order.status === 'Reservado') return { label: `● ${order.delivery.status}`, className: order.delivery.status === 'En camino' ? 'bg-primary-container/20 text-primary' : statusStyle.Reservado.className };
+    if (order.status === 'Recogido') return { label: '● Entregado', className: statusStyle.Recogido.className };
+  }
+  return statusStyle[order.status];
+}
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' });
 

@@ -278,6 +278,8 @@ describe('placeStoreOrder', () => {
       warehouseId: fx.a.id,
       warehouseName: fx.a.name,
       status: 'Reservado',
+      fulfillment: 'pickup',
+      delivery: null,
       totalCents: 25000,
       notes: 'Paso a las 5',
       createdAt: placed.createdAt,

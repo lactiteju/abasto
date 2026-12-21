@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   index,
   integer,
@@ -26,6 +27,10 @@ export type OrderStatus = (typeof orderStatuses)[number]
 export const orderSources = ['counter', 'store'] as const
 export type OrderSource = (typeof orderSources)[number]
 
+/** How an order reaches the customer: picked up at the warehouse or delivered. */
+export const orderFulfillments = ['pickup', 'delivery'] as const
+export type OrderFulfillment = (typeof orderFulfillments)[number]
+
 /** Single-row table (id = 1) with the owner's order settings. */
 export const orderSettings = pgTable(
   'order_settings',
@@ -33,6 +38,8 @@ export const orderSettings = pgTable(
     id: integer('id').primaryKey().default(1),
     /** How long an order holds its stock before it expires. */
     reservationHours: integer('reservation_hours').notNull().default(24),
+    /** Home delivery is dormant until the owner turns it on. */
+    deliveryEnabled: boolean('delivery_enabled').notNull().default(false),
     updatedBy: text('updated_by').references(() => user.id),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
@@ -58,7 +65,11 @@ export const orders = pgTable(
     status: text('status', { enum: orderStatuses }).notNull(),
     source: text('source', { enum: orderSources }).notNull().default('counter'),
     notes: text('notes').notNull().default(''),
-    /** Sum of the frozen line totals, integer cents. */
+    /** Delivery orders never expire while open; see `order_deliveries`. */
+    fulfillment: text('fulfillment', { enum: orderFulfillments })
+      .notNull()
+      .default('pickup'),
+    /** Sum of the frozen line totals (plus the delivery fee), integer cents. */
     totalCents: integer('total_cents').notNull(),
     createdBy: text('created_by')
       .notNull()
@@ -78,6 +89,10 @@ export const orders = pgTable(
     check(
       'orders_status_check',
       sql`${table.status} in ('Reservado', 'Recogido', 'Cancelado', 'Vencido')`,
+    ),
+    check(
+      'orders_fulfillment_check',
+      sql`${table.fulfillment} in ('pickup', 'delivery')`,
     ),
     check('orders_source_check', sql`${table.source} in ('counter', 'store')`),
     index('orders_warehouse_status_idx').on(

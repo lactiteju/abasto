@@ -37,7 +37,13 @@
       ],
       "expo-secure-store",
       "@sentry/react-native",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Abarroteros usa tu ubicación solo para calcular el costo de reparto a tu domicilio."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

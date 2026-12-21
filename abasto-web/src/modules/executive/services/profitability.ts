@@ -63,17 +63,21 @@ const aggregates = sql`
 
 const groupings = {
   product: {
-    select: sql`p.id::text as key, p.name as name, p.sku as sku, p.unit as unit`,
-    from: sql`lines s join products p on p.id = s.product_id`,
+    select: sql`coalesce(p.id::text, 'delivery-fee') as key,
+      coalesce(p.name, 'Envío a domicilio') as name,
+      coalesce(p.sku, '') as sku, coalesce(p.unit, '') as unit`,
+    from: sql`lines s left join products p on p.id = s.product_id`,
     groupBy: sql`p.id, p.name, p.sku, p.unit`,
     orderBy: sql`sum(s.line_total_cents) desc, p.name`,
   },
   supplier: {
-    select: sql`coalesce(p.supplier_id::text, 'none') as key,
-      coalesce(su.name, ${NO_SUPPLIER}) as name`,
-    from: sql`lines s join products p on p.id = s.product_id
+    select: sql`case when s.product_id is null then 'delivery-fee'
+        else coalesce(p.supplier_id::text, 'none') end as key,
+      case when s.product_id is null then 'Envío a domicilio'
+        else coalesce(su.name, ${NO_SUPPLIER}) end as name`,
+    from: sql`lines s left join products p on p.id = s.product_id
       left join suppliers su on su.id = p.supplier_id`,
-    groupBy: sql`p.supplier_id, su.name`,
+    groupBy: sql`(s.product_id is null), p.supplier_id, su.name`,
     orderBy: sql`sum(s.line_total_cents) desc, 2`,
   },
   warehouse: {

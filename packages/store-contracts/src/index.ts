@@ -32,6 +32,13 @@ export const appConfigSchema = z.object({
 });
 export type AppConfig = z.infer<typeof appConfigSchema>;
 
+/** Phone/WhatsApp: 10 to 15 digits once spaces, dashes and a leading + are removed. */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s().-]/g, "").replace(/^\+/, ""))
+  .pipe(z.string().regex(/^\d{10,15}$/));
+
 // GET /me
 export const meSchema = z.object({ customerId: id, customerName: z.string() });
 export type Me = z.infer<typeof meSchema>;
@@ -78,10 +85,52 @@ export const cartRequestSchema = z.object({
   lines: z.array(cartLineSchema).max(200),
 });
 export type CartRequest = z.infer<typeof cartRequestSchema>;
-export const placeOrderRequestSchema = cartRequestSchema.extend({
-  notes: z.string().max(500).optional(),
+
+// Home delivery (dormant behind `features.delivery`): POST /delivery/quote and
+// the `delivery` block of POST /orders.
+export const fulfillmentSchema = z.enum(["pickup", "delivery"]);
+export type Fulfillment = z.infer<typeof fulfillmentSchema>;
+export const latitudeSchema = z.number().min(-90).max(90);
+export const longitudeSchema = z.number().min(-180).max(180);
+
+export const deliveryQuoteRequestSchema = z.object({
+  warehouseId: id,
+  lat: latitudeSchema,
+  lng: longitudeSchema,
 });
-export type PlaceOrderRequest = z.infer<typeof placeOrderRequestSchema>;
+export type DeliveryQuoteRequest = z.infer<typeof deliveryQuoteRequestSchema>;
+export const deliveryQuoteSchema = z.object({
+  /** Straight-line km from the warehouse. */
+  distanceKm: z.number(),
+  inRange: z.boolean(),
+  /** Fixed fee of the ring that reaches the customer; null when out of range. */
+  feeCents: z.number().nullable(),
+  /** How far the last ring reaches. */
+  maxKm: z.number(),
+});
+export type DeliveryQuote = z.infer<typeof deliveryQuoteSchema>;
+
+export const deliveryRequestSchema = z.object({
+  address: z.string().trim().min(5).max(300),
+  references: z.string().trim().max(300).default(""),
+  phone: phoneSchema,
+  lat: latitudeSchema,
+  lng: longitudeSchema,
+  /** "¿Con cuánto pagarás?": cash for the rider, at least the order total. */
+  cashTenderedCents: z.number().int().positive().max(100_000_000).optional(),
+});
+export type DeliveryRequest = z.infer<typeof deliveryRequestSchema>;
+
+export const placeOrderRequestSchema = cartRequestSchema
+  .extend({
+    notes: z.string().max(500).optional(),
+    fulfillment: fulfillmentSchema.default("pickup"),
+    delivery: deliveryRequestSchema.optional(),
+  })
+  .refine((value) => value.fulfillment !== "delivery" || value.delivery, {
+    path: ["delivery"],
+  });
+export type PlaceOrderRequest = z.input<typeof placeOrderRequestSchema>;
 
 export const cartPreviewSchema = z.object({
   totalCents: z.number(),
@@ -117,6 +166,25 @@ export const orderSchema = z.object({
   warehouseId: id,
   warehouseName: z.string(),
   status: orderStatusSchema,
+  /** `delivery` orders stay Reservado until delivered and never expire. */
+  fulfillment: fulfillmentSchema,
+  /** Delivery block (status, rider, fee…); null for pickup orders. */
+  delivery: z
+    .object({
+      status: z.enum(["Pendiente", "En camino", "Entregado"]),
+      address: z.string(),
+      references: z.string(),
+      phone: z.string(),
+      /** Already included in `totalCents`. */
+      feeCents: z.number(),
+      distanceKm: z.number(),
+      cashTenderedCents: z.number().nullable(),
+      riderName: z.string().nullable(),
+      assignedAt: z.string().nullable(),
+      onTheWayAt: z.string().nullable(),
+      deliveredAt: z.string().nullable(),
+    })
+    .nullable(),
   totalCents: z.number(),
   notes: z.string(),
   createdAt: z.string(),
@@ -148,13 +216,6 @@ export const registrationStatusSchema = z.enum([
   "Rechazada",
 ]);
 export type RegistrationStatus = z.infer<typeof registrationStatusSchema>;
-
-/** Phone/WhatsApp: 10 to 15 digits once spaces, dashes and a leading + are removed. */
-export const phoneSchema = z
-  .string()
-  .trim()
-  .transform((value) => value.replace(/[\s().-]/g, "").replace(/^\+/, ""))
-  .pipe(z.string().regex(/^\d{10,15}$/));
 
 export const registrationFieldsSchema = z.object({
   businessName: z.string().trim().min(2).max(120),

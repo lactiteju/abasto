@@ -48,10 +48,10 @@ async function operationalCounts(
     select w.id as warehouse_id,
       (select count(*)::int from orders o
         where o.warehouse_id = w.id and o.status = 'Reservado'
-          and o.expires_at > ${at}) as open_orders,
+          and (o.fulfillment <> 'pickup' or o.expires_at > ${at})) as open_orders,
       (select count(*)::int from orders o
         where o.warehouse_id = w.id and o.status = 'Reservado'
-          and o.expires_at > ${at}
+          and o.fulfillment = 'pickup' and o.expires_at > ${at}
           and ${day(sql.raw('o.expires_at'))} = ${today}::date) as expiring_today,
       (select count(*)::int from orders o
         where o.warehouse_id = w.id and o.status = 'Recogido'

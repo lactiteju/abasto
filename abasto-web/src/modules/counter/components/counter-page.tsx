@@ -3,6 +3,8 @@ import { useState } from 'react'
 
 import { cn } from '#/lib/utils/cn'
 import { PageHeading } from '#/components/page-heading'
+import { DeliveriesPanel } from '#/modules/deliveries/components/deliveries-panel'
+import type { CounterDeliveriesData } from '#/modules/deliveries/lib/delivery-inputs'
 import { IncidentsPanel } from '#/modules/incidents/components/incidents-panel'
 import type { IncidentRow } from '#/modules/incidents/lib/incident-inputs'
 import { CashPanel } from '#/modules/cash/components/cash-panel'
@@ -22,9 +24,15 @@ import type { CounterOverview } from '#/modules/counter/types/counter-view'
 type CounterPageProps = {
   overview: CounterOverview
   incidents?: ReadonlyArray<IncidentRow>
+  /** Open home deliveries; null while delivery is off. */
+  deliveries?: CounterDeliveriesData | null
 }
 
-export function CounterPage({ overview, incidents = [] }: CounterPageProps) {
+export function CounterPage({
+  overview,
+  incidents = [],
+  deliveries = null,
+}: CounterPageProps) {
   const [filter, setFilter] = useState<StatusFilter>(defaultStatusFilter)
   const [composing, setComposing] = useState(false)
   const [openId, setOpenId] = useState<string>()
@@ -71,6 +79,7 @@ export function CounterPage({ overview, incidents = [] }: CounterPageProps) {
         cash={overview.cash}
         canViewHistory={overview.canViewCashHistory}
       />
+      {deliveries && <DeliveriesPanel data={deliveries} />}
       <IncidentsPanel incidents={incidents} />
       <div
         role="group"

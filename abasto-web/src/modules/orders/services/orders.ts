@@ -65,12 +65,15 @@ export async function reserveOrder(
 /**
  * Creates the Reservado order inside the caller's transaction and returns its
  * id: warehouse stock lock first, then lots, customer rules and prices. Lines
- * must be validated and the actor authorized by the caller.
+ * must be validated and the actor authorized by the caller. A `delivery`
+ * adds its fee to the total and marks the order as a delivery order (which
+ * never expires like a pickup apartado).
  */
 export async function placeOrderInTx(
   tx: Tx,
   origin: { createdBy: string; source: OrderSource },
   input: CreateOrderInput,
+  delivery?: { feeCents: number },
 ): Promise<string> {
   await requireWarehouse(tx, input.warehouseId)
   await expireOverdueOrders(tx, input.warehouseId)
@@ -98,7 +101,10 @@ export async function placeOrderInTx(
       customerId: input.customerId,
       status: 'Reservado',
       notes: input.notes?.trim() ?? '',
-      totalCents: quotes.reduce((sum, q) => sum + q.lineTotalCents, 0),
+      totalCents:
+        quotes.reduce((sum, q) => sum + q.lineTotalCents, 0) +
+        (delivery?.feeCents ?? 0),
+      fulfillment: delivery ? 'delivery' : 'pickup',
       source: origin.source,
       createdBy: origin.createdBy,
       createdAt,

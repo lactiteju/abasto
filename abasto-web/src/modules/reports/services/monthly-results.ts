@@ -124,7 +124,7 @@ const productDaysOf = (range: DateRange, scope: Scope) =>
     range,
     scope,
     sql`s.product_id::text as id, ${dayKey} as day, sum(s.base_quantity)::bigint as units`,
-    sql`group by 1, 2`,
+    sql`where s.product_id is not null group by 1, 2`,
   )
 
 /**

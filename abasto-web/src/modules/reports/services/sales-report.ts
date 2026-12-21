@@ -143,6 +143,21 @@ export function pickedUpLines(
     ? sql``
     : sql`union all
     ${settledRiderLines(range, warehouseIds, supplierId)}`
+  // The delivery fee is revenue of the order (the cash cut sells the whole
+  // total): a product-less row, zero units and cost. A supplier filter is
+  // about products, so it leaves the fee out.
+  const fees = supplierId
+    ? sql``
+    : sql`union all
+    select o.id, o.warehouse_id, o.customer_id, o.closed_at,
+      case o.source when 'counter' then 'Mostrador' else 'Tienda' end,
+      null::uuid, d.fee_cents::bigint, 0, 0::numeric
+    from orders o
+    join order_deliveries d on d.order_id = o.id
+    where o.status = 'Recogido' and d.fee_cents > 0
+      and o.warehouse_id in (${uuidList(warehouseIds)})
+      and ${inRange(sql`o.closed_at`, range)}
+      ${customer}`
   return sql`
     select o.id as order_id, o.warehouse_id, o.customer_id, o.closed_at,
       case o.source when 'counter' then 'Mostrador' else 'Tienda' end as channel,
@@ -160,6 +175,7 @@ export function pickedUpLines(
       and ${inRange(sql`o.closed_at`, range)}
       ${supplier}
       ${customer}
+    ${fees}
     ${riders}`
 }
 
@@ -178,8 +194,10 @@ const groupings = {
     orderBy: sql`1`,
   },
   product: {
-    select: sql`p.id::text as key, p.name as name, p.sku as sku, p.unit as unit`,
-    from: sql`lines s join products p on p.id = s.product_id`,
+    select: sql`coalesce(p.id::text, 'delivery-fee') as key,
+      coalesce(p.name, 'Envío a domicilio') as name,
+      coalesce(p.sku, '') as sku, coalesce(p.unit, '') as unit`,
+    from: sql`lines s left join products p on p.id = s.product_id`,
     groupBy: sql`p.id, p.name, p.sku, p.unit`,
     orderBy: sql`sum(s.line_total_cents) desc, p.name`,
   },

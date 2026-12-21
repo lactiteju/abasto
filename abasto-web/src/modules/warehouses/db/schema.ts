@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
+  doublePrecision,
   pgTable,
   text,
   timestamp,
@@ -17,9 +19,16 @@ export const warehouses = pgTable(
     name: text('name').notNull(),
     /** At most one warehouse is the default: the one opened first. */
     isDefault: boolean('is_default').default(false).notNull(),
+    /** Where the warehouse is; the centre of its delivery rings (set by the owner). */
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
+    check(
+      'warehouses_coordinates_check',
+      sql`(${table.latitude} is null and ${table.longitude} is null) or (${table.latitude} between -90 and 90 and ${table.longitude} between -180 and 180)`,
+    ),
     uniqueIndex('warehouses_name_unique').on(sql`lower(${table.name})`),
     // Only one default warehouse.
     uniqueIndex('warehouses_single_default')

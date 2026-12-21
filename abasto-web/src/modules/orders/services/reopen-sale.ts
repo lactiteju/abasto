@@ -50,6 +50,12 @@ async function cashCollected(tx: Tx, order: Order): Promise<number> {
  * Orders are paid in cash only, so there is no customer credit to reopen.
  */
 async function reopenInTx(tx: Tx, order: Order, actorId: string) {
+  if (order.fulfillment === 'delivery') {
+    throw new AppError(
+      'conflict',
+      'Una venta a domicilio no se puede reabrir.',
+    )
+  }
   const session = await lockOpenSession(tx, order.warehouseId, drawerClosed)
   const collected = await cashCollected(tx, order)
   const code = `PED-${order.id.slice(0, 8).toUpperCase()}`

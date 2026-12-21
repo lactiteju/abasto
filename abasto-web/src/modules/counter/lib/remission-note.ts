@@ -107,6 +107,7 @@ export function buildRemissionNote(
     | 'closedAt'
     | 'lines'
     | 'status'
+    | 'deliveryFeeCents'
   >,
   meta: RemissionNoteMeta,
 ): RemissionNote {
@@ -135,7 +136,21 @@ export function buildRemissionNote(
         article,
         formatCents(line.unitPriceCents),
         formatCents(line.lineTotalCents),
-      ]),
+      ])
+      // The delivery fee is part of the total: show it as its own line.
+      .concat(
+        order.deliveryFeeCents > 0
+          ? [
+              [
+                '1',
+                '',
+                'Envío a domicilio',
+                formatCents(order.deliveryFeeCents),
+                formatCents(order.deliveryFeeCents),
+              ],
+            ]
+          : [],
+      ),
     counts: noteCounts(order.lines),
     totalLabel: 'TOTAL',
     total: formatCents(order.totalCents),

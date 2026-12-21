@@ -19,7 +19,8 @@ export async function lockWarehouseStock(tx: Tx, warehouseId: string) {
 
 /**
  * Lazy expiry: overdue Reservado orders of a warehouse become
- * Vencido and give their units back. Call it inside the transaction of any
+ * Vencido and give their units back. Delivery orders never expire: they
+ * stay Reservado while their delivery is Pendiente or En camino. Call it inside the transaction of any
  * order or stock write in that warehouse, before reading or locking stock;
  * it takes the warehouse stock lock first.
  */
@@ -32,6 +33,8 @@ export async function expireOverdueOrders(tx: Tx, warehouseId: string) {
     .where(
       and(
         eq(orders.warehouseId, warehouseId),
+        // Delivery orders hold their stock until delivered or cancelled.
+        eq(orders.fulfillment, 'pickup'),
         inArray(orders.status, ['Reservado']),
         lte(orders.expiresAt, at),
       ),

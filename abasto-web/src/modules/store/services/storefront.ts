@@ -6,11 +6,21 @@
  */
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '#/db'
+import { AppError } from '#/lib/errors'
 import { products } from '#/modules/catalog/db/schema'
 import { computeQuotePreview } from '#/modules/counter/server/quote-preview'
 import type { QuotePreview } from '#/modules/counter/server/quote-preview'
+import { orderDeliveries } from '#/modules/deliveries/db/schema'
+import { readDeliveries } from '#/modules/deliveries/services/deliveries'
+import type { DeliveryView } from '#/modules/deliveries/services/deliveries'
+import { placeDeliveryOrder } from '#/modules/deliveries/services/deliveries'
+import type { DeliveryOrderInput } from '#/modules/deliveries/services/deliveries'
 import { orders } from '#/modules/orders/db/schema'
-import type { OrderSource, OrderStatus } from '#/modules/orders/db/schema'
+import type {
+  OrderFulfillment,
+  OrderSource,
+  OrderStatus,
+} from '#/modules/orders/db/schema'
 import { now } from '#/modules/orders/services/clock'
 import {
   lineListPrice,
@@ -48,11 +58,28 @@ export type StoreProduct = {
   presentations: Array<StorePresentation>
 }
 export type StoreOrderStatus = OrderStatus
+/** What the customer sees of a delivery: no coordinates, no rider id. */
+export type StoreDelivery = {
+  status: DeliveryView['status']
+  address: string
+  references: string
+  phone: string
+  feeCents: number
+  distanceKm: number
+  cashTenderedCents: number | null
+  riderName: string | null
+  assignedAt: Date | null
+  onTheWayAt: Date | null
+  deliveredAt: Date | null
+}
 export type StoreOrder = {
   id: string
   warehouseId: string
   warehouseName: string
   status: StoreOrderStatus
+  fulfillment: OrderFulfillment
+  /** Present for delivery orders only. */
+  delivery: StoreDelivery | null
   totalCents: number
   notes: string
   createdAt: Date
@@ -232,6 +259,18 @@ export async function placeStoreOrder(
   return toStoreOrder(detail, await headOf(detail.id))
 }
 
+/**
+ * Reserves the cart for home delivery (flag-gated): the zone fee joins the
+ * total and the order does not expire. Cash goes to the rider.
+ */
+export async function placeStoreDeliveryOrder(
+  customer: StoreCustomer,
+  input: DeliveryOrderInput,
+): Promise<StoreOrder> {
+  const orderId = await placeDeliveryOrder(customer, input)
+  return toStoreOrder(await readOrder(db, orderId), await headOf(orderId))
+}
+
 /** The customer's own orders, newest first. */
 export async function listMyOrders(
   customer: StoreCustomer,
@@ -246,9 +285,18 @@ export async function listMyOrders(
     .innerJoin(warehouses, eq(warehouses.id, orders.warehouseId))
     .where(eq(orders.customerId, customer.customerId))
     .orderBy(desc(orders.createdAt), desc(orders.id))
+  const deliveries = await readDeliveries(
+    db,
+    heads.map((head) => head.id),
+  )
   const result: Array<StoreOrder> = []
   for (const head of heads) {
-    result.push(toStoreOrder(await readOrder(db, head.id), head))
+    result.push(
+      toStoreOrder(await readOrder(db, head.id), {
+        ...head,
+        delivery: deliveries.get(head.id) ?? null,
+      }),
+    )
   }
   return result
 }
@@ -265,11 +313,28 @@ export async function cancelMyOrder(
     orderId,
     ['Reservado'],
     'Tu pedido ya no está reservado. Comunícate con el almacén.',
+    async (tx, order) => {
+      if (order.fulfillment !== 'delivery') return
+      const [delivery] = await tx
+        .select({ status: orderDeliveries.status })
+        .from(orderDeliveries)
+        .where(eq(orderDeliveries.orderId, order.id))
+      if (delivery.status !== 'Pendiente') {
+        throw new AppError(
+          'conflict',
+          'Tu pedido ya salió a reparto. Comunícate con el almacén.',
+        )
+      }
+    },
   )
   return toStoreOrder(detail, await headOf(detail.id))
 }
 
-type OrderHead = { source: OrderSource; warehouseName: string }
+type OrderHead = {
+  source: OrderSource
+  warehouseName: string
+  delivery: DeliveryView | null
+}
 
 async function headOf(orderId: string): Promise<OrderHead> {
   const row = (
@@ -280,19 +345,37 @@ async function headOf(orderId: string): Promise<OrderHead> {
       .where(eq(orders.id, orderId))
   ).at(0)
   if (!row) throw orderNotFound()
-  return row
+  return {
+    ...row,
+    delivery: (await readDeliveries(db, [orderId])).get(orderId) ?? null,
+  }
 }
 
 /** Customer projection of an order; an overdue reservation reads as Vencido. */
 function toStoreOrder(detail: OrderDetail, head: OrderHead): StoreOrder {
   const overdue =
     detail.status === 'Reservado' &&
+    detail.fulfillment === 'pickup' &&
     detail.expiresAt.getTime() <= now().getTime()
   return {
     id: detail.id,
     warehouseId: detail.warehouseId,
     warehouseName: head.warehouseName,
     status: overdue ? 'Vencido' : detail.status,
+    fulfillment: detail.fulfillment,
+    delivery: head.delivery && {
+      status: head.delivery.status,
+      address: head.delivery.address,
+      references: head.delivery.references,
+      phone: head.delivery.phone,
+      feeCents: head.delivery.feeCents,
+      distanceKm: head.delivery.distanceKm,
+      cashTenderedCents: head.delivery.cashTenderedCents,
+      riderName: head.delivery.riderName,
+      assignedAt: head.delivery.assignedAt,
+      onTheWayAt: head.delivery.onTheWayAt,
+      deliveredAt: head.delivery.deliveredAt,
+    },
     totalCents: detail.totalCents,
     // Notes on counter orders are written by staff and stay internal.
     notes: head.source === 'store' ? detail.notes : '',

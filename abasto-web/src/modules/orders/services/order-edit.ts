@@ -148,10 +148,21 @@ export async function addToReservedOrder(
     ['Reservado'],
     'Solo se puede editar un pedido reservado.',
     async (tx, order) => {
+      refuseDelivery(order)
       await addUnits(tx, order, input.lines)
       await recomputeTotal(tx, order.id)
     },
   )
+}
+
+/** A delivery order's total carries a fee frozen by its zone: it is not edited. */
+function refuseDelivery(order: { fulfillment: string }) {
+  if (order.fulfillment === 'delivery') {
+    throw new AppError(
+      'conflict',
+      'Un pedido a domicilio no se edita. Cancélalo y crea uno nuevo.',
+    )
+  }
 }
 
 function validateEdit(input: EditOrderInput) {
@@ -233,6 +244,7 @@ export async function editReservedOrder(
     ['Reservado'],
     'Solo se puede editar un pedido reservado.',
     async (tx, order) => {
+      refuseDelivery(order)
       const existing = await tx
         .select()
         .from(orderLines)

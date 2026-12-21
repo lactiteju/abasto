@@ -11,6 +11,7 @@ const order = {
   id: '3f2a9c1e-aaaa-bbbb-cccc-000000000000',
   customerName: 'Abarrotes Lupita',
   totalCents: 35000,
+  deliveryFeeCents: 0,
   createdAt: new Date('2026-11-16T15:00:00Z'),
   closedAt: new Date('2026-11-17T18:00:00Z'),
   lines: [
@@ -79,6 +80,22 @@ describe('remission note', () => {
     expect(note.head).toEqual(['CANT.', 'SKU', 'ARTÍCULO', 'PRECIO', 'IMPORTE'])
     expect(note.total).toBe(formatCents(35000))
     expect(note.paidMark).toBe('PAGADO')
+  })
+
+  test('a delivery order lists the fee as its own line', () => {
+    const delivery = buildRemissionNote(
+      { ...order, totalCents: 37500, deliveryFeeCents: 2500 },
+      meta,
+    )
+    expect(delivery.rows).toHaveLength(3)
+    expect(delivery.rows[2]).toEqual([
+      '1',
+      '',
+      'Envío a domicilio',
+      formatCents(2500),
+      formatCents(2500),
+    ])
+    expect(note.rows).toHaveLength(2)
   })
 
   test('a reserved order carries no PAGADO stamp', () => {

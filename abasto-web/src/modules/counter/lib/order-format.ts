@@ -38,6 +38,15 @@ export function expiryLabel(expiresAt: Date, now: Date): string {
   return rest ? `Vence en ${hours} h ${rest} min` : `Vence en ${hours} h`
 }
 
+/** Reserved note of an order: delivery orders never expire. */
+export const reservedNote = (
+  order: { fulfillment: string; expiresAt: Date },
+  now: Date,
+) =>
+  order.fulfillment === 'delivery'
+    ? 'A domicilio'
+    : expiryLabel(order.expiresAt, now)
+
 const timeFormat = new Intl.DateTimeFormat('es-MX', {
   timeZone: 'America/Mexico_City',
   hour: 'numeric',
