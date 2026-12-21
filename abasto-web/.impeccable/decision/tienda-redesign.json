@@ -1,0 +1,363 @@
+{
+  "title": "Rediseño de la tienda: nueva mano",
+  "question": "Todas las direcciones conservan la paleta de la empresa (frambuesa, ciruela, crema) y la verdad del producto: precio, disponibilidad, almacén y apartado. Elige una, toma una alternativa o pide otra mano.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Caja corrugada",
+      "kicker": "THE ROLL",
+      "lineage": "Las cajas de cartón de Lala y Alpura que el distribuidor carga todos los días",
+      "thesis": "Cada producto se imprime como el costado de su caja: una tinta, marcas de contenido y lote, la caja como unidad de pedido.",
+      "palette": [
+        "#f3e6d3",
+        "#fff8f0",
+        "#4a2670",
+        "#c81d4e",
+        "#d9c7ae"
+      ],
+      "materials": [
+        "cartón kraft claro",
+        "impresión flexo a una tinta ciruela",
+        "marcas de contenido (24 PZAS × 1 L)"
+      ],
+      "viewport": "Escritorio: renglones-costado con nombre, contenido de la caja y precio por pieza dentro de ella; Pieza y Caja en una columna tabular. Teléfono: un costado por producto con la cantidad tecleable y el pedido fijo abajo.",
+      "risk": "Si se carga de texturas o flechas de embalaje se vuelve disfraz; el cartón debe ser color y tipografía, no fotografía.",
+      "raised": [
+        {
+          "from": "challenger-datamatics",
+          "raise": "Todos los precios caen en una sola columna tabular estricta, alineada a la derecha."
+        },
+        {
+          "from": "challenger-crouwel",
+          "raise": "La retícula cambia por celdas completas: una, dos o tres columnas, nunca anchos intermedios."
+        },
+        {
+          "from": "challenger-jcard",
+          "raise": "Subtotales y total pegados al margen derecho, siempre a la vista mientras pides."
+        },
+        {
+          "from": "challenger-saville",
+          "raise": "Nada se etiqueta dos veces: sin 'Lácteos' en cada producto ni 'Disponible' repetido; solo se marcan Pocas y Agotado."
+        }
+      ],
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "Cabecera · almacén Arcelia",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Marcas",
+            "x": 0,
+            "y": 1,
+            "w": 2,
+            "h": 9
+          },
+          {
+            "label": "Buscar",
+            "x": 2,
+            "y": 1,
+            "w": 7,
+            "h": 1
+          },
+          {
+            "label": "Costado: Leche Lala 1 L · 24 PZAS × 1 L",
+            "x": 2,
+            "y": 2,
+            "w": 7,
+            "h": 2
+          },
+          {
+            "label": "Pieza $31.03 | Caja $372.36 ($15.51/pza)",
+            "x": 2,
+            "y": 4,
+            "w": 7,
+            "h": 1
+          },
+          {
+            "label": "Costado: Alpura Vaquitas · 24 PZAS",
+            "x": 2,
+            "y": 5,
+            "w": 7,
+            "h": 2
+          },
+          {
+            "label": "Costado (Agotado, sellado)",
+            "x": 2,
+            "y": 7,
+            "w": 7,
+            "h": 2
+          },
+          {
+            "label": "Tu pedido · total al margen",
+            "x": 9,
+            "y": 1,
+            "w": 3,
+            "h": 7
+          },
+          {
+            "label": "Apartar",
+            "x": 9,
+            "y": 8,
+            "w": 3,
+            "h": 1,
+            "accent": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "model-pick",
+      "label": "Lista de precios impresa",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "La lista de precios por marca que el distribuidor recibe en hoja carta con vigencia",
+      "thesis": "El catálogo es la lista de precios vigente del almacén, por marca, con la cantidad anotada al margen.",
+      "palette": [
+        "#ffffff",
+        "#2a1d33",
+        "#5b2a86",
+        "#c81d4e",
+        "#ede3d6"
+      ],
+      "materials": [
+        "hoja carta",
+        "encabezado con vigencia y almacén",
+        "columnas con regla fina"
+      ],
+      "viewport": "Encabezado 'Lista de precios · Arcelia · vigente hoy', secciones por marca y una tabla densa con Pieza, Caja y cantidad.",
+      "risk": "Es la dirección más familiar: muy rápida para resurtir, pero se parece a un reporte administrativo.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "Lista de precios · Arcelia · vigente hoy",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Pestañas de marca + buscar",
+            "x": 0,
+            "y": 1,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "ALPURA — tabla: producto | pieza | caja | $/pza | cant.",
+            "x": 0,
+            "y": 2,
+            "w": 9,
+            "h": 4
+          },
+          {
+            "label": "LALA — tabla",
+            "x": 0,
+            "y": 6,
+            "w": 9,
+            "h": 4
+          },
+          {
+            "label": "Pedido: renglones + total",
+            "x": 9,
+            "y": 2,
+            "w": 3,
+            "h": 6
+          },
+          {
+            "label": "Apartar",
+            "x": 9,
+            "y": 8,
+            "w": 3,
+            "h": 1,
+            "accent": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "challenger-datamatics",
+      "label": "Campo de datos",
+      "verdict": "declined",
+      "lineage": "Datamatics de Ryoji Ikeda",
+      "thesis": "Columnas de datos en blanco y negro puro.",
+      "palette": [
+        "#000000",
+        "#ffffff"
+      ],
+      "materials": [
+        "barras finas",
+        "monoespaciada"
+      ],
+      "viewport": "Un campo de columnas numéricas.",
+      "case": "Elimina la paleta de la empresa y el parpadeo es hostil en un teléfono.",
+      "kept": "Una sola columna tabular estricta para los precios.",
+      "risk": "Ilegible para un cliente.",
+      "hero": "https://impeccable.style/worlds/cards/ikeda-datamatics-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/ikeda-datamatics.webp"
+    },
+    {
+      "id": "challenger-crouwel",
+      "label": "Retícula de Crouwel",
+      "verdict": "declined",
+      "lineage": "Especímenes con retícula visible",
+      "thesis": "La retícula de construcción queda a la vista.",
+      "palette": [
+        "#ffffff",
+        "#2f5bd3",
+        "#c81d4e"
+      ],
+      "materials": [
+        "papel cuadriculado",
+        "letras construidas"
+      ],
+      "viewport": "Rótulos monumentales por marca sobre la retícula.",
+      "case": "Las letras monumentales desplazan el precio y la cantidad.",
+      "kept": "Reflujo por celdas completas.",
+      "risk": "Póster, no pedido.",
+      "hero": "https://impeccable.style/worlds/cards/crouwel-grid-specimen-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/crouwel-grid-specimen.webp"
+    },
+    {
+      "id": "challenger-jcard",
+      "label": "Portada de casete",
+      "verdict": "declined",
+      "lineage": "Portadillas de casete escritas a mano",
+      "thesis": "El pedido como lista de canciones con su tiempo al margen.",
+      "palette": [
+        "#ffffff",
+        "#2b4fa8",
+        "#c81d4e"
+      ],
+      "materials": [
+        "pluma azul",
+        "renglones impresos"
+      ],
+      "viewport": "Lado A y lado B como secciones.",
+      "case": "Letra a mano para precios contradice 'verdad antes que persuasión'.",
+      "kept": "Totales pegados al margen derecho.",
+      "risk": "Nostálgico sin función.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-cassette-j-card-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/vernacular-ephemera-cassette-j-card.webp"
+    },
+    {
+      "id": "challenger-saville",
+      "label": "Catálogo Factory",
+      "verdict": "declined",
+      "lineage": "Portadas de Peter Saville",
+      "thesis": "Todo es una entrada numerada; el color sustituye a las palabras.",
+      "palette": [
+        "#111111",
+        "#ffffff",
+        "#c81d4e"
+      ],
+      "materials": [
+        "negro mate",
+        "líneas blancas"
+      ],
+      "viewport": "Índice por número de catálogo.",
+      "case": "Esconder nombres detrás de códigos de color va contra el cliente que busca 'Lala 1 L'.",
+      "kept": "Nada se etiqueta dos veces.",
+      "risk": "Críptico.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": false
+  },
+  "canon": true,
+  "canonCard": {
+    "label": "Tienda B2B estándar",
+    "thesis": "Una tienda mayorista convencional: cuadrícula de tarjetas con foto, filtros a la izquierda y carrito lateral, hecha con todo el oficio.",
+    "palette": [
+      "#ffffff",
+      "#2a1d33",
+      "#c81d4e",
+      "#f6efe6"
+    ],
+    "materials": [
+      "cuadrícula limpia",
+      "foto de producto"
+    ],
+    "viewport": "Filtros a la izquierda, tarjetas de producto con selector de presentación y carrito a la derecha.",
+    "risk": "Indistinguible de cualquier tienda en línea, y depende de fotos que hoy son pequeñas o faltan.",
+    "wireframe": {
+      "cols": 12,
+      "rows": 10,
+      "regions": [
+        {
+          "label": "Cabecera",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 1
+        },
+        {
+          "label": "Filtros",
+          "x": 0,
+          "y": 1,
+          "w": 2,
+          "h": 9
+        },
+        {
+          "label": "Tarjeta",
+          "x": 2,
+          "y": 1,
+          "w": 3,
+          "h": 4
+        },
+        {
+          "label": "Tarjeta",
+          "x": 5,
+          "y": 1,
+          "w": 3,
+          "h": 4
+        },
+        {
+          "label": "Tarjeta",
+          "x": 2,
+          "y": 5,
+          "w": 3,
+          "h": 4
+        },
+        {
+          "label": "Tarjeta",
+          "x": 5,
+          "y": 5,
+          "w": 3,
+          "h": 4
+        },
+        {
+          "label": "Carrito",
+          "x": 8,
+          "y": 1,
+          "w": 4,
+          "h": 7
+        },
+        {
+          "label": "Apartar",
+          "x": 8,
+          "y": 8,
+          "w": 4,
+          "h": 1,
+          "accent": true
+        }
+      ]
+    }
+  },
+  "steer": true
+}

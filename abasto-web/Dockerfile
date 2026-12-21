@@ -16,9 +16,11 @@ COPY package.json bun.lock ./
 # Every workspace manifest is needed for the frozen lockfile to resolve.
 COPY abasto-web/package.json abasto-web/
 COPY abasto-mobile/package.json abasto-mobile/
+COPY packages/store-contracts/package.json packages/store-contracts/
 RUN bun install --frozen-lockfile --filter abasto-web
 
 COPY abasto-web/ abasto-web/
+COPY packages/store-contracts/ packages/store-contracts/
 
 # --- Build: app bundle plus self-contained operational scripts ---
 FROM deps AS build

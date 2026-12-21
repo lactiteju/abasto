@@ -1,0 +1,237 @@
+{
+  "title": "Resultados del mes · elige la estructura",
+  "question": "El mundo visual de la consola se mantiene (ciruela, frambuesa, crema). Elige cómo se organiza el nuevo dashboard de resultados del mes: venta y ganancia diaria en pesos, y cajas vendidas por producto y día, con descarga a Excel/PDF.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Estado de resultados en cascada",
+      "kicker": "THE ROLL",
+      "lineage": "El estado de resultados que el contador entrega a fin de mes",
+      "thesis": "El mes se lee de arriba abajo como un estado de resultados: venta, costo, ganancia, y cada semana se abre en sus días.",
+      "palette": [
+        "#fff8f0",
+        "#5b2a86",
+        "#c81d4e",
+        "#2f6b5a",
+        "#2a1d33"
+      ],
+      "materials": [
+        "cascada venta → costo → ganancia",
+        "filas de semana desplegables",
+        "cifras tabulares"
+      ],
+      "viewport": "Arriba una cascada horizontal: Venta $4.09 M → Costo → Ganancia $743 mil (18.2 %); debajo, Semana 1 a 5 como filas con su barra de venta y ganancia, la semana en curso abierta mostrando lunes a sábado; al pie, la matriz de cajas por producto.",
+      "risk": "La matriz de cajas queda al final y puede sentirse secundaria aunque el cliente la pidió como segundo cuadro.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "Encabezado · mes · Descargar Excel/PDF",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Cascada: Venta → Costo → Ganancia (18.2 %)",
+            "x": 0,
+            "y": 1,
+            "w": 12,
+            "h": 2,
+            "accent": true
+          },
+          {
+            "label": "Semana 1 · venta · ganancia · barra",
+            "x": 0,
+            "y": 3,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Semana 2",
+            "x": 0,
+            "y": 4,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Semana 3 abierta: lun–sáb, venta y ganancia por día",
+            "x": 0,
+            "y": 5,
+            "w": 12,
+            "h": 2,
+            "accent": true
+          },
+          {
+            "label": "Semana 4 · Semana 5",
+            "x": 0,
+            "y": 7,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Cajas por producto × día",
+            "x": 0,
+            "y": 8,
+            "w": 12,
+            "h": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "producto-primero",
+      "label": "Producto primero",
+      "lineage": "La hoja de surtido del almacenista, producto por renglón",
+      "thesis": "Cada producto es un renglón con su tira de cajas día por día; el mes se entiende por lo que se movió.",
+      "palette": [
+        "#fff8f0",
+        "#5b2a86",
+        "#c81d4e",
+        "#f1eaf6",
+        "#2a1d33"
+      ],
+      "materials": [
+        "mini barras de cajas por día en cada renglón",
+        "ranking por ganancia",
+        "panel lateral de días"
+      ],
+      "viewport": "Indicadores del mes en una franja; a la izquierda los productos ordenados por ganancia, cada uno con 26 micro-barras (una por día) y su total de cajas y ganancia; a la derecha un panel fijo con la tabla Fecha · Venta · Ganancia del mes.",
+      "risk": "La venta diaria en pesos pierde protagonismo frente a los productos; el dueño que busca 'cuánto vendí el martes' tiene que mirar al panel lateral.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "Encabezado · mes · Descargar",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Venta · Ganancia · Margen · Cajas",
+            "x": 0,
+            "y": 1,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Productos por ganancia, cada uno con 26 micro-barras de cajas por día",
+            "x": 0,
+            "y": 2,
+            "w": 8,
+            "h": 8,
+            "accent": true
+          },
+          {
+            "label": "Fecha · Venta · Ganancia (mes completo)",
+            "x": 8,
+            "y": 2,
+            "w": 4,
+            "h": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "semanas",
+      "label": "Semanas lado a lado",
+      "lineage": "Las hojas por semana del Excel del cliente (Semana 1 a 5)",
+      "thesis": "Cinco semanas como cinco columnas comparables: el ritmo lunes-sábado se ve de un vistazo y los martes fuertes saltan solos.",
+      "palette": [
+        "#fff8f0",
+        "#5b2a86",
+        "#c81d4e",
+        "#ede3d6",
+        "#2a1d33"
+      ],
+      "materials": [
+        "múltiplos pequeños por semana",
+        "mapa de calor de cajas",
+        "totales por semana"
+      ],
+      "viewport": "Franja de indicadores del mes; debajo cinco tarjetas Semana 1-5, cada una con barras lunes-sábado de venta y ganancia y su total; al pie, el mapa de calor de cajas producto × día con las mismas columnas agrupadas por semana.",
+      "risk": "En teléfono las cinco semanas se apilan y la comparación lado a lado se pierde.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "Encabezado · mes · Descargar",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Venta · Ganancia · Margen · Cajas",
+            "x": 0,
+            "y": 1,
+            "w": 12,
+            "h": 1
+          },
+          {
+            "label": "Sem 1",
+            "x": 0,
+            "y": 2,
+            "w": 2,
+            "h": 3,
+            "accent": true
+          },
+          {
+            "label": "Sem 2",
+            "x": 2,
+            "y": 2,
+            "w": 2,
+            "h": 3,
+            "accent": true
+          },
+          {
+            "label": "Sem 3",
+            "x": 4,
+            "y": 2,
+            "w": 2,
+            "h": 3,
+            "accent": true
+          },
+          {
+            "label": "Sem 4",
+            "x": 6,
+            "y": 2,
+            "w": 2,
+            "h": 3
+          },
+          {
+            "label": "Sem 5",
+            "x": 8,
+            "y": 2,
+            "w": 2,
+            "h": 3
+          },
+          {
+            "label": "Total mes",
+            "x": 10,
+            "y": 2,
+            "w": 2,
+            "h": 3
+          },
+          {
+            "label": "Mapa de calor: cajas producto × día, columnas por semana",
+            "x": 0,
+            "y": 5,
+            "w": 12,
+            "h": 5
+          }
+        ]
+      }
+    }
+  ],
+  "reroll": true,
+  "steer": true,
+  "buildPath": {
+    "value": "code",
+    "toggle": false
+  }
+}

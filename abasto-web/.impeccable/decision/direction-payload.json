@@ -1,0 +1,117 @@
+{
+  "title": "Choose the visual world for the store",
+  "question": "The roll assigned Rack-Bay Labels for /tienda. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Rack-Bay Labels",
+      "kicker": "THE ROLL",
+      "lineage": "warehouse pallet-rack beam labels and dock signage",
+      "thesis": "The store reads like the rack your order is picked from: every presentation is a label strip with a quantity you set with your thumb.",
+      "palette": ["#e9e6df", "#22252b", "#f4c20d", "#e8531d", "#1f4aa8", "#fbfaf6"],
+      "materials": ["pressed steel", "white label stock", "stencilled black alphanumerics"],
+      "viewport": "Phone: slim graphite bar, one yellow dock plate naming the pickup warehouse, brand tabs, then dense label-strip rows with inline steppers and a pinned pick-list bar. Desktop: cobalt upright rail of brands, two columns of strips, a live pick-list panel on the right.",
+      "risk": "Industrial yellow/orange can read as hardware or safety signage; hazard hatching is reserved for 'Pocas' only to keep it from turning into noise.",
+      "raised": [
+        {"from": "emission-line-rail", "raise": "Everything registers to one left edge and one tabular numeric column, so price and stepper line up across every row."},
+        {"from": "acetate-tab-board", "raise": "The brand rail encodes extent: each tab's length is proportional to how many products the brand has."},
+        {"from": "labanotation", "raise": "Quantity is drawn as length: a bar of whole cells grows under the stepper as you add."},
+        {"from": "crouwel-grid", "raise": "Rows and photo cells snap to one fixed cell module; layouts reflow by whole cells, never by fractions."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "Talonario",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "carbon-copy order pads (notas de remisión)",
+      "thesis": "The cart is the order pad the distributor already fills in at the counter, with a folio and carbon-blue lines.",
+      "palette": ["#f6f1e4", "#1c2b4a", "#c8362b", "#3b5bb5"],
+      "materials": ["carbon paper", "rubber stamp ink", "perforated folio"],
+      "viewport": "A ruled pad sheet: folio at the top corner, warehouse stamped as the header, product lines as ruled entries with quantities in the margin column.",
+      "risk": "Familiar paper-form skeuomorphism; cream ground plus red accent is a common AI default, so it must be pushed hard on stamps and carbon blue."
+    },
+    {
+      "id": "challenger-doujin",
+      "label": "Catálogo de mesa",
+      "verdict": "competitive",
+      "lineage": "convention circle catalogs on newsprint",
+      "thesis": "A postage-stamp photo grid on single-ink newsprint; items in your order get circled in pen.",
+      "palette": ["#efece4", "#111111", "#d83a2a"],
+      "materials": ["newsprint", "single-ink black", "pen circles"],
+      "viewport": "Stamp-sized product cells packed edge to edge, code under each, the active one circled.",
+      "case": "Holds product clarity for browsing (many photos, one glance, marked state); loses audience identification, since distributors do not know this world.",
+      "risk": "Thumbnails are too small to read presentation and price on a phone without a second tap, which slows reorder.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-doujin-event-catalog-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/pop-culture-shelf-doujin-event-catalog.webp"
+    },
+    {
+      "id": "challenger-transit",
+      "label": "Línea de Ruta",
+      "verdict": "competitive",
+      "lineage": "metro rail maps in enamel",
+      "thesis": "Brands are lines and products are stations; your usual order is the route you trace.",
+      "palette": ["#0c1d3d", "#f6f7fb", "#e0342b", "#2f5fd0", "#f2a900", "#2e9d57"],
+      "materials": ["midnight enamel", "porcelain ticks"],
+      "viewport": "Brand lines bending at 45 and 90 degrees with interchange circles for presentations.",
+      "case": "Holds audience identification (everyone reads a metro map); loses clarity, because 73 products with prices and steppers do not fit a diagram without hiding the price.",
+      "risk": "Dark enamel ground and diagram reading cost speed and daylight contrast on a phone.",
+      "hero": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-midnight-transit-diagram-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-midnight-transit-diagram.webp"
+    },
+    {
+      "id": "challenger-emission-line",
+      "label": "Emission-Line Rail",
+      "verdict": "declined",
+      "lineage": "spectrogram plates",
+      "palette": ["#2b2b2d", "#e6e0d2", "#f2d21b"],
+      "materials": ["charcoal continuum", "hairlines"],
+      "case": "Fuses poorly: a 3 a.m. lab plate means nothing to a distributor, and tiny single-size type fails daylight phone use.",
+      "kept": "One registration rail: the assigned direction now aligns every row to a single edge and numeric column.",
+      "hero": "https://impeccable.style/worlds/cards/operate-c-emission-line-rail-hero.webp"
+    },
+    {
+      "id": "challenger-acetate",
+      "label": "Acetate Manual",
+      "verdict": "declined",
+      "lineage": "boxed-software reference manuals",
+      "palette": ["#e8a31e", "#2a5aa8", "#d9dde3"],
+      "materials": ["acetate leaf", "section board"],
+      "case": "Fuses poorly: manual reading metaphor adds layers where a reorder list needs flatness.",
+      "kept": "Tab length proportional to extent: the brand rail is now proportional.",
+      "hero": "https://impeccable.style/worlds/cards/rw-manual-acetate-tab-board-hero.webp"
+    },
+    {
+      "id": "challenger-crouwel",
+      "label": "Crouwel Grid Specimen",
+      "verdict": "declined",
+      "lineage": "Wim Crouwel grid posters",
+      "palette": ["#ffffff", "#2b59c3", "#111111"],
+      "materials": ["construction grid", "monumental letters"],
+      "case": "Fuses poorly: monumental letterforms take the room the product rows need.",
+      "kept": "Whole-cell reflow on a fixed module.",
+      "hero": "https://impeccable.style/worlds/cards/crouwel-grid-specimen-hero.webp"
+    },
+    {
+      "id": "challenger-labanotation",
+      "label": "Labanotation Score",
+      "verdict": "declined",
+      "lineage": "dance scores",
+      "palette": ["#ffffff", "#111111", "#d0d0d0"],
+      "materials": ["score paper", "symbol blocks"],
+      "case": "Fuses poorly: mirrored columns and time-upward reading do not map to browsing a catalog.",
+      "kept": "Length means quantity: the quantity bar under the stepper.",
+      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-labanotation-hero.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "canon": true,
+  "canonCard": {
+    "label": "The category standard",
+    "thesis": "A clean B2B wholesale store: white ground, product photo cards, one brand blue, sticky cart bar.",
+    "palette": ["#ffffff", "#111827", "#2563eb"],
+    "materials": ["clean grid", "product photography"],
+    "viewport": "Two-column photo cards on phone, four on desktop, warehouse selector in the header, cart bar pinned.",
+    "risk": "Indistinguishable from other wholesale stores by design."
+  },
+  "steer": true
+}

@@ -1,9 +1,11 @@
+import { expo } from '@better-auth/expo'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError } from 'better-auth/api'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { username } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
+import { mobileTrustedOrigins } from '#/lib/mobile-origins'
 import {
   maxUsernameLength,
   minUsernameLength,
@@ -19,6 +21,7 @@ export const auth = betterAuth({
     provider: 'pg',
     schema: { user, session, account, verification },
   }),
+  trustedOrigins: mobileTrustedOrigins(),
   emailAndPassword: {
     enabled: true,
     // Only the owner creates accounts (see modules/access/services/access.ts).
@@ -57,6 +60,7 @@ export const auth = betterAuth({
       minUsernameLength,
       maxUsernameLength,
     }),
+    expo(),
     tanstackStartCookies(),
   ],
 })

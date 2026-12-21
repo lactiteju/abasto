@@ -1,0 +1,61 @@
+{
+  "title": "Resultados del mes · ronda 2",
+  "question": "Foco: venta diaria y cuánto vende cada producto, con orden Más vendidos · Menos vendidos · Mayor ganancia · Sin venta, y gráficas bonitas. Mismo estilo de la consola. Elige la composición.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Mapa de productos: venta contra margen",
+      "kicker": "THE ROLL",
+      "lineage": "La matriz de portafolio que usa un gerente comercial para decidir qué empujar",
+      "thesis": "Arriba la venta diaria del mes; abajo cada producto es una burbuja: a la derecha vende más, arriba gana más, y el tamaño son sus cajas.",
+      "palette": ["#fff8f0", "#5b2a86", "#c81d4e", "#2f6b5a", "#2a1d33"],
+      "materials": ["barras de venta y ganancia por día", "burbujas por producto en cuatro cuadrantes", "ranking con chips de orden"],
+      "viewport": "Cuatro cifras del mes; una gráfica de barras de lunes a sábado (venta frambuesa, ganancia ciruela, hoy marcado); debajo el mapa de burbujas con cuadrantes nombrados (Estrellas, Mucho volumen poco margen, Buen margen poco volumen, Revisar) y a su lado la lista de productos con chips Más vendidos · Menos vendidos · Mayor ganancia · Sin venta.",
+      "risk": "El mapa de burbujas pide un segundo de lectura; si el dueño solo quiere una lista, la lista lateral carga el trabajo.",
+      "wireframe": {"cols": 12, "rows": 10, "regions": [
+        {"label": "Mes · filtros · Descargar", "x": 0, "y": 0, "w": 12, "h": 1},
+        {"label": "Venta · Ganancia · Margen · Cajas", "x": 0, "y": 1, "w": 12, "h": 1},
+        {"label": "Barras por día: venta y ganancia", "x": 0, "y": 2, "w": 12, "h": 3, "accent": true},
+        {"label": "Burbujas: venta (→) vs margen (↑), tamaño = cajas", "x": 0, "y": 5, "w": 7, "h": 5, "accent": true},
+        {"label": "Chips de orden + lista de productos", "x": 7, "y": 5, "w": 5, "h": 5}
+      ]}
+    },
+    {
+      "id": "calendario",
+      "label": "Calendario de calor y podio de productos",
+      "lineage": "El calendario de pared de la bodega donde se apunta la venta de cada día",
+      "thesis": "El mes es un calendario: cada día pinta su venta con intensidad de color; al lado, los productos como barras horizontales que se reordenan con los chips.",
+      "palette": ["#fff8f0", "#f1eaf6", "#5b2a86", "#c81d4e", "#2a1d33"],
+      "materials": ["calendario lunes–sábado con tinte por venta", "barras horizontales por producto", "chips de orden y métrica"],
+      "viewport": "Cuatro cifras; a la izquierda el calendario del mes (semanas como filas, cada día con su venta y ganancia y un tinte ciruela según cuánto vendió, hoy con borde frambuesa, días futuros vacíos); a la derecha barras horizontales de productos con chips Más vendidos · Menos vendidos · Mayor ganancia · Sin venta y selector Pesos | Cajas.",
+      "risk": "El calendario es más alto que una gráfica de barras; en teléfono se vuelve una lista de semanas.",
+      "wireframe": {"cols": 12, "rows": 10, "regions": [
+        {"label": "Mes · filtros · Descargar", "x": 0, "y": 0, "w": 12, "h": 1},
+        {"label": "Venta · Ganancia · Margen · Cajas", "x": 0, "y": 1, "w": 12, "h": 1},
+        {"label": "Calendario lun–sáb, tinte por venta", "x": 0, "y": 2, "w": 7, "h": 8, "accent": true},
+        {"label": "Chips + Pesos|Cajas", "x": 7, "y": 2, "w": 5, "h": 1},
+        {"label": "Barras horizontales por producto", "x": 7, "y": 3, "w": 5, "h": 7, "accent": true}
+      ]}
+    },
+    {
+      "id": "pareto",
+      "label": "Pareto: qué productos hacen el mes",
+      "lineage": "El 80/20 que todo distribuidor repite: pocos productos hacen casi toda la venta",
+      "thesis": "Una sola gráfica ordenada de mayor a menor con la línea acumulada: se ve qué productos sostienen el mes y cuáles casi no se mueven.",
+      "palette": ["#fff8f0", "#5b2a86", "#c81d4e", "#ede3d6", "#2a1d33"],
+      "materials": ["barras ordenadas con línea acumulada %", "franja diaria de venta", "chips de orden y métrica"],
+      "viewport": "Cuatro cifras; una franja de venta diaria (área suave con la ganancia debajo); luego la gráfica Pareto a todo el ancho: barras de productos de mayor a menor con la línea acumulada que marca dónde se llega al 80 %; debajo la tabla de productos con chips Más vendidos · Menos vendidos · Mayor ganancia · Sin venta.",
+      "risk": "Con muchos productos las barras se vuelven delgadas; se agrupan los de la cola como “Otros”.",
+      "wireframe": {"cols": 12, "rows": 10, "regions": [
+        {"label": "Mes · filtros · Descargar", "x": 0, "y": 0, "w": 12, "h": 1},
+        {"label": "Venta · Ganancia · Margen · Cajas", "x": 0, "y": 1, "w": 12, "h": 1},
+        {"label": "Venta diaria (área)", "x": 0, "y": 2, "w": 12, "h": 2},
+        {"label": "Pareto: barras por producto + % acumulado", "x": 0, "y": 4, "w": 12, "h": 3, "accent": true},
+        {"label": "Chips de orden + tabla de productos", "x": 0, "y": 7, "w": 12, "h": 3}
+      ]}
+    }
+  ],
+  "reroll": true,
+  "steer": true,
+  "buildPath": { "value": "code", "toggle": false }
+}
