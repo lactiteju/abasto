@@ -1,4 +1,4 @@
-export type RouteRole = 'owner' | 'staff' | 'customer'
+export type RouteRole = 'owner' | 'staff' | 'customer' | 'rider'
 
 export type RouteAccess =
   | { kind: 'allow' }
@@ -26,9 +26,11 @@ export function decideRouteAccess(
   if (isStorePath(pathname)) return allow
   if (pathname === '/login') {
     if (!role) return allow
-    return redirectTo(role === 'customer' ? '/tienda' : '/')
+    return redirectTo(
+      role === 'customer' || role === 'rider' ? '/tienda' : '/',
+    )
   }
   if (!role) return redirectTo('/login', true)
-  if (role === 'customer') return redirectTo('/tienda')
+  if (role === 'customer' || role === 'rider') return redirectTo('/tienda')
   return allow
 }

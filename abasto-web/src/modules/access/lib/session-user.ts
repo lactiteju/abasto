@@ -1,8 +1,8 @@
 export type SessionUser = {
   name: string
   email: string
-  role: 'owner' | 'staff' | 'customer'
-  roleLabel: 'Dueño' | 'Encargado' | 'Cliente'
+  role: 'owner' | 'staff' | 'customer' | 'rider'
+  roleLabel: 'Dueño' | 'Encargado' | 'Cliente' | 'Repartidor'
   initials: string
 }
 
@@ -10,6 +10,7 @@ const roleLabels = {
   owner: 'Dueño',
   staff: 'Encargado',
   customer: 'Cliente',
+  rider: 'Repartidor',
 } as const
 
 const initialsOf = (name: string) =>
@@ -26,7 +27,9 @@ export function toSessionUser(row: {
   role: string
 }): SessionUser {
   const role =
-    row.role === 'owner' || row.role === 'customer' ? row.role : 'staff'
+    row.role === 'owner' || row.role === 'customer' || row.role === 'rider'
+      ? row.role
+      : 'staff'
   return {
     name: row.name.trim(),
     email: row.email,

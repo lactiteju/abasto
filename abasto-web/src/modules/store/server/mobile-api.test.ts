@@ -106,6 +106,7 @@ describe('auth', () => {
       delivery: false,
       selfRegistration: true,
       incidents: true,
+      riderApp: true,
     })
   })
 

@@ -10,7 +10,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
-export const userRoles = ['owner', 'staff', 'customer'] as const
+export const userRoles = ['owner', 'staff', 'customer', 'rider'] as const
 export type UserRole = (typeof userRoles)[number]
 
 const timestamps = {
@@ -31,7 +31,8 @@ export const user = pgTable(
     image: text('image'),
     /**
      * `owner` operates every warehouse; `staff` only their assignments;
-     * `customer` only signs in to the store (linked from `customers.user_id`).
+     * `customer` only signs in to the store (linked from `customers.user_id`);
+     * `rider` only signs in to the rider mobile API (linked from `riders.user_id`).
      */
     role: text('role', { enum: userRoles }).default('staff').notNull(),
     /** Sign-in name (lowercase, unique). Null for accounts that use email only. */
@@ -45,7 +46,7 @@ export const user = pgTable(
   (table) => [
     check(
       'user_role_check',
-      sql`${table.role} in ('owner', 'staff', 'customer')`,
+      sql`${table.role} in ('owner', 'staff', 'customer', 'rider')`,
     ),
     // A single owner for now (odd/tasks/backend-core.md L8).
     uniqueIndex('user_single_owner')

@@ -35,6 +35,7 @@ export type NewUserInput = {
 }
 
 export const customerOnlyMessage = 'Esta cuenta solo tiene acceso a la tienda.'
+export const riderOnlyMessage = 'Esta cuenta solo tiene acceso a la app de reparto.'
 export const accountDisabledMessage =
   'Tu cuenta está desactivada. Comunícate con el dueño.'
 
@@ -55,6 +56,9 @@ export async function requireActor(headers: Headers): Promise<Actor> {
   // Store customers sign in with the same auth but never act as staff.
   if (row.role === 'customer') {
     throw new AppError('forbidden', customerOnlyMessage)
+  }
+  if (row.role === 'rider') {
+    throw new AppError('forbidden', riderOnlyMessage)
   }
   const assignments = await db
     .select({
@@ -206,7 +210,7 @@ async function requireStaffTarget(
       .where(eq(user.id, userId))
   ).at(0)
   // Store customers are not staff: to this screen they do not exist.
-  if (!target || target.role === 'customer') {
+  if (!target || target.role === 'customer' || target.role === 'rider') {
     throw new AppError('not_found', notFoundMessage)
   }
   if (target.role === 'owner') {
@@ -349,7 +353,7 @@ export async function listUsers(actor: Actor): Promise<Array<ManagedUser>> {
         role: user.role,
       })
       .from(user)
-      .where(ne(user.role, 'customer')),
+      .where(and(ne(user.role, 'customer'), ne(user.role, 'rider'))),
     db
       .select({
         userId: warehouseAssignments.userId,

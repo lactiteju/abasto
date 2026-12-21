@@ -6,6 +6,7 @@ const userRoleLabels: Record<UserRole, string> = {
   owner: 'Dueño',
   staff: 'Encargado',
   customer: 'Cliente',
+  rider: 'Repartidor',
 }
 
 export const userRoleLabel = (role: UserRole) => userRoleLabels[role]

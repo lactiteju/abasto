@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -15,7 +16,7 @@ import { user } from '#/db/auth-schema'
 import { products } from '#/modules/catalog/db/schema'
 import { cashMovements } from '#/modules/cash/db/schema'
 import { lots } from '#/modules/inventory/db/schema'
-import { routes } from '#/modules/routes/db/schema'
+import { routePoints, routes } from '#/modules/routes/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
 export const assignmentStatuses = ['En ruta', 'Liquidada', 'Cancelada'] as const
@@ -31,6 +32,10 @@ export const riders = pgTable(
       .references(() => warehouses.id),
     name: text('name').notNull(),
     active: boolean('active').notNull().default(true),
+    /** Login of the rider for the mobile app (role `rider`); null until access is granted. */
+    userId: text('user_id')
+      .unique()
+      .references(() => user.id),
     createdBy: text('created_by')
       .notNull()
       .references(() => user.id),
@@ -185,5 +190,57 @@ export const riderAllocations = pgTable(
     ),
     index('rider_allocations_line_idx').on(table.lineId),
     index('rider_allocations_lot_idx').on(table.lotId),
+  ],
+)
+
+/** A route point the rider marked visited during an assignment (model A). */
+export const routePointVisits = pgTable(
+  'route_point_visits',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    assignmentId: uuid('assignment_id')
+      .notNull()
+      .references(() => riderAssignments.id),
+    pointId: uuid('point_id')
+      .notNull()
+      .references(() => routePoints.id, { onDelete: 'cascade' }),
+    /** When the rider visited it (client time from the offline queue, capped at server time). */
+    visitedAt: timestamp('visited_at').notNull(),
+    /** Client id of the mark (idempotency). */
+    markId: text('mark_id').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('route_point_visits_assignment_point_unique').on(
+      table.assignmentId,
+      table.pointId,
+    ),
+  ],
+)
+
+/** GPS fixes a rider uploads during an active outing; kept 7 days. */
+export const riderLocations = pgTable(
+  'rider_locations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    riderId: uuid('rider_id')
+      .notNull()
+      .references(() => riders.id),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    /** Horizontal accuracy in meters, when the device reports it. */
+    accuracy: doublePrecision('accuracy'),
+    recordedAt: timestamp('recorded_at').notNull(),
+    receivedAt: timestamp('received_at').defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'rider_locations_coordinates_range',
+      sql`${table.latitude} between -90 and 90 and ${table.longitude} between -180 and 180`,
+    ),
+    index('rider_locations_rider_recorded_idx').on(
+      table.riderId,
+      table.recordedAt,
+    ),
   ],
 )

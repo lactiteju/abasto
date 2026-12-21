@@ -13,6 +13,7 @@ import { RidersCatalog } from '#/modules/riders/components/riders-catalog'
 import { AssignDialog } from '#/modules/riders/forms/assign-dialog'
 import { CancelAssignmentDialog } from '#/modules/riders/forms/cancel-assignment-dialog'
 import { EditLoadDialog } from '#/modules/riders/forms/edit-load-dialog'
+import { RiderAccessDialog } from '#/modules/riders/forms/rider-access-dialog'
 import { RiderDialog } from '#/modules/riders/forms/rider-dialog'
 import { SettleDialog } from '#/modules/riders/forms/settle-dialog'
 import {
@@ -41,6 +42,7 @@ type RepartosPageProps = {
 type Open =
   | { kind: 'assign' }
   | { kind: 'rider'; rider?: Rider }
+  | { kind: 'access'; rider: Rider }
   | { kind: 'view'; assignment: AssignmentDetail }
   | { kind: 'settle'; assignment: AssignmentDetail }
   | { kind: 'cancel'; assignment: AssignmentDetail }
@@ -183,6 +185,7 @@ export function RepartosPage({
           onRouteIds={onRoute}
           onNew={() => setOpen({ kind: 'rider' })}
           onRename={(rider) => setOpen({ kind: 'rider', rider })}
+          onAccess={(rider) => setOpen({ kind: 'access', rider })}
         />
       )}
       {open?.kind === 'view' && (
@@ -232,6 +235,13 @@ export function RepartosPage({
         <RiderDialog
           key={open.rider?.id ?? 'new'}
           warehouseId={selected.id}
+          rider={open.rider}
+          onClose={close}
+        />
+      )}
+      {open?.kind === 'access' && (
+        <RiderAccessDialog
+          key={open.rider.id}
           rider={open.rider}
           onClose={close}
         />

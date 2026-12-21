@@ -134,7 +134,12 @@ User direction replaces the map-first planner UI:
   has delivery stops. Update T4 behavior accordingly (delivered marks from a
   rider actor always defer posting).
 
-## T5 — Rider accounts + rider mobile API
+## T5 — Rider accounts + rider mobile API ✅ done
+
+Done: migration `0059_parched_silver_sable` (additive: user role `rider`, `riders.user_id` unique, `route_point_visits`, `rider_locations`). Services `riders/services/{rider-access,rider-outing}.ts`; web: «Acceso a la app» in the riders catalog (owner; service also allows the warehouse manager via `warehouse.manage`). Dev login: `rosa` / `abasto-2026` (`riders/scripts/seed-rider-access.ts`).
+**Auth model:** same better-auth session as the store (cookie/expo). Role `rider` ↔ `riders.id`. `requireRider` (via `riderHandler`) rejects customers/staff (401); `requireCustomer` and `requireActor` reject riders (401/403). Inactive rider or disabled user → 403.
+**Endpoints** (`/api/mobile/v1`, contracts `rider*` in `@abasto/store-contracts`; `features.riderApp` = true in `GET config`): `GET rider/me`; `GET rider/today` (model A open assignment + route path/points/visits; model B confirmed runs of today + older ones with pending stops, `active`); `POST rider/stops/:id/mark` (Entregado + cashReportedCents | No entregado + reason/note; `markId` idempotent, `markedAt` capped at server time; riders only reschedule and never post cash); `POST rider/points/:id/visit` (idempotent, one-way); `POST rider/location` (1–100 fixes, 409 without an active outing, 7-day retention cleaned on insert). Rate limits per rider: 120 marks/min, 30 location posts/min (in-memory).
+Not in the list: `GET /me` stays customer-only; the app tells the profile by trying `rider/me`. Mobile `noFeatures` in `use-app-config.ts` needs `riderApp` (T6).
 Allowed: `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/access/**`, `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/**`, `abasto-web/src/modules/store/server/**`, `abasto-web/src/routes/api/**`, `abasto-web/src/db/**`, `abasto-web/drizzle/**`, `packages/store-contracts/**`, `odd/tasks/entregas.md`.
 - Riders can get a login (owner/manager creates username + password from the
   riders catalog in Repartos, like customer store access; reuse better-auth
@@ -176,6 +181,12 @@ Allowed: `abasto-web/src/modules/deliveries/**`, `abasto-web/src/modules/routes/
   rider's latest position (pin with initials + "hace 2 min"), stop statuses
   live; polling every 15 s with TanStack Query (no websockets yet); stale
   (>10 min) indicator.
+
+Carry-overs from T4b into T7: "Liquidar entregas" also inside Repartos for a
+rider with delivery stops; hide (or disable with reason) riders whose run
+already started in the assign dialog. From T5: accept locations for a 30 min
+grace window after the outing's last mark (offline tail); show "Acceso a la
+app" in the riders catalog to warehouse managers too (service already allows).
 
 ## T8 — Venta en el camino (model A)
 Allowed: `abasto-web/src/modules/riders/**`, `abasto-web/src/modules/store/server/**`, `abasto-web/drizzle/**`, `packages/store-contracts/**`, `abasto-mobile/**`, `odd/tasks/entregas.md`.

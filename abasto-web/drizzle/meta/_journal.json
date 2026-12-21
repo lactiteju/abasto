@@ -414,6 +414,13 @@
       "when": 1797836339519,
       "tag": "0058_tidy_pyro",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797837603740,
+      "tag": "0059_parched_silver_sable",
+      "breakpoints": true
     }
   ]
 }

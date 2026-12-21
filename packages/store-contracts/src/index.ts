@@ -28,6 +28,8 @@ export const appConfigSchema = z.object({
     delivery: z.boolean(),
     selfRegistration: z.boolean(),
     incidents: z.boolean(),
+    /** Rider profile of the app (login with a rider account). */
+    riderApp: z.boolean(),
   }),
 });
 export type AppConfig = z.infer<typeof appConfigSchema>;
@@ -313,3 +315,189 @@ export const registerDeviceRequestSchema = z.object({
 export type RegisterDeviceRequest = z.infer<typeof registerDeviceRequestSchema>;
 export const deviceTokenParamsSchema = z.object({ token: expoPushTokenSchema });
 export const okSchema = z.object({ ok: z.literal(true) });
+
+// Rider app (role `rider`, same login as the store): every endpoint needs a
+// rider session; customer sessions get 401 there and rider sessions get 401 on
+// the customer endpoints. A rider only ever sees their own outing.
+
+// GET /rider/me
+export const riderMeSchema = z.object({
+  riderId: id,
+  riderName: z.string(),
+  warehouseId: id,
+  warehouseName: z.string(),
+});
+export type RiderMe = z.infer<typeof riderMeSchema>;
+
+/** GeoJSON LineString, [longitude, latitude] pairs. */
+export const riderPathSchema = z.object({
+  type: z.literal("LineString"),
+  coordinates: z.array(z.array(z.number())),
+});
+export type RiderPath = z.infer<typeof riderPathSchema>;
+
+const riderWarehousePinSchema = z.object({
+  name: z.string(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+});
+
+export const riderRoutePointSchema = z.object({
+  id,
+  position: z.number().int(),
+  latitude: z.number(),
+  longitude: z.number(),
+  label: z.string(),
+  visited: z.boolean(),
+  visitedAt: z.string().nullable(),
+});
+export type RiderRoutePoint = z.infer<typeof riderRoutePointSchema>;
+
+/** Model A (normal route): the open assignment, "En ruta", with its route. */
+export const riderRouteOutingSchema = z.object({
+  assignmentId: id,
+  startedAt: z.string(),
+  /** Null when the assignment has no route attached. */
+  route: z
+    .object({
+      id,
+      name: z.string(),
+      color: z.string(),
+      path: riderPathSchema.nullable(),
+      distanceKm: z.number().nullable(),
+      durationMin: z.number().nullable(),
+      points: z.array(riderRoutePointSchema),
+    })
+    .nullable(),
+  warehouse: riderWarehousePinSchema,
+});
+export type RiderRouteOuting = z.infer<typeof riderRouteOutingSchema>;
+
+export const riderStopStatusSchema = z.enum([
+  "Pendiente",
+  "Entregado",
+  "No entregado",
+]);
+export type RiderStopStatus = z.infer<typeof riderStopStatusSchema>;
+
+export const riderStopSchema = z.object({
+  id,
+  /** 0-based visiting order in the run. */
+  position: z.number().int(),
+  status: riderStopStatusSchema,
+  orderId: id,
+  customerName: z.string(),
+  address: z.string(),
+  references: z.string(),
+  phone: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  totalCents: z.number().int(),
+  /** What the customer said they will pay with, if given. */
+  cashTenderedCents: z.number().int().nullable(),
+  /** What the rider declared, once marked delivered. */
+  cashReportedCents: z.number().int().nullable(),
+  reason: z.string().nullable(),
+  markedAt: z.string().nullable(),
+});
+export type RiderStop = z.infer<typeof riderStopSchema>;
+
+/** Model B (delivery orders): a confirmed run with its stops in order. */
+export const riderRunOutingSchema = z.object({
+  runId: id,
+  /** Delivery day (YYYY-MM-DD, warehouse time). */
+  date: z.string(),
+  color: z.string(),
+  path: riderPathSchema.nullable(),
+  distanceKm: z.number().nullable(),
+  durationMin: z.number().nullable(),
+  stops: z.array(riderStopSchema),
+  warehouse: riderWarehousePinSchema,
+});
+export type RiderRunOuting = z.infer<typeof riderRunOutingSchema>;
+
+// GET /rider/today
+export const riderTodaySchema = z.object({
+  /** Today in warehouse time (YYYY-MM-DD). */
+  date: z.string(),
+  serverTime: z.string(),
+  /** Model A outing, or null. */
+  route: riderRouteOutingSchema.nullable(),
+  /** Model B runs of today plus older runs that still have pending stops. */
+  runs: z.array(riderRunOutingSchema),
+  /** Locations are accepted only while this is true. */
+  active: z.boolean(),
+});
+export type RiderToday = z.infer<typeof riderTodaySchema>;
+
+const markIdSchema = z.string().trim().min(1).max(100);
+/** ISO timestamp of an offline mark; the server caps it at its own time. */
+const clientTimeSchema = z.string().datetime({ offset: true });
+
+export const riderFailReasonSchema = z.enum([
+  "No estaba",
+  "No quiso",
+  "Dirección no encontrada",
+  "Otro",
+]);
+export type RiderFailReason = z.infer<typeof riderFailReasonSchema>;
+
+// POST /rider/stops/:stopId/mark  (idempotent by markId; rider marks never post cash)
+export const riderStopParamsSchema = z.object({ stopId: id });
+export const riderMarkStopRequestSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("Entregado"),
+    markId: markIdSchema,
+    /** Cash the rider collected; defaults to the order total. */
+    cashReportedCents: z.number().int().min(0).max(100_000_000).nullish(),
+    markedAt: clientTimeSchema.nullish(),
+  }),
+  z.object({
+    status: z.literal("No entregado"),
+    markId: markIdSchema,
+    reason: riderFailReasonSchema,
+    /** Kept only with the reason "Otro". */
+    note: z.string().trim().max(200).nullish(),
+    markedAt: clientTimeSchema.nullish(),
+  }),
+]);
+export type RiderMarkStopRequest = z.infer<typeof riderMarkStopRequestSchema>;
+export const riderMarkStopResultSchema = z.object({
+  stopId: id,
+  status: riderStopStatusSchema,
+  /** Always false for rider marks: cash and stock post at the settlement. */
+  settled: z.boolean(),
+  /** The same markId had been applied before; nothing changed. */
+  replayed: z.boolean(),
+});
+export type RiderMarkStopResult = z.infer<typeof riderMarkStopResultSchema>;
+
+// POST /rider/points/:pointId/visit  (model A; idempotent by markId)
+export const riderPointParamsSchema = z.object({ pointId: id });
+export const riderVisitPointRequestSchema = z.object({
+  markId: markIdSchema,
+  visitedAt: clientTimeSchema.nullish(),
+});
+export type RiderVisitPointRequest = z.infer<typeof riderVisitPointRequestSchema>;
+export const riderVisitPointResultSchema = z.object({
+  pointId: id,
+  visitedAt: z.string(),
+  replayed: z.boolean(),
+});
+export type RiderVisitPointResult = z.infer<typeof riderVisitPointResultSchema>;
+
+// POST /rider/location  (batch of up to 100 fixes, only during an active outing)
+export const riderLocationBatchMax = 100;
+export const riderLocationSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().min(0).max(100_000).nullish(),
+  recordedAt: clientTimeSchema,
+});
+export const riderLocationBatchSchema = z.object({
+  locations: z.array(riderLocationSchema).min(1).max(riderLocationBatchMax),
+});
+export type RiderLocationBatch = z.infer<typeof riderLocationBatchSchema>;
+export const riderLocationResultSchema = z.object({
+  accepted: z.number().int(),
+});

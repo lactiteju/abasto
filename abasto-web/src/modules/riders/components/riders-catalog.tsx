@@ -1,4 +1,10 @@
-import { PencilIcon, PlusIcon, PowerIcon, UserRoundIcon } from 'lucide-react'
+import {
+  KeyRoundIcon,
+  PencilIcon,
+  PlusIcon,
+  PowerIcon,
+  UserRoundIcon,
+} from 'lucide-react'
 
 import { StatusBadge } from '#/components/status-badge'
 import { ActionButton } from '#/modules/inventory/components/action-button'
@@ -22,6 +28,7 @@ type RidersCatalogProps = {
   onRouteIds: ReadonlySet<string>
   onNew: () => void
   onRename: (rider: Rider) => void
+  onAccess: (rider: Rider) => void
 }
 
 /** The warehouse's riders (owner only): add, rename, activate or deactivate. */
@@ -30,6 +37,7 @@ export function RidersCatalog({
   onRouteIds,
   onNew,
   onRename,
+  onAccess,
 }: RidersCatalogProps) {
   const actions = useRiderActions()
   return (
@@ -47,7 +55,7 @@ export function RidersCatalog({
       {riders.length ? (
         <ListPanel>
           <ListTable>
-            <ListHead>{['Nombre', 'Estado', 'Reparto', '']}</ListHead>
+            <ListHead>{['Nombre', 'Estado', 'Reparto', 'App', '']}</ListHead>
             <ListBody>
               {riders.map((rider) => (
                 <ListRow key={rider.id}>
@@ -69,6 +77,11 @@ export function RidersCatalog({
                     )}
                   </ListCell>
                   <ListCell>
+                    <StatusBadge tone={rider.userId ? 'green' : 'gray'}>
+                      {rider.userId ? 'Con acceso' : 'Sin acceso'}
+                    </StatusBadge>
+                  </ListCell>
+                  <ListCell>
                     <span className="flex justify-end">
                       <RowActionsMenu
                         label={`Acciones de ${rider.name}`}
@@ -80,6 +93,14 @@ export function RidersCatalog({
                               <PencilIcon className="size-4 text-[#927981]" />
                             ),
                             onSelect: () => onRename(rider),
+                          },
+                          {
+                            key: 'access',
+                            label: rider.userId
+                              ? 'Acceso a la app'
+                              : 'Dar acceso a la app',
+                            icon: <KeyRoundIcon className="size-4" />,
+                            onSelect: () => onAccess(rider),
                           },
                           {
                             key: 'active',

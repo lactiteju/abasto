@@ -10,6 +10,8 @@ import { genericErrorMessage } from '#/lib/boundary'
 import type { AppErrorCode } from '#/lib/errors'
 import { requireCustomer } from '#/modules/store/services/store-access'
 import type { StoreCustomer } from '#/modules/store/services/store-access'
+import { requireRider } from '#/modules/riders/services/rider-access'
+import type { SignedRider } from '#/modules/riders/services/rider-access'
 
 const devOrigin = 'http://localhost:8081'
 
@@ -124,3 +126,20 @@ export function mobileHandler<T>(
 /** Preflight answer for the dev origin; empty 204 for any other origin. */
 export const preflight = (request: Request): Response =>
   new Response(null, { status: 204, headers: corsHeaders(request) })
+
+/**
+ * Like `mobileHandler` for the rider endpoints: the session must belong to an
+ * active rider (customers and staff get 401), so each side rejects the other.
+ */
+export function riderHandler<T>(
+  run: (context: { rider: SignedRider; request: Request }) => Promise<T>,
+) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      const rider = await requireRider(request.headers)
+      return jsonResponse(request, await run({ rider, request }))
+    } catch (error) {
+      return errorResponse(request, error)
+    }
+  }
+}

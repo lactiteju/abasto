@@ -97,6 +97,7 @@ export const getConfig = mobileHandler(
         delivery: await readDeliveryEnabled(),
         selfRegistration: true,
         incidents: true,
+        riderApp: true,
       },
     }),
   { public: true },
