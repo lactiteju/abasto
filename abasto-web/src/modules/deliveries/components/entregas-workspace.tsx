@@ -1,7 +1,7 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { CheckCheckIcon, InboxIcon } from 'lucide-react'
 
-import { useMountedAfterHydration } from '#/components/layout/use-mounted-after-hydration'
+import { useHydrated } from '#/hooks/use-hydrated'
 import { DayControls } from '#/modules/deliveries/components/day-controls'
 import { RunsPanel } from '#/modules/deliveries/components/runs-panel'
 import {
@@ -43,7 +43,7 @@ export function EntregasWorkspace({
   runId,
   onRunChange,
 }: EntregasWorkspaceProps) {
-  const browser = useMountedAfterHydration()
+  const browser = useHydrated()
   const query = useDeliveryPlan(warehouse.id, date, true)
   const actions = usePlanActions(warehouse.id, date)
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())

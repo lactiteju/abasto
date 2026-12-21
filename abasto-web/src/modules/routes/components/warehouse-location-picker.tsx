@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { MapPinIcon } from 'lucide-react'
 
-import { useMountedAfterHydration } from '#/components/layout/use-mounted-after-hydration'
+import { useHydrated } from '#/hooks/use-hydrated'
 import { ActionButton } from '#/modules/inventory/components/action-button'
 import { MapPlaceholder } from '#/modules/routes/components/route-map-preview'
 import { useRouteActions } from '#/modules/routes/hooks/use-route-actions'
@@ -28,7 +28,7 @@ export function WarehouseLocationPicker({
   onSaved?: () => void
 }) {
   const actions = useRouteActions(warehouseId)
-  const browser = useMountedAfterHydration()
+  const browser = useHydrated()
   const [chosen, setChosen] = useState<Chosen | null>(null)
   return (
     <div>
