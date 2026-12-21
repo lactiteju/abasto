@@ -14,6 +14,7 @@ const statusByCode = {
   not_found: 404,
   conflict: 409,
   invalid: 400,
+  rate_limited: 429,
   unexpected: 500,
 } as const
 

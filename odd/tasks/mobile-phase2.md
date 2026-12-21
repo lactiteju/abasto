@@ -40,7 +40,36 @@ Allowed: `abasto-web/**` (not `.env*`), `abasto-mobile/src/**`, `packages/store-
 - Images validated (type, size), resized/compressed if a lib already exists.
 - Mobile already renders `imageUrl`; check it shows.
 
-## T2 — Registro con aprobación
+## T2 — Registro con aprobación (done, 20 dic 2026)
+Note: `POST registrations` is rate limited (5 / 15 min per IP, `rate_limited` 429) with in-memory state, so it is per server instance. Upload size is enforced on the actual stream, not only Content-Length.
+Allowed: `abasto-web/**` (not `.env*`), `abasto-mobile/src/**`, `packages/store-contracts/**`, `bun.lock`, `odd/tasks/mobile-phase2.md`.
+- Web module (e.g. `modules/customers` or a new `registrations`): table of
+  requests (fields from Decisions, warehouse, facade photo key, status
+  Pendiente/Aprobada/Rechazada, reviewer, reason, timestamps, and a nullable
+  `pushToken` column for T5). Migration via `drizzle-kit generate`.
+- Public mobile endpoints (rate-limited or at least size-validated):
+  `POST registrations` (multipart or JSON + photo upload using the T1
+  storage) and `GET registrations/:id` status by an unguessable id/token the
+  app keeps. Validate phone/email; reject duplicates that are still pending.
+- Web UI (ui-sdk, existing Clientes area style): list pending requests,
+  detail with photo, Aprobar (choose username + password, creates customer
+  in that warehouse + `grantStoreAccess`) / Rechazar (reason). Authorized for
+  the owner or the manager of the request's warehouse; others see nothing.
+- `features.selfRegistration` becomes `true`.
+- Mobile: the existing `registro-negocio` screen (keep its UI; adapt fields to
+  the list, remove the fiscal/credit copy, photo with expo-image-picker or
+  camera) submits the request and then shows its status (Pendiente/
+  Aprobada/Rechazada with reason); "Registrar mi negocio" on login opens it.
+- Tests for service, authorization (owner vs manager of other warehouse), and
+  endpoints.
+Notes (as built): table `registration_requests` (migration `0049_registration_requests`);
+module `abasto-web/src/modules/registrations`; public endpoints `GET registrations/warehouses`,
+`POST registrations` (multipart + `photo`), `GET registrations/:id` (row uuid = token);
+approval via `attachStoreLogin` (shared with `grantStoreAccess`) in one transaction;
+approver = owner or manager of the request's warehouse (`warehouse.operate`).
+No IP rate limit yet: body/photo size capped at 5 MB and one pending request per phone/email per warehouse.
+`pushToken` column is unused until T5.
+
 ## T3 — Incidencias
 ## T4 — Reparto a domicilio (dormido)
 ## T5 — Notificaciones push

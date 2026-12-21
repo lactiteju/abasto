@@ -4,6 +4,7 @@ import { unwrap } from '#/lib/boundary'
 import { listCatalogProductsFn } from '#/modules/catalog/server/catalog'
 import { CustomersPage } from '#/modules/customers/components/customers-page'
 import { presentationOptions } from '#/modules/customers/lib/customer-labels'
+import { registrationsFn } from '#/modules/registrations/server/registrations'
 import { customersOverviewFn } from '#/modules/customers/server/customers'
 
 type CustomersSearch = {
@@ -23,8 +24,16 @@ export const Route = createFileRoute('/clientes')({
       customersOverviewFn({ data: { warehouseId: deps.almacen } }),
       listCatalogProductsFn(),
     ])
+    const resolved = unwrap(overview)
+    // Requests are an extra: never let them break the page.
+    const registrations = resolved.selectedId
+      ? await registrationsFn({ data: { warehouseId: resolved.selectedId } })
+          .then((result) => (result.ok ? result.data : []))
+          .catch(() => [])
+      : []
     return {
-      overview: unwrap(overview),
+      registrations,
+      overview: resolved,
       presentations: presentationOptions(unwrap(products)),
     }
   },
@@ -32,13 +41,14 @@ export const Route = createFileRoute('/clientes')({
 })
 
 function CustomersRoute() {
-  const { overview, presentations } = Route.useLoaderData()
+  const { overview, presentations, registrations } = Route.useLoaderData()
   return (
     <CustomersPage
       // A different warehouse starts with fresh filters.
       key={overview.selectedId ?? 'none'}
       overview={overview}
       presentations={presentations}
+      registrations={registrations}
     />
   )
 }

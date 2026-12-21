@@ -30,9 +30,12 @@ import { Route as ApiMobileV1CatalogRouteImport } from './routes/api/mobile/v1/c
 import { Route as ApiMobileV1ConfigRouteImport } from './routes/api/mobile/v1/config'
 import { Route as ApiMobileV1MeRouteImport } from './routes/api/mobile/v1/me'
 import { Route as ApiMobileV1OrdersRouteImport } from './routes/api/mobile/v1/orders'
+import { Route as ApiMobileV1RegistrationsRouteImport } from './routes/api/mobile/v1/registrations'
 import { Route as ApiMobileV1WarehousesRouteImport } from './routes/api/mobile/v1/warehouses'
 import { Route as ApiProductsIdImageRouteImport } from './routes/api/products/$id.image'
 import { Route as ApiMobileV1CartPreviewRouteImport } from './routes/api/mobile/v1/cart.preview'
+import { Route as ApiMobileV1RegistrationsRegistrationIdRouteImport } from './routes/api/mobile/v1/registrations.$registrationId'
+import { Route as ApiMobileV1RegistrationsWarehousesRouteImport } from './routes/api/mobile/v1/registrations.warehouses'
 import { Route as ApiMobileV1OrdersOrderIdCancelRouteImport } from './routes/api/mobile/v1/orders.$orderId.cancel'
 
 const IndexRoute = IndexRouteImport.update({
@@ -140,6 +143,12 @@ const ApiMobileV1OrdersRoute = ApiMobileV1OrdersRouteImport.update({
   path: '/api/mobile/v1/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobileV1RegistrationsRoute =
+  ApiMobileV1RegistrationsRouteImport.update({
+    id: '/api/mobile/v1/registrations',
+    path: '/api/mobile/v1/registrations',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiMobileV1WarehousesRoute = ApiMobileV1WarehousesRouteImport.update({
   id: '/api/mobile/v1/warehouses',
   path: '/api/mobile/v1/warehouses',
@@ -155,6 +164,18 @@ const ApiMobileV1CartPreviewRoute = ApiMobileV1CartPreviewRouteImport.update({
   path: '/api/mobile/v1/cart/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobileV1RegistrationsRegistrationIdRoute =
+  ApiMobileV1RegistrationsRegistrationIdRouteImport.update({
+    id: '/$registrationId',
+    path: '/$registrationId',
+    getParentRoute: () => ApiMobileV1RegistrationsRoute,
+  } as any)
+const ApiMobileV1RegistrationsWarehousesRoute =
+  ApiMobileV1RegistrationsWarehousesRouteImport.update({
+    id: '/warehouses',
+    path: '/warehouses',
+    getParentRoute: () => ApiMobileV1RegistrationsRoute,
+  } as any)
 const ApiMobileV1OrdersOrderIdCancelRoute =
   ApiMobileV1OrdersOrderIdCancelRouteImport.update({
     id: '/$orderId/cancel',
@@ -184,9 +205,12 @@ export interface FileRoutesByFullPath {
   '/api/mobile/v1/config': typeof ApiMobileV1ConfigRoute
   '/api/mobile/v1/me': typeof ApiMobileV1MeRoute
   '/api/mobile/v1/orders': typeof ApiMobileV1OrdersRouteWithChildren
+  '/api/mobile/v1/registrations': typeof ApiMobileV1RegistrationsRouteWithChildren
   '/api/mobile/v1/warehouses': typeof ApiMobileV1WarehousesRoute
   '/api/products/$id/image': typeof ApiProductsIdImageRoute
   '/api/mobile/v1/cart/preview': typeof ApiMobileV1CartPreviewRoute
+  '/api/mobile/v1/registrations/$registrationId': typeof ApiMobileV1RegistrationsRegistrationIdRoute
+  '/api/mobile/v1/registrations/warehouses': typeof ApiMobileV1RegistrationsWarehousesRoute
   '/api/mobile/v1/orders/$orderId/cancel': typeof ApiMobileV1OrdersOrderIdCancelRoute
 }
 export interface FileRoutesByTo {
@@ -210,9 +234,12 @@ export interface FileRoutesByTo {
   '/api/mobile/v1/config': typeof ApiMobileV1ConfigRoute
   '/api/mobile/v1/me': typeof ApiMobileV1MeRoute
   '/api/mobile/v1/orders': typeof ApiMobileV1OrdersRouteWithChildren
+  '/api/mobile/v1/registrations': typeof ApiMobileV1RegistrationsRouteWithChildren
   '/api/mobile/v1/warehouses': typeof ApiMobileV1WarehousesRoute
   '/api/products/$id/image': typeof ApiProductsIdImageRoute
   '/api/mobile/v1/cart/preview': typeof ApiMobileV1CartPreviewRoute
+  '/api/mobile/v1/registrations/$registrationId': typeof ApiMobileV1RegistrationsRegistrationIdRoute
+  '/api/mobile/v1/registrations/warehouses': typeof ApiMobileV1RegistrationsWarehousesRoute
   '/api/mobile/v1/orders/$orderId/cancel': typeof ApiMobileV1OrdersOrderIdCancelRoute
 }
 export interface FileRoutesById {
@@ -238,9 +265,12 @@ export interface FileRoutesById {
   '/api/mobile/v1/config': typeof ApiMobileV1ConfigRoute
   '/api/mobile/v1/me': typeof ApiMobileV1MeRoute
   '/api/mobile/v1/orders': typeof ApiMobileV1OrdersRouteWithChildren
+  '/api/mobile/v1/registrations': typeof ApiMobileV1RegistrationsRouteWithChildren
   '/api/mobile/v1/warehouses': typeof ApiMobileV1WarehousesRoute
   '/api/products/$id/image': typeof ApiProductsIdImageRoute
   '/api/mobile/v1/cart/preview': typeof ApiMobileV1CartPreviewRoute
+  '/api/mobile/v1/registrations/$registrationId': typeof ApiMobileV1RegistrationsRegistrationIdRoute
+  '/api/mobile/v1/registrations/warehouses': typeof ApiMobileV1RegistrationsWarehousesRoute
   '/api/mobile/v1/orders/$orderId/cancel': typeof ApiMobileV1OrdersOrderIdCancelRoute
 }
 export interface FileRouteTypes {
@@ -267,9 +297,12 @@ export interface FileRouteTypes {
     | '/api/mobile/v1/config'
     | '/api/mobile/v1/me'
     | '/api/mobile/v1/orders'
+    | '/api/mobile/v1/registrations'
     | '/api/mobile/v1/warehouses'
     | '/api/products/$id/image'
     | '/api/mobile/v1/cart/preview'
+    | '/api/mobile/v1/registrations/$registrationId'
+    | '/api/mobile/v1/registrations/warehouses'
     | '/api/mobile/v1/orders/$orderId/cancel'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -293,9 +326,12 @@ export interface FileRouteTypes {
     | '/api/mobile/v1/config'
     | '/api/mobile/v1/me'
     | '/api/mobile/v1/orders'
+    | '/api/mobile/v1/registrations'
     | '/api/mobile/v1/warehouses'
     | '/api/products/$id/image'
     | '/api/mobile/v1/cart/preview'
+    | '/api/mobile/v1/registrations/$registrationId'
+    | '/api/mobile/v1/registrations/warehouses'
     | '/api/mobile/v1/orders/$orderId/cancel'
   id:
     | '__root__'
@@ -320,9 +356,12 @@ export interface FileRouteTypes {
     | '/api/mobile/v1/config'
     | '/api/mobile/v1/me'
     | '/api/mobile/v1/orders'
+    | '/api/mobile/v1/registrations'
     | '/api/mobile/v1/warehouses'
     | '/api/products/$id/image'
     | '/api/mobile/v1/cart/preview'
+    | '/api/mobile/v1/registrations/$registrationId'
+    | '/api/mobile/v1/registrations/warehouses'
     | '/api/mobile/v1/orders/$orderId/cancel'
   fileRoutesById: FileRoutesById
 }
@@ -345,6 +384,7 @@ export interface RootRouteChildren {
   ApiMobileV1ConfigRoute: typeof ApiMobileV1ConfigRoute
   ApiMobileV1MeRoute: typeof ApiMobileV1MeRoute
   ApiMobileV1OrdersRoute: typeof ApiMobileV1OrdersRouteWithChildren
+  ApiMobileV1RegistrationsRoute: typeof ApiMobileV1RegistrationsRouteWithChildren
   ApiMobileV1WarehousesRoute: typeof ApiMobileV1WarehousesRoute
   ApiProductsIdImageRoute: typeof ApiProductsIdImageRoute
   ApiMobileV1CartPreviewRoute: typeof ApiMobileV1CartPreviewRoute
@@ -499,6 +539,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMobileV1OrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mobile/v1/registrations': {
+      id: '/api/mobile/v1/registrations'
+      path: '/api/mobile/v1/registrations'
+      fullPath: '/api/mobile/v1/registrations'
+      preLoaderRoute: typeof ApiMobileV1RegistrationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mobile/v1/warehouses': {
       id: '/api/mobile/v1/warehouses'
       path: '/api/mobile/v1/warehouses'
@@ -519,6 +566,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/mobile/v1/cart/preview'
       preLoaderRoute: typeof ApiMobileV1CartPreviewRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/mobile/v1/registrations/$registrationId': {
+      id: '/api/mobile/v1/registrations/$registrationId'
+      path: '/$registrationId'
+      fullPath: '/api/mobile/v1/registrations/$registrationId'
+      preLoaderRoute: typeof ApiMobileV1RegistrationsRegistrationIdRouteImport
+      parentRoute: typeof ApiMobileV1RegistrationsRoute
+    }
+    '/api/mobile/v1/registrations/warehouses': {
+      id: '/api/mobile/v1/registrations/warehouses'
+      path: '/warehouses'
+      fullPath: '/api/mobile/v1/registrations/warehouses'
+      preLoaderRoute: typeof ApiMobileV1RegistrationsWarehousesRouteImport
+      parentRoute: typeof ApiMobileV1RegistrationsRoute
     }
     '/api/mobile/v1/orders/$orderId/cancel': {
       id: '/api/mobile/v1/orders/$orderId/cancel'
@@ -556,6 +617,24 @@ const ApiMobileV1OrdersRouteChildren: ApiMobileV1OrdersRouteChildren = {
 const ApiMobileV1OrdersRouteWithChildren =
   ApiMobileV1OrdersRoute._addFileChildren(ApiMobileV1OrdersRouteChildren)
 
+interface ApiMobileV1RegistrationsRouteChildren {
+  ApiMobileV1RegistrationsRegistrationIdRoute: typeof ApiMobileV1RegistrationsRegistrationIdRoute
+  ApiMobileV1RegistrationsWarehousesRoute: typeof ApiMobileV1RegistrationsWarehousesRoute
+}
+
+const ApiMobileV1RegistrationsRouteChildren: ApiMobileV1RegistrationsRouteChildren =
+  {
+    ApiMobileV1RegistrationsRegistrationIdRoute:
+      ApiMobileV1RegistrationsRegistrationIdRoute,
+    ApiMobileV1RegistrationsWarehousesRoute:
+      ApiMobileV1RegistrationsWarehousesRoute,
+  }
+
+const ApiMobileV1RegistrationsRouteWithChildren =
+  ApiMobileV1RegistrationsRoute._addFileChildren(
+    ApiMobileV1RegistrationsRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlmacenesRoute: AlmacenesRoute,
@@ -575,6 +654,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMobileV1ConfigRoute: ApiMobileV1ConfigRoute,
   ApiMobileV1MeRoute: ApiMobileV1MeRoute,
   ApiMobileV1OrdersRoute: ApiMobileV1OrdersRouteWithChildren,
+  ApiMobileV1RegistrationsRoute: ApiMobileV1RegistrationsRouteWithChildren,
   ApiMobileV1WarehousesRoute: ApiMobileV1WarehousesRoute,
   ApiProductsIdImageRoute: ApiProductsIdImageRoute,
   ApiMobileV1CartPreviewRoute: ApiMobileV1CartPreviewRoute,

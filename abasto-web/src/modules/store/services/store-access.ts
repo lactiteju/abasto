@@ -16,6 +16,7 @@ import {
   resetAccountPassword,
   setAccountDisabled,
 } from '#/modules/access/services/accounts'
+import type { PreparedUser } from '#/modules/access/services/access'
 import {
   hashPassword,
   insertUser,
@@ -120,28 +121,37 @@ export async function grantStoreAccess(
     },
     'customer',
   )
-  return db.transaction(async (tx) => {
-    const locked = (
-      await tx
-        .select({ userId: customers.userId })
-        .from(customers)
-        .where(eq(customers.id, input.customerId))
-        .for('update')
-    ).at(0)
-    if (!locked) throw customerNotFound()
-    if (locked.userId) {
-      throw new AppError(
-        'conflict',
-        'Este cliente ya tiene acceso a la tienda.',
-      )
-    }
-    const created = await insertUser(tx, prepared)
+  return db.transaction((tx) =>
+    attachStoreLogin(tx, input.customerId, prepared),
+  )
+}
+
+/**
+ * Creates the login of a customer inside `tx` (locks the customer row, one
+ * account per customer). Also used when a registration request is approved.
+ */
+export async function attachStoreLogin(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  customerId: string,
+  prepared: PreparedUser,
+): Promise<{ username: string | null; email: string | null }> {
+  const locked = (
     await tx
-      .update(customers)
-      .set({ userId: created.id })
-      .where(eq(customers.id, input.customerId))
-    return { username: created.username, email: visibleEmail(created.email) }
-  })
+      .select({ userId: customers.userId })
+      .from(customers)
+      .where(eq(customers.id, customerId))
+      .for('update')
+  ).at(0)
+  if (!locked) throw customerNotFound()
+  if (locked.userId) {
+    throw new AppError('conflict', 'Este cliente ya tiene acceso a la tienda.')
+  }
+  const created = await insertUser(tx, prepared)
+  await tx
+    .update(customers)
+    .set({ userId: created.id })
+    .where(eq(customers.id, customerId))
+  return { username: created.username, email: visibleEmail(created.email) }
 }
 
 /** Sets a new store password and signs the customer out everywhere. */

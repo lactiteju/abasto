@@ -1,5 +1,10 @@
 export type AppErrorCode =
-  'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'invalid'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'not_found'
+  | 'conflict'
+  | 'invalid'
+  | 'rate_limited'
 
 /** Expected business failure; `message` is user-facing UI copy. */
 export class AppError extends Error {

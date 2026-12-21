@@ -2,6 +2,8 @@ import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { PageHeading } from '#/components/page-heading'
+import { RegistrationsPanel } from '#/modules/registrations/components/registrations-panel'
+import type { RegistrationRow } from '#/modules/registrations/lib/registration-inputs'
 import { CustomerButton } from '#/modules/customers/components/customer-button'
 import { CustomerDetailDialog } from '#/modules/customers/components/customer-detail-dialog'
 import { CustomersTable } from '#/modules/customers/components/customers-table'
@@ -19,9 +21,14 @@ type Editor = { customerId?: string } | undefined
 type CustomersPageProps = {
   overview: CustomersOverview
   presentations: ReadonlyArray<PresentationOption>
+  registrations?: ReadonlyArray<RegistrationRow>
 }
 
-export function CustomersPage({ overview, presentations }: CustomersPageProps) {
+export function CustomersPage({
+  overview,
+  presentations,
+  registrations = [],
+}: CustomersPageProps) {
   const { canManage, customers, rules, selectedId } = overview
   const warehouseId = selectedId ?? ''
   const save = useSaveCustomer(warehouseId)
@@ -57,6 +64,7 @@ export function CustomersPage({ overview, presentations }: CustomersPageProps) {
           </>
         }
       />
+      <RegistrationsPanel requests={registrations} />
       <div className="my-5 flex flex-wrap gap-3">
         <input
           aria-label="Buscar cliente"

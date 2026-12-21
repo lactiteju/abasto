@@ -19,6 +19,7 @@ const statusOf: Record<AppErrorCode, number> = {
   not_found: 404,
   conflict: 409,
   invalid: 422,
+  rate_limited: 429,
 }
 
 const isProduction = () => process.env.NODE_ENV === 'production'

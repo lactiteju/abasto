@@ -13,6 +13,7 @@ export const errorCodes = [
   "not_found",
   "conflict",
   "invalid",
+  "rate_limited",
   "unexpected",
 ] as const;
 export const apiErrorSchema = z.object({
@@ -133,3 +134,49 @@ export const orderSchema = z.object({
 export const ordersSchema = z.array(orderSchema);
 export type StoreOrder = z.infer<typeof orderSchema>;
 export const orderIdParamsSchema = z.object({ orderId: id });
+
+// Registration requests (public): GET /registrations/warehouses,
+// POST /registrations (multipart: the fields below plus a `photo` file),
+// GET /registrations/:registrationId
+export const registrationStatusSchema = z.enum([
+  "Pendiente",
+  "Aprobada",
+  "Rechazada",
+]);
+export type RegistrationStatus = z.infer<typeof registrationStatusSchema>;
+
+/** Phone/WhatsApp: 10 to 15 digits once spaces, dashes and a leading + are removed. */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s().-]/g, "").replace(/^\+/, ""))
+  .pipe(z.string().regex(/^\d{10,15}$/));
+
+export const registrationFieldsSchema = z.object({
+  businessName: z.string().trim().min(2).max(120),
+  contactName: z.string().trim().min(2).max(120),
+  phone: phoneSchema,
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(160)
+    .pipe(z.email()),
+  address: z.string().trim().min(5).max(300),
+  warehouseId: id,
+});
+export type RegistrationFields = z.infer<typeof registrationFieldsSchema>;
+
+export const registrationSchema = z.object({
+  id,
+  status: registrationStatusSchema,
+  businessName: z.string(),
+  warehouseName: z.string(),
+  /** Why it was rejected; null otherwise. */
+  reason: z.string().nullable(),
+  createdAt: z.string(),
+  reviewedAt: z.string().nullable(),
+});
+export type Registration = z.infer<typeof registrationSchema>;
+export const registrationIdParamsSchema = z.object({ registrationId: id });
+export const registrationPhotoMaxBytes = 5 * 1024 * 1024;

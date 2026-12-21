@@ -1,3 +1,4 @@
+import { createRateLimiter } from '#/lib/rate-limit'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import {
   appConfigSchema,
@@ -8,6 +9,7 @@ import {
   orderSchema,
   ordersSchema,
   placeOrderRequestSchema,
+  registrationSchema,
   warehousesSchema,
 } from '@abasto/store-contracts'
 import { db } from '#/db'
@@ -24,10 +26,13 @@ import {
   getConfig,
   getMe,
   getOrders,
+  getRegistration,
+  getRegistrationWarehouses,
   getWarehouses,
   postCancelOrder,
   postCartPreview,
   postOrder,
+  registrationPoster,
 } from '#/modules/store/server/mobile-endpoints'
 import { grantStoreAccess } from '#/modules/store/services/store-access'
 
@@ -80,7 +85,7 @@ describe('auth', () => {
     expect(response.status).toBe(200)
     expect(appConfigSchema.parse(await response.json()).features).toEqual({
       delivery: false,
-      selfRegistration: false,
+      selfRegistration: true,
       incidents: false,
     })
   })
@@ -196,5 +201,125 @@ describe('endpoints', () => {
     expect(apiErrorSchema.parse(await response.json()).error.code).toBe(
       'invalid',
     )
+  })
+})
+
+describe('registrations', () => {
+  const png = Uint8Array.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1,
+  ])
+  const storage = {
+    put: async () => undefined,
+    delete: async () => undefined,
+    publicUrl: (key: string) => `https://media.test/${key}`,
+    keyFromUrl: () => null,
+  }
+  const form = (warehouseId: string, extra: Record<string, string> = {}) => {
+    const body = new FormData()
+    const values: Record<string, string> = {
+      businessName: 'Abarrotes Lupita',
+      contactName: 'Lupita Pérez',
+      phone: '7221234567',
+      email: 'lupita@correo.test',
+      address: 'Calle Hidalgo 34, Centro',
+      warehouseId,
+      ...extra,
+    }
+    for (const [key, value] of Object.entries(values)) body.set(key, value)
+    body.set('photo', new File([png], 'fachada.png', { type: 'image/png' }))
+    return body
+  }
+  const send = (body: FormData) =>
+    registrationPoster(storage)(
+      new Request(url('/registrations'), { method: 'POST', body }),
+    )
+
+  test('public: list warehouses, submit and read the status without a session', async () => {
+    const fx = await setupOrders()
+    const list = await getRegistrationWarehouses(
+      new Request(url('/registrations/warehouses')),
+    )
+    expect(warehousesSchema.parse(await list.json()).length).toBeGreaterThan(0)
+
+    const created = await send(form(fx.a.id))
+    expect(created.status).toBe(200)
+    const registration = registrationSchema.parse(await created.json())
+    expect(registration.status).toBe('Pendiente')
+
+    const read = await getRegistration(
+      new Request(url(`/registrations/${registration.id}`)),
+      registration.id,
+    )
+    expect(registrationSchema.parse(await read.json()).id).toBe(registration.id)
+  })
+
+  test('validation, duplicates and unknown ids', async () => {
+    const fx = await setupOrders()
+    expect((await send(form(fx.a.id, { phone: '12' }))).status).toBe(422)
+    const noPhoto = form(fx.a.id)
+    noPhoto.delete('photo')
+    expect((await send(noPhoto)).status).toBe(422)
+    expect((await send(form(fx.a.id))).status).toBe(200)
+    const again = await send(form(fx.a.id))
+    expect(again.status).toBe(409)
+    expect(apiErrorSchema.parse(await again.json()).error.code).toBe('conflict')
+    const missing = await getRegistration(
+      new Request(url('/registrations/x')),
+      '00000000-0000-4000-8000-000000000000',
+    )
+    expect(missing.status).toBe(404)
+  })
+
+  test('an oversized body is refused before reading it', async () => {
+    const fx = await setupOrders()
+    const response = await registrationPoster(storage)(
+      new Request(url('/registrations'), {
+        method: 'POST',
+        headers: { 'content-length': String(20 * 1024 * 1024) },
+        body: form(fx.a.id),
+      }),
+    )
+    expect(response.status).toBe(422)
+  })
+
+  test('a chunked oversized body without content-length is refused', async () => {
+    const fx = await setupOrders()
+    const chunk = new Uint8Array(1024 * 1024)
+    let sent = 0
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent++ >= 8) controller.close()
+        else controller.enqueue(chunk)
+      },
+    })
+    const response = await registrationPoster(storage)(
+      new Request(url('/registrations'), {
+        method: 'POST',
+        headers: { 'content-type': 'multipart/form-data; boundary=x' },
+        body,
+        duplex: 'half',
+      } as RequestInit),
+    )
+    expect(response.status).toBe(422)
+    expect(fx.a.id).toBeTruthy()
+  })
+
+  test('registrations are rate limited per IP', async () => {
+    const fx = await setupOrders()
+    const post = registrationPoster(storage, createRateLimiter(2, 60_000))
+    const send = (ip: string) =>
+      post(
+        new Request(url('/registrations'), {
+          method: 'POST',
+          headers: { 'x-forwarded-for': `${ip}, 10.0.0.1` },
+          body: form(fx.a.id),
+        }),
+      )
+    expect((await send('1.1.1.1')).status).not.toBe(429)
+    await send('1.1.1.1')
+    const limited = await send('1.1.1.1')
+    expect(limited.status).toBe(429)
+    expect((await limited.json()).error.code).toBe('rate_limited')
+    expect((await send('2.2.2.2')).status).not.toBe(429)
   })
 })

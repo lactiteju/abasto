@@ -28,7 +28,9 @@ export async function apiRequest<T>(path: string, schema: Contract<T>, { method 
   const url = new URL(`${API_URL}/api/mobile/v1/${path}`);
   for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
   const headers: Record<string, string> = { accept: 'application/json' };
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  // FormData sets its own multipart content type (with the boundary).
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !isForm) headers['content-type'] = 'application/json';
   // Native has no cookie jar: the better-auth expo client keeps the cookie in secure storage.
   if (Platform.OS !== 'web') {
     const cookie = await authClient.getCookie();
@@ -40,7 +42,7 @@ export async function apiRequest<T>(path: string, schema: Contract<T>, { method 
     response = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       credentials: Platform.OS === 'web' ? 'include' : 'omit',
     });
   } catch {
