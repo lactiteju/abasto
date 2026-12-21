@@ -15,6 +15,10 @@ import {
 } from '#/modules/catalog/lib/product-draft'
 import {
   archiveProductFn,
+  createCategoryFn,
+  deleteCategoryFn,
+  moveCategoryFn,
+  updateCategoryFn,
   createProductFn,
   createSupplierFn,
   restoreProductFn,
@@ -104,6 +108,24 @@ export function useCatalogActions() {
         () =>
           updateProductFn({ data: { id: productId, patch: { published } } }),
         published ? 'Producto publicado.' : 'Producto pausado.',
+      ),
+    saveCategory: (
+      categoryId: string | undefined,
+      draft: { name: string; icon: string },
+    ) =>
+      inline(
+        () =>
+          categoryId
+            ? updateCategoryFn({ data: { id: categoryId, patch: draft } })
+            : createCategoryFn({ data: draft }),
+        'Categoría guardada.',
+      ),
+    moveCategory: (categoryId: string, direction: 'up' | 'down') =>
+      inline(() => moveCategoryFn({ data: { id: categoryId, direction } })),
+    deleteCategory: (categoryId: string) =>
+      inline(
+        () => deleteCategoryFn({ data: { id: categoryId } }),
+        'Categoría eliminada.',
       ),
     saveSupplier: (supplierId: string | undefined, draft: SupplierDraft) =>
       inline(

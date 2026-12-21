@@ -12,7 +12,12 @@ import { AppError } from '#/lib/errors'
 import { minPasswordLength } from '#/lib/auth'
 import { bootstrapOwner } from '#/modules/access/services/access'
 import { businessSettings } from '#/modules/business/db/schema'
-import { presentations, products, suppliers } from '#/modules/catalog/db/schema'
+import {
+  presentations,
+  productCategories,
+  products,
+  suppliers,
+} from '#/modules/catalog/db/schema'
 import { customers } from '#/modules/customers/db/schema'
 import { productCosts } from '#/modules/pricing/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
@@ -66,6 +71,23 @@ export async function seedProd(input: ProdSeedInput): Promise<ProdSeedSummary> {
   await db.transaction(async (tx) => {
     await tx.insert(warehouses).values(warehouseSnapshot)
     await tx.insert(suppliers).values(supplierSnapshot)
+    const icons: Record<string, string> = {
+      Lácteos: 'dairy',
+      Bebidas: 'beverages',
+    }
+    const used = [...new Set(productSnapshot.map((row) => row.category))].sort(
+      (a, b) => a.localeCompare(b, 'es'),
+    )
+    await tx
+      .insert(productCategories)
+      .values(
+        used.map((category, position) => ({
+          name: category,
+          icon: icons[category] ?? 'groceries',
+          position,
+        })),
+      )
+      .onConflictDoNothing()
     await tx.insert(products).values(productSnapshot)
     await tx.insert(presentations).values(presentationSnapshot)
     // Existing customers all belong to Tejupilco (the snapshot predates warehouses).

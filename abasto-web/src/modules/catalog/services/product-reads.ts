@@ -11,7 +11,7 @@ export type Product = typeof products.$inferSelect & {
 /** A database or an open transaction. */
 export type Executor = Pick<
   typeof db,
-  'select' | 'selectDistinctOn' | 'insert' | 'update' | 'execute'
+  'select' | 'selectDistinctOn' | 'insert' | 'update' | 'delete' | 'execute'
 >
 
 export const productNotFound = () =>

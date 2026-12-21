@@ -38,7 +38,14 @@ export type WarehousePermission =
  */
 export type CostPermission = 'catalog.cost'
 
-export type Permission = GlobalPermission | WarehousePermission | CostPermission
+/**
+ * Product categories are company-wide data that the owner and the manager of
+ * any warehouse keep.
+ */
+export type CategoryPermission = 'categories.manage'
+
+export type Permission =
+  GlobalPermission | WarehousePermission | CostPermission | CategoryPermission
 
 const warehouseGrants: Record<
   WarehouseRole,
@@ -65,6 +72,9 @@ export function can(
 ): boolean {
   if (actor.role === 'owner') return true
   if (actor.role === 'customer' || actor.role === 'rider') return false
+  if (permission === 'categories.manage') {
+    return [...actor.assignments.values()].includes('manager')
+  }
   if (!isWarehousePermission(permission) || !warehouseId) return false
   const role = actor.assignments.get(warehouseId)
   return role ? warehouseGrants[role].has(permission) : false

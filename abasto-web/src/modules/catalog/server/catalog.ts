@@ -4,6 +4,9 @@ import { parseInput } from '#/lib/boundary'
 import { runWithActor } from '#/lib/server-actor'
 import { presentationSetInput } from '#/modules/catalog/schemas/presentations-schema'
 import {
+  categoryInput,
+  categoryMoveInput,
+  categoryPatchInput,
   idInput,
   pieceCostInput,
   newProductInput,
@@ -18,6 +21,20 @@ import {
 import { updateProductWithPresentations } from '#/modules/catalog/services/product-edit'
 import { savePresentations } from '#/modules/catalog/services/presentations'
 import type { PresentationSet } from '#/modules/catalog/services/presentation-rules'
+import {
+  createCategory,
+  deleteCategory,
+  listCategories,
+  moveCategory,
+  requireCategory,
+  requireCategoryChange,
+  updateCategory,
+} from '#/modules/catalog/services/categories'
+import type {
+  CategoryDirection,
+  CategoryInput,
+  CategoryPatch,
+} from '#/modules/catalog/services/categories'
 import {
   createProduct,
   listAllProducts,
@@ -45,6 +62,12 @@ import type {
  * after a save from its HTTP cache; reads must always reach the database.
  */
 const neverCached = () => setResponseHeader('Cache-Control', 'no-store')
+
+/** The patch with its category checked against the managed list. */
+async function categorized(id: string, patch: ProductPatch) {
+  const category = await requireCategoryChange(id, patch.category)
+  return category === undefined ? patch : { ...patch, category }
+}
 
 export const listProductsFn = createServerFn({ method: 'GET' }).handler(() => {
   neverCached()
@@ -84,9 +107,11 @@ export const listSuppliersFn = createServerFn({ method: 'GET' }).handler(() => {
 export const createProductFn = createServerFn({ method: 'POST' })
   .validator((data: NewProductInput) => data)
   .handler(({ data }) =>
-    runWithActor((actor) =>
-      createProduct(actor, parseInput(newProductInput, data)),
-    ),
+    runWithActor(async (actor) => {
+      const input = parseInput(newProductInput, data)
+      const category = await requireCategory(input.category)
+      return createProduct(actor, { ...input, category })
+    }),
   )
 
 export const updateProductFn = createServerFn({ method: 'POST' })
@@ -94,16 +119,17 @@ export const updateProductFn = createServerFn({ method: 'POST' })
     (data: { id: string; patch: ProductPatch; warehouseId?: string }) => data,
   )
   .handler(({ data }) =>
-    runWithActor((actor) =>
-      updateProduct(
+    runWithActor(async (actor) => {
+      const id = parseInput(idInput, data.id)
+      return updateProduct(
         actor,
-        parseInput(idInput, data.id),
-        parseInput(productPatchInput, data.patch),
+        id,
+        await categorized(id, parseInput(productPatchInput, data.patch)),
         data.warehouseId === undefined
           ? undefined
           : parseInput(idInput, data.warehouseId),
-      ),
-    ),
+      )
+    }),
   )
 
 /** The single save of the edit dialog: fields and presentations in one transaction. */
@@ -114,12 +140,13 @@ export const updateProductWithPresentationsFn = createServerFn({
     (data: { id: string; patch: ProductPatch; set: PresentationSet }) => data,
   )
   .handler(({ data }) =>
-    runWithActor((actor) =>
-      updateProductWithPresentations(actor, parseInput(idInput, data.id), {
-        patch: parseInput(productPatchInput, data.patch),
+    runWithActor(async (actor) => {
+      const id = parseInput(idInput, data.id)
+      return updateProductWithPresentations(actor, id, {
+        patch: await categorized(id, parseInput(productPatchInput, data.patch)),
         set: parseInput(presentationSetInput, data.set),
-      }),
-    ),
+      })
+    }),
   )
 
 /** Supplier amounts of one warehouse only: allowed to those with `catalog.cost`. */
@@ -167,5 +194,52 @@ export const updateSupplierFn = createServerFn({ method: 'POST' })
         parseInput(idInput, data.id),
         parseInput(supplierPatchInput, data.patch),
       ),
+    ),
+  )
+
+export const listCategoriesFn = createServerFn({ method: 'GET' }).handler(
+  () => {
+    neverCached()
+    return runWithActor((actor) => listCategories(actor))
+  },
+)
+
+export const createCategoryFn = createServerFn({ method: 'POST' })
+  .validator((data: CategoryInput) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      createCategory(actor, parseInput(categoryInput, data)),
+    ),
+  )
+
+export const updateCategoryFn = createServerFn({ method: 'POST' })
+  .validator((data: { id: string; patch: CategoryPatch }) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      updateCategory(
+        actor,
+        parseInput(idInput, data.id),
+        parseInput(categoryPatchInput, data.patch),
+      ),
+    ),
+  )
+
+export const moveCategoryFn = createServerFn({ method: 'POST' })
+  .validator((data: { id: string; direction: CategoryDirection }) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      moveCategory(
+        actor,
+        parseInput(idInput, data.id),
+        parseInput(categoryMoveInput, data.direction),
+      ),
+    ),
+  )
+
+export const deleteCategoryFn = createServerFn({ method: 'POST' })
+  .validator((data: { id: string }) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) =>
+      deleteCategory(actor, parseInput(idInput, data.id)),
     ),
   )

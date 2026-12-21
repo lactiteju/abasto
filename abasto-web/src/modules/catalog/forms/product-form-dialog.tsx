@@ -14,7 +14,6 @@ import {
 } from '#/modules/catalog/forms/form-field'
 import { ProductPhotoField } from '#/modules/catalog/forms/product-photo-field'
 import { PresentationRows } from '#/modules/catalog/forms/presentation-rows'
-import { categories } from '#/modules/catalog/lib/catalog-types'
 import {
   defaultKeyOf,
   draftsFromProduct,
@@ -22,6 +21,7 @@ import {
   presentationPriceErrors,
 } from '#/modules/catalog/lib/presentation-draft'
 import {
+  categoryError,
   draftFromProduct,
   emptyProductDraft,
   newProductCostErrors,
@@ -33,6 +33,7 @@ import { formatTenThousandths } from '#/lib/utils/supplier-cost'
 
 import type { PresentationsState } from '#/modules/catalog/forms/presentation-rows'
 import type {
+  CatalogCategory,
   CatalogProduct,
   CatalogSupplier,
   ProductDraft,
@@ -43,6 +44,7 @@ type ProductFormDialogProps = {
   /** Product being edited; undefined creates a new one. */
   product?: CatalogProduct
   suppliers: ReadonlyArray<CatalogSupplier>
+  categories: ReadonlyArray<CatalogCategory>
   /**
    * Warehouse selected in Catálogo. When creating, the sale price of each
    * presentation is saved there; without one they are set later in Precios.
@@ -116,6 +118,7 @@ const hintClass = 'text-xs leading-[1.6] text-[#9d8c92] md:col-span-2'
 export function ProductFormDialog({
   product,
   suppliers,
+  categories,
   warehouseName,
   onSubmit,
   onArchive,
@@ -155,6 +158,12 @@ export function ProductFormDialog({
         Boolean(warehouseName),
       )
   const routePayMessage = routePayError(draft)
+  const categoryMessage = categoryError(draft)
+  // The product's own category stays selectable even if it is not listed.
+  const categoryNames = categories.map(({ name }) => name)
+  if (product && !categoryNames.includes(product.category)) {
+    categoryNames.push(product.category)
+  }
   const net = draft.listPrice.trim() ? netCostOf(draft, 1) : null
   const errorOf = (key: keyof ProductDraft) =>
     showErrors ? costErrors[key] : undefined
@@ -166,7 +175,8 @@ export function ProductFormDialog({
     if (
       Object.keys(costErrors).length ||
       Object.keys(priceErrors).length ||
-      routePayMessage
+      routePayMessage ||
+      categoryMessage
     ) {
       // Without a warehouse the rows show no hints; say why it did not save.
       if (!warehouseName) {
@@ -249,10 +259,23 @@ export function ProductFormDialog({
               value={draft.category}
               onChange={(event) => patch({ category: event.target.value })}
             >
-              {categories.map((category) => (
+              <option value="">Elige una categoría</option>
+              {categoryNames.map((category) => (
                 <option key={category}>{category}</option>
               ))}
             </SelectInput>
+            {categoryNames.length === 0 ? (
+              <span className="text-xs text-ink-faint">
+                Aún no hay categorías: créalas en «Categorías».
+              </span>
+            ) : (
+              showErrors &&
+              categoryMessage && (
+                <span role="alert" className="text-xs text-[#b42318]">
+                  {categoryMessage}
+                </span>
+              )
+            )}
           </Field>
           <Field label="Proveedor">
             <SelectInput

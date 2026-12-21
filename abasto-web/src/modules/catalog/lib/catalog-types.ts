@@ -2,12 +2,14 @@ import type {
   Presentation,
   Product,
 } from '#/modules/catalog/services/product-reads'
+import type { Category } from '#/modules/catalog/services/categories'
 import type { Supplier } from '#/modules/catalog/services/suppliers'
 
 /** Catalog entry as the server returns it: product plus its presentations. */
 export type CatalogProduct = Product
 export type CatalogPresentation = Presentation
 export type CatalogSupplier = Supplier
+export type CatalogCategory = Category
 
 /** Form state of the product dialog; every input stays as typed text. */
 export type ProductDraft = {
@@ -62,10 +64,3 @@ export type SupplierDraft = {
   folioPrefix: string
   active: boolean
 }
-
-export const categories = [
-  'Bebidas',
-  'Abarrotes',
-  'Botanas',
-  'Lácteos',
-] as const

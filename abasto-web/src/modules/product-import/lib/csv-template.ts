@@ -26,15 +26,23 @@ export const importHeaders: Record<ImportMode, ReadonlyArray<string>> = {
   ],
 }
 
-const exampleRow: Record<ImportMode, string> = {
-  catalog:
-    'NUE-001,Producto de ejemplo,Marca,Descripcion del producto,Abarrotes,piezas,Caja,12,7500000000001,240.00,24',
-  stock: 'BEB-001,Sur,cajas,10,410.00,LOTE-INICIAL,2027-12-31,470.00',
-}
+const exampleRow = (mode: ImportMode, category: string) =>
+  mode === 'catalog'
+    ? `NUE-001,Producto de ejemplo,Marca,Descripcion del producto,${csvCell(category)},piezas,Caja,12,7500000000001,240.00,24`
+    : 'BEB-001,Sur,cajas,10,410.00,LOTE-INICIAL,2027-12-31,470.00'
+
+const csvCell = (value: string) =>
+  /[",;\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
+
+export const noCategoriesMessage =
+  'Aún no hay categorías: créalas en «Categorías» antes de importar.'
 
 /** Template with a BOM (Excel-friendly), the header row and one example row. */
-export const importTemplate = (mode: ImportMode) =>
-  `\uFEFF${importHeaders[mode].join(',')}\r\n${exampleRow[mode]}\r\n`
+export const importTemplate = (
+  mode: ImportMode,
+  categories: ReadonlyArray<string> = [],
+) =>
+  `\uFEFF${importHeaders[mode].join(',')}\r\n${exampleRow(mode, categories[0] ?? '')}\r\n`
 
 export const templateFilename = (mode: ImportMode) =>
   `tejulacteos-plantilla-${mode === 'catalog' ? 'catalogo' : 'existencias'}.csv`
@@ -51,12 +59,16 @@ export function downloadText(content: string, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export const columnRules: Record<ImportMode, string> = {
-  catalog:
-    'Categorías: Bebidas, Abarrotes, Botanas, Lácteos. Unidades base: piezas, cajas, bultos, paquetes. Precio y equivalencia deben ser mayores a cero. Código de barras y marca pueden quedar vacíos.',
-  stock:
-    'Almacenes: Centro, Norte, Sur. Presentación: nombre o identificador registrado en Catálogo. Puedes cargar varios lotes del mismo producto. Caducidad y precio_lote son opcionales. Las existencias se agregan con fecha de hoy; no se reemplaza el historial.',
-}
+const stockRules =
+  'Almacenes: Centro, Norte, Sur. Presentación: nombre o identificador registrado en Catálogo. Puedes cargar varios lotes del mismo producto. Caducidad y precio_lote son opcionales. Las existencias se agregan con fecha de hoy; no se reemplaza el historial.'
+
+const catalogRules = (categories: ReadonlyArray<string>) =>
+  `${categories.length ? `Categorías: ${categories.join(', ')}.` : noCategoriesMessage} Unidades base: piezas, cajas, bultos, paquetes. Precio y equivalencia deben ser mayores a cero. Código de barras y marca pueden quedar vacíos.`
+
+export const columnRules = (
+  mode: ImportMode,
+  categories: ReadonlyArray<string>,
+) => (mode === 'catalog' ? catalogRules(categories) : stockRules)
 
 export const modeBanners: Record<ImportMode, string> = {
   catalog:

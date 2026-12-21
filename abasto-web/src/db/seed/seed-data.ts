@@ -43,6 +43,12 @@ export type SeedPresentation = {
   barcode?: string
 }
 
+/** Managed categories of the seeded products, in display order. */
+export const categorySeed = [
+  { name: 'Lácteos', icon: 'dairy' },
+  { name: 'Bebidas', icon: 'beverages' },
+]
+
 export type SeedProduct = {
   sku: string
   name: string

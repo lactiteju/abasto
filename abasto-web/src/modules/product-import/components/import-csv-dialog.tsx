@@ -34,7 +34,6 @@ import {
 } from '#/modules/product-import/lib/csv-template'
 import {
   defaultBaseUnits,
-  defaultCategories,
   defaultHasStockHistory,
   defaultReferenceProducts,
 } from '#/modules/product-import/lib/default-context'
@@ -94,7 +93,7 @@ function ImportDialogContent({
   modes = ['catalog', 'stock'],
   products = defaultReferenceProducts,
   hasStockHistory = defaultHasStockHistory,
-  categories = defaultCategories,
+  categories = [],
   warehouseName,
   onApply,
 }: ContentProps) {
@@ -230,7 +229,10 @@ function ImportDialogContent({
           <ImportButton
             className="max-md:whitespace-normal"
             onClick={() =>
-              downloadText(importTemplate(mode), templateFilename(mode))
+              downloadText(
+                importTemplate(mode, categories),
+                templateFilename(mode),
+              )
             }
           >
             <DownloadIcon size={16} />
@@ -259,7 +261,9 @@ function ImportDialogContent({
         <p className="mt-[9px] [overflow-wrap:anywhere]">
           {importHeaders[mode].join(' · ')}
         </p>
-        <p className="mt-[9px] [overflow-wrap:anywhere]">{columnRules[mode]}</p>
+        <p className="mt-[9px] [overflow-wrap:anywhere]">
+          {columnRules(mode, categories)}
+        </p>
       </details>
       <Field label="Seleccionar archivo CSV">
         <span className="flex min-h-[43px] w-full items-center gap-3 rounded-[8px] border border-[#e8e1e3] bg-white px-3 py-2 text-sm font-normal has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-[#d8c0e9]">

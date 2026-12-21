@@ -35,7 +35,7 @@ export const emptyProductDraft = (): ProductDraft => ({
   description: '',
   imageUrl: '',
   unit: 'piezas',
-  category: 'Abarrotes',
+  category: '',
   supplierId: '',
   published: true,
   supplierCode: '',
@@ -44,6 +44,10 @@ export const emptyProductDraft = (): ProductDraft => ({
   promotion: '',
   routePay: '',
 })
+
+/** The product form requires a choice from the managed list. */
+export const categoryError = (draft: Pick<ProductDraft, 'category'>) =>
+  draft.category ? undefined : 'Elige una categoría.'
 
 export const draftFromProduct = (product: CatalogProduct): ProductDraft => ({
   name: product.name,

@@ -144,3 +144,21 @@ describe('authorize', () => {
     )
   })
 })
+
+describe('categories.manage', () => {
+  test('the owner and any warehouse manager may manage categories', () => {
+    expect(can(actor('owner'), 'categories.manage')).toBe(true)
+    expect(
+      can(actor('staff', { [south]: 'manager' }), 'categories.manage'),
+    ).toBe(true)
+  })
+
+  test('unassigned staff, riders and customers may not', () => {
+    expect(can(actor('staff'), 'categories.manage')).toBe(false)
+    for (const role of ['rider', 'customer'] as const) {
+      expect(
+        can(actor(role, { [north]: 'manager' }), 'categories.manage'),
+      ).toBe(false)
+    }
+  })
+})

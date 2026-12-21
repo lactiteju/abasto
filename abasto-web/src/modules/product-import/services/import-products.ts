@@ -2,6 +2,7 @@ import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
+import { requireCategory } from '#/modules/catalog/services/categories'
 import { insertProduct, mapConflict } from '#/modules/catalog/services/products'
 import type { ProductInput } from '#/modules/catalog/services/products'
 import { stockMinimums } from '#/modules/inventory/db/schema'
@@ -50,7 +51,8 @@ export async function importProducts(
         ) {
           throw new AppError('invalid', 'El mínimo debe ser cero o mayor.')
         }
-        const created = await insertProduct(tx, row.product)
+        const category = await requireCategory(row.product.category, tx)
+        const created = await insertProduct(tx, { ...row.product, category })
         const main = created.presentations.find(({ isDefault }) => isDefault)
         if (!main)
           throw new AppError('invalid', 'Falta la presentación principal.')

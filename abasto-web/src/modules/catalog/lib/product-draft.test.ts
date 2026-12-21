@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   draftFromProduct,
+  categoryError,
   emptyProductDraft,
   newProductCostErrors,
   productInputFromDraft,
@@ -319,5 +320,14 @@ describe('route pay per box', () => {
     expect(
       routePayError({ ...emptyProductDraft(), routePay: 'abc' }),
     ).toBeString()
+  })
+})
+
+describe('category choice', () => {
+  test('a new draft has none and must pick one', () => {
+    const draft = emptyProductDraft()
+    expect(draft.category).toBe('')
+    expect(categoryError(draft)).toBe('Elige una categoría.')
+    expect(categoryError({ category: 'Lácteos' })).toBeUndefined()
   })
 })

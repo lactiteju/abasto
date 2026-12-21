@@ -13,6 +13,7 @@ import type { CatalogStatus } from '#/modules/catalog/components/catalog-status-
 import { CatalogTable } from '#/modules/catalog/components/catalog-table'
 import { CatalogToolbar } from '#/modules/catalog/components/catalog-toolbar'
 import { CatalogViewToggle } from '#/modules/catalog/components/catalog-view-toggle'
+import { CategoriesDialog } from '#/modules/catalog/forms/categories-dialog'
 import { ProductFormDialog } from '#/modules/catalog/forms/product-form-dialog'
 import { SuppliersDialog } from '#/modules/catalog/forms/suppliers-dialog'
 import { useCatalogActions } from '#/modules/catalog/hooks/use-catalog'
@@ -39,6 +40,7 @@ import {
 import { ImportCsvDialog } from '#/modules/product-import/components/import-csv-dialog'
 
 import type {
+  CatalogCategory,
   CatalogProduct,
   CatalogSupplier,
 } from '#/modules/catalog/lib/catalog-types'
@@ -47,6 +49,7 @@ import type { PricingOverview } from '#/modules/pricing/lib/price-table'
 type CatalogPageProps = {
   products: Array<CatalogProduct>
   suppliers: Array<CatalogSupplier>
+  categories: Array<CatalogCategory>
   /** `catalog.manage`: owner only; managers and other staff browse. */
   canManage: boolean
   pricing: PricingOverview
@@ -67,6 +70,7 @@ const headerButton =
 export function CatalogPage({
   products,
   suppliers,
+  categories,
   canManage,
   pricing,
 }: CatalogPageProps) {
@@ -82,6 +86,7 @@ export function CatalogPage({
   const [status, setStatus] = useState<CatalogStatus>('active')
   const [editor, setEditor] = useState<Editor>()
   const [suppliersOpen, setSuppliersOpen] = useState(false)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [pricesId, setPricesId] = useState<string>()
   const [history, setHistory] = useState<HistoryTarget>()
@@ -102,6 +107,16 @@ export function CatalogPage({
   const managed = pricing.warehouses.filter((option) => option.canManage)
   // Supplier cost is per warehouse: the owner and its managers read it, only the owner edits it.
   const canSeeCost = canManage || managed.length > 0
+  // `categories.manage`: the owner or the manager of any warehouse.
+  const canManageCategories = canManage || managed.length > 0
+  const categoriesButton = (
+    <CatalogButton
+      className={headerButton}
+      onClick={() => setCategoriesOpen(true)}
+    >
+      Categorías
+    </CatalogButton>
+  )
   const priceRows = useMemo(
     () => joinProducts(pricing.rows, products),
     [pricing.rows, products],
@@ -118,6 +133,7 @@ export function CatalogPage({
         actions={
           canManage ? (
             <>
+              {categoriesButton}
               <CatalogButton
                 className={headerButton}
                 onClick={() => setSuppliersOpen(true)}
@@ -139,6 +155,8 @@ export function CatalogPage({
                 Nuevo producto
               </CatalogButton>
             </>
+          ) : canManageCategories ? (
+            categoriesButton
           ) : undefined
         }
       />
@@ -276,6 +294,7 @@ export function CatalogPage({
           key={editor.productId ?? 'new'}
           product={editing}
           suppliers={suppliers}
+          categories={categories}
           // Prices can only be saved in a warehouse the user manages.
           warehouseName={warehouse?.canManage ? warehouse.name : undefined}
           onArchive={
@@ -301,6 +320,15 @@ export function CatalogPage({
           onClose={() => setSuppliersOpen(false)}
         />
       )}
+      {canManageCategories && categoriesOpen && (
+        <CategoriesDialog
+          categories={categories}
+          onSubmit={actions.saveCategory}
+          onMove={actions.moveCategory}
+          onDelete={actions.deleteCategory}
+          onClose={() => setCategoriesOpen(false)}
+        />
+      )}
       {canManage && (
         <ImportCsvDialog
           open={importOpen}
@@ -308,6 +336,7 @@ export function CatalogPage({
           modes={['catalog']}
           products={importReferenceProducts(products)}
           warehouseName={warehouse?.name}
+          categories={categories.map(({ name }) => name)}
           onApply={(result) => {
             if (result.mode !== 'catalog') return
             if (!warehouse) {

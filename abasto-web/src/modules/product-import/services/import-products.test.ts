@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
+import { createCategory } from '#/modules/catalog/services/categories'
 import { products } from '#/modules/catalog/db/schema'
 import { stockMinimums } from '#/modules/inventory/db/schema'
 import { presentationPrices } from '#/modules/pricing/db/schema'
@@ -11,6 +12,13 @@ import { errorOf, setupPricing } from '#/modules/pricing/services/testing'
 import type { ImportProductRow } from '#/modules/product-import/services/import-products'
 
 beforeEach(() => resetDatabase(db))
+
+/** Pricing fixture plus the managed category the CSV rows use. */
+async function setupImport() {
+  const fx = await setupPricing()
+  await createCategory(fx.owner, { name: 'Abarrotes', icon: 'groceries' })
+  return fx
+}
 
 const forbidden = 'No tienes permiso para esta acción.'
 
@@ -41,7 +49,7 @@ const stored = async () => ({
 
 describe('importProducts', () => {
   test('saves the price of the main presentation and the minimum stock in the chosen warehouse only', async () => {
-    const fx = await setupPricing()
+    const fx = await setupImport()
     const before = await stored()
     const results = await importProducts(fx.owner, {
       warehouseId: fx.a.id,
@@ -71,7 +79,7 @@ describe('importProducts', () => {
   })
 
   test('a row the server rejects reports its message and leaves no product, price or minimum', async () => {
-    const fx = await setupPricing()
+    const fx = await setupImport()
     const results = await importProducts(fx.owner, {
       warehouseId: fx.a.id,
       rows: [
@@ -98,7 +106,7 @@ describe('importProducts', () => {
   })
 
   test('a zero minimum stores no minimum row', async () => {
-    const fx = await setupPricing()
+    const fx = await setupImport()
     await importProducts(fx.owner, {
       warehouseId: fx.a.id,
       rows: [row({ minimum: 0 })],
@@ -107,7 +115,7 @@ describe('importProducts', () => {
   })
 
   test('a manager is refused, in any warehouse; a refused import stores nothing', async () => {
-    const fx = await setupPricing()
+    const fx = await setupImport()
     const before = await stored()
     for (const [manager, warehouseId] of [
       [fx.managerA, fx.a.id],
@@ -123,7 +131,7 @@ describe('importProducts', () => {
   })
 
   test('an unknown warehouse is refused before any row is written', async () => {
-    const fx = await setupPricing()
+    const fx = await setupImport()
     const before = await stored()
     const error = await errorOf(() =>
       importProducts(fx.owner, {
@@ -133,5 +141,30 @@ describe('importProducts', () => {
     )
     expect(error.code).toBe('not_found')
     expect(await stored()).toEqual(before)
+  })
+
+  test('stores the managed spelling and rejects a row with an unlisted category', async () => {
+    const fx = await setupImport()
+    const results = await importProducts(fx.owner, {
+      warehouseId: fx.a.id,
+      rows: [
+        row({ product: { ...row().product, category: ' ABARROTES ' } }),
+        row({
+          product: { ...row().product, sku: 'BAD-1', category: 'Botanas' },
+        }),
+      ],
+    })
+    expect(results).toEqual([
+      { sku: 'NUE-001', error: null },
+      { sku: 'BAD-1', error: 'Elige una categoría de la lista.' },
+    ])
+    const [created] = await db
+      .select()
+      .from(products)
+      .where(eq(products.sku, 'NUE-001'))
+    expect(created.category).toBe('Abarrotes')
+    const after = await stored()
+    expect(after.products).not.toContain('BAD-1')
+    expect(after.prices).toBe(1)
   })
 })

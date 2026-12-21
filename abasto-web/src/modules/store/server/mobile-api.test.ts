@@ -5,6 +5,8 @@ import {
   apiErrorSchema,
   cartPreviewSchema,
   catalogSchema,
+  categoriesSchema,
+  featuredSchema,
   deliveryQuoteSchema,
   incidentSchema,
   incidentsSchema,
@@ -16,6 +18,10 @@ import {
   warehousesSchema,
 } from '@abasto/store-contracts'
 import { db } from '#/db'
+import {
+  createCategory,
+  moveCategory,
+} from '#/modules/catalog/services/categories'
 import { resetDatabase } from '#/db/testing'
 import { signIn } from '#/modules/access/lib/testing'
 import {
@@ -26,7 +32,9 @@ import {
 import {
   getBuyAgain,
   getCatalog,
+  getCategories,
   getConfig,
+  getFeatured,
   getMe,
   getOrders,
   getRegistration,
@@ -83,6 +91,48 @@ async function setup() {
     })
   return { ...fx, get, post }
 }
+
+describe('categories and featured', () => {
+  test('require a customer session', async () => {
+    for (const response of [
+      await getCategories(new Request(url('/categories'))),
+      await getFeatured(new Request(url('/featured?warehouseId=x'))),
+    ]) {
+      expect(response.status).toBe(401)
+    }
+  })
+
+  test('categories come in display order; featured lists sold products', async () => {
+    const fx = await setup()
+    const second = await createCategory(fx.owner, {
+      name: 'Bebidas',
+      icon: 'beverages',
+    })
+    await createCategory(fx.owner, { name: 'Lácteos', icon: 'dairy' })
+    await moveCategory(fx.owner, second.id, 'down')
+    const categories = await getCategories(fx.get('/categories'))
+    expect(categories.status).toBe(200)
+    expect(categoriesSchema.parse(await categories.json())).toEqual([
+      { name: 'Lácteos', icon: 'dairy' },
+      { name: 'Bebidas', icon: 'beverages' },
+    ])
+
+    const path = `/featured?warehouseId=${fx.a.id}`
+    expect(
+      featuredSchema.parse(await (await getFeatured(fx.get(path))).json()),
+    ).toEqual([])
+    await postOrder(
+      fx.post('/orders', {
+        warehouseId: fx.a.id,
+        lines: [{ presentationId: fx.pieceId, quantity: 2 }],
+      }),
+    )
+    expect(
+      featuredSchema.parse(await (await getFeatured(fx.get(path))).json()),
+    ).toEqual([fx.milkBox.id])
+    expect((await getFeatured(fx.get('/featured'))).status).toBe(422)
+  })
+})
 
 describe('contract parsing', () => {
   test('rejects a malformed order and accepts a notes-less one', () => {

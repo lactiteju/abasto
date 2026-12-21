@@ -1,6 +1,9 @@
 import { warehouseNames } from '#/shared/demo/types'
 import { fingerprint, parseCsv } from '#/modules/product-import/lib/csv-parse'
-import { importHeaders } from '#/modules/product-import/lib/csv-template'
+import {
+  importHeaders,
+  noCategoriesMessage,
+} from '#/modules/product-import/lib/csv-template'
 
 import type { WarehouseName } from '#/shared/demo/types'
 import type {
@@ -129,6 +132,13 @@ export function previewImport(
   }
 }
 
+const invalidCategory = (categories: ReadonlyArray<string>) => {
+  const last = categories.at(-1)
+  if (!last) return noCategoriesMessage
+  const rest = categories.slice(0, -1).join(', ')
+  return `Categoría inválida: usa ${rest ? `${rest} o ${last}` : last}.`
+}
+
 function validateCatalogRow(
   row: PreviewRow,
   context: ImportContext,
@@ -147,11 +157,10 @@ function validateCatalogRow(
   }
   if (!c.nombre || !c.descripcion)
     throw new Error('Nombre y descripción son obligatorios.')
-  if (!context.categories.includes(c.categoria)) {
-    throw new Error(
-      `Categoría inválida: usa ${context.categories.slice(0, -1).join(', ')} o ${context.categories.at(-1)}.`,
-    )
-  }
+  const category = context.categories.find(
+    (name) => name.toLowerCase() === c.categoria.toLowerCase(),
+  )
+  if (!category) throw new Error(invalidCategory(context.categories))
   if (!context.baseUnits.includes(c.unidad_base) || !c.presentacion) {
     throw new Error('Revisa unidad base y nombre de presentación.')
   }
@@ -177,7 +186,7 @@ function validateCatalogRow(
     name: c.nombre,
     brand: c.marca,
     description: c.descripcion,
-    category: c.categoria,
+    category,
     unit: c.unidad_base,
     presentation: c.presentacion,
     factor,

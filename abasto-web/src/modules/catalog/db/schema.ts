@@ -33,6 +33,22 @@ export const suppliers = pgTable(
   ],
 )
 
+/** Managed product categories; `products.category` holds the name. */
+export const productCategories = pgTable(
+  'product_categories',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    /** A key of `categoryIcons` in the store contracts. */
+    icon: text('icon').notNull(),
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('product_categories_name_unique').on(sql`lower(${table.name})`),
+  ],
+)
+
 export const products = pgTable(
   'products',
   {

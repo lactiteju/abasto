@@ -8,7 +8,12 @@ import { AppError } from '#/lib/errors'
 import { bootstrapOwner, requireActor } from '#/modules/access/services/access'
 import { signIn, signInUsername } from '#/modules/access/lib/testing'
 import { cashSessions } from '#/modules/cash/db/schema'
-import { presentations, suppliers, products } from '#/modules/catalog/db/schema'
+import {
+  presentations,
+  productCategories,
+  suppliers,
+  products,
+} from '#/modules/catalog/db/schema'
 import { customers } from '#/modules/customers/db/schema'
 import {
   lots,
@@ -74,6 +79,24 @@ async function errorOf(run: () => Promise<unknown>) {
 beforeEach(() => resetDatabase(db))
 
 describe('seedDatabase', () => {
+  test(
+    'creates the categories its products use',
+    async () => {
+      await seedDatabase({
+        password: defaultSeedPassword,
+        provider: fakeRouting,
+      })
+      const managed = (await db.select().from(productCategories)).map(
+        ({ name }) => name,
+      )
+      const used = (await db.select().from(products)).map(
+        ({ category }) => category,
+      )
+      expect(managed.sort()).toEqual([...new Set(used)].sort())
+    },
+    SEED_TIMEOUT,
+  )
+
   test(
     'fills an empty database with a coherent sample of the business',
     async () => {

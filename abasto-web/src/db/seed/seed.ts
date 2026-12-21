@@ -21,6 +21,10 @@ import {
 } from '#/modules/cash/services/cash-sessions'
 import { recordCashWithdrawal } from '#/modules/cash/services/cash-movements'
 import { products, suppliers } from '#/modules/catalog/db/schema'
+import {
+  createCategory,
+  listCategories,
+} from '#/modules/catalog/services/categories'
 import { createProduct } from '#/modules/catalog/services/products'
 import type { RoutingProvider } from '#/modules/routes/services/routing'
 import type { Product } from '#/modules/catalog/services/product-reads'
@@ -55,6 +59,7 @@ import { createWarehouse } from '#/modules/warehouses/services/warehouses'
 import { seedDeliveryDemo } from '#/db/seed/delivery-demo'
 import type { DemoSummary } from '#/db/seed/delivery-demo'
 import {
+  categorySeed,
   customerSeed,
   minimumSeed,
   ownerSeed,
@@ -184,7 +189,15 @@ export async function seedDatabase({
   const managerOf = (warehouse: WarehouseName) =>
     as(staffSeed.find((m) => m.warehouse === warehouse)!.email)
 
-  // Catalog.
+  // Catalog. The owner may have created some categories already.
+  const managed = new Set(
+    (await listCategories(owner)).map(({ name }) => name.toLowerCase()),
+  )
+  for (const category of categorySeed) {
+    if (!managed.has(category.name.toLowerCase())) {
+      await createCategory(owner, category)
+    }
+  }
   const supplierId = {} as Record<string, string>
   for (const supplier of supplierSeed) {
     const { key, ...input } = supplier

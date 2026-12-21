@@ -53,3 +53,7 @@ export const supplierInput = z.object({
 export const supplierPatchInput = supplierInput
   .partial()
   .extend({ active: z.boolean().optional() })
+
+export const categoryInput = z.object({ name: z.string(), icon: z.string() })
+export const categoryPatchInput = categoryInput.partial()
+export const categoryMoveInput = z.enum(['up', 'down'])

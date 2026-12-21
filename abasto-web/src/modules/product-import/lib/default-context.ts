@@ -4,7 +4,6 @@ import { demoProducts } from '#/shared/demo/products'
 import type { WarehouseName } from '#/shared/demo/types'
 import type { ImportReferenceProduct } from '#/modules/product-import/lib/import-types'
 
-export const defaultCategories = ['Bebidas', 'Abarrotes', 'Botanas', 'Lácteos']
 export const defaultBaseUnits = ['piezas', 'cajas', 'bultos', 'paquetes']
 
 /** Reference products built from the shared demo seeds. */

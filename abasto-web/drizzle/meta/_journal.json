@@ -428,6 +428,13 @@
       "when": 1797839867578,
       "tag": "0060_loud_meggan",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797891057487,
+      "tag": "0061_broken_banshee",
+      "breakpoints": true
     }
   ]
 }

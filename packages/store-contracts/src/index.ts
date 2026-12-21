@@ -602,3 +602,24 @@ export const riderSalesSchema = z.object({
   sales: z.array(riderSaleSchema),
 });
 export type RiderSales = z.infer<typeof riderSalesSchema>;
+
+/**
+ * Icons a product category can use. The key is what the database stores; each app maps
+ * it to its own icon set. Add keys freely, but never rename one that is already in use.
+ */
+export const categoryIcons = [
+  'groceries', 'dairy', 'milk', 'yogurt', 'cheese', 'eggs', 'beverages', 'water', 'juice', 'coffee', 'beer', 'snacks', 'sweets',
+  'bakery', 'meat', 'frozen', 'produce', 'canned', 'cleaning', 'hygiene', 'baby', 'pets', 'other',
+] as const
+export type CategoryIcon = (typeof categoryIcons)[number]
+
+/**
+ * `GET categories`: categories managed in abasto-web, in display order. `icon` stays a plain
+ * string so an installed app survives keys added later (it falls back to a generic icon).
+ */
+export const categorySchema = z.object({ name: z.string(), icon: z.string() })
+export type StoreCategory = z.infer<typeof categorySchema>
+export const categoriesSchema = z.array(categorySchema)
+
+/** `GET featured?warehouseId=`: product ids, best sellers first. Products without sales are not listed. */
+export const featuredSchema = z.array(z.string())

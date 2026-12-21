@@ -8,6 +8,8 @@ import {
   cartPreviewSchema,
   cartRequestSchema,
   catalogSchema,
+  categoriesSchema,
+  featuredSchema,
   deliveryQuoteRequestSchema,
   deviceTokenParamsSchema,
   deliveryQuoteSchema,
@@ -37,6 +39,8 @@ import { AppError } from '#/lib/errors'
 import { clientKey, createRateLimiter } from '#/lib/rate-limit'
 import type { RateLimiter } from '#/lib/rate-limit'
 import type { ObjectStorage } from '#/lib/storage/object-storage'
+import { listStoreCategories } from '#/modules/catalog/services/categories'
+import { listFeaturedProductIds } from '#/modules/store/services/featured'
 import {
   createIncident,
   listMyIncidents,
@@ -116,6 +120,14 @@ export const getWarehouses = mobileHandler(async () =>
 
 export const getCatalog = mobileHandler(async ({ request }) =>
   catalogSchema.parse(await getStoreCatalog(warehouseIdOf(request))),
+)
+
+export const getCategories = mobileHandler(async () =>
+  categoriesSchema.parse(await listStoreCategories()),
+)
+
+export const getFeatured = mobileHandler(async ({ request }) =>
+  featuredSchema.parse(await listFeaturedProductIds(warehouseIdOf(request))),
 )
 
 export const getBuyAgain = mobileHandler(async ({ customer, request }) =>

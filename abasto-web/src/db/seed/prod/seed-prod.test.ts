@@ -6,7 +6,12 @@ import { user } from '#/db/auth-schema'
 import { resetDatabase } from '#/db/testing'
 import { AppError } from '#/lib/errors'
 import { businessSettings } from '#/modules/business/db/schema'
-import { presentations, products, suppliers } from '#/modules/catalog/db/schema'
+import {
+  presentations,
+  productCategories,
+  products,
+  suppliers,
+} from '#/modules/catalog/db/schema'
 import { customers } from '#/modules/customers/db/schema'
 import { presentationPrices } from '#/modules/pricing/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
@@ -50,6 +55,17 @@ describe('seedProd', () => {
     expect(owners[0].email).toBe('admin@tejulacteos.store')
     expect(owners[0].name).toBe('Administrador')
     expect(await total(user)).toBe(1)
+  })
+
+  test('creates the categories its products use', async () => {
+    await seedProd({ password })
+    const managed = (await db.select().from(productCategories)).map(
+      ({ name, icon }) => [name, icon],
+    )
+    expect(managed.sort()).toEqual([
+      ['Bebidas', 'beverages'],
+      ['Lácteos', 'dairy'],
+    ])
   })
 
   test('uses the given owner name', async () => {
