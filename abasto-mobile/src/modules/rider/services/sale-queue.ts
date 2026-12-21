@@ -41,24 +41,21 @@ let flushing: Promise<number> | null = null;
 
 /** Sends queued sales in order; stops at the first retry, drops refused ones with a message. Resolves to how many were confirmed. */
 export function flushSaleQueue(): Promise<number> {
+  // The reset hangs on the promise itself: an empty queue finishes synchronously, and a `finally` inside would run before this assignment and leave a settled promise stuck here.
   flushing ??= (async () => {
     let confirmed = 0;
-    try {
-      for (;;) {
-        const sale = useSaleQueue.getState().queue[0];
-        if (!sale) break;
-        const { outcome, message } = await send(sale);
-        if (outcome === 'retry') break;
-        useSaleQueue.setState(state => ({
-          queue: state.queue.filter(entry => entry.saleId !== sale.saleId),
-          rejected: outcome === 'rejected' ? [...state.rejected, `Una venta a ${sale.customerName} no se aceptó: ${message ?? 'el almacén la rechazó.'}`] : state.rejected,
-        }));
-        if (outcome === 'sent') confirmed += 1;
-      }
-    } finally {
-      flushing = null;
+    for (;;) {
+      const sale = useSaleQueue.getState().queue[0];
+      if (!sale) break;
+      const { outcome, message } = await send(sale);
+      if (outcome === 'retry') break;
+      useSaleQueue.setState(state => ({
+        queue: state.queue.filter(entry => entry.saleId !== sale.saleId),
+        rejected: outcome === 'rejected' ? [...state.rejected, `Una venta a ${sale.customerName} no se aceptó: ${message ?? 'el almacén la rechazó.'}`] : state.rejected,
+      }));
+      if (outcome === 'sent') confirmed += 1;
     }
     return confirmed;
-  })();
+  })().finally(() => { flushing = null; });
   return flushing;
 }

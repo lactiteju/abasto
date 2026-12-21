@@ -45,24 +45,21 @@ let flushing: Promise<number> | null = null;
  * message. Resolves to how many marks were confirmed.
  */
 export function flushMarkQueue(): Promise<number> {
+  // The reset hangs on the promise itself: an empty queue finishes synchronously, and a `finally` inside would run before this assignment and leave a settled promise stuck here.
   flushing ??= (async () => {
     let confirmed = 0;
-    try {
-      for (;;) {
-        const mark = useMarkQueue.getState().queue[0];
-        if (!mark) break;
-        const { outcome, message } = await send(mark);
-        if (outcome === 'retry') break;
-        useMarkQueue.setState(state => ({
-          queue: state.queue.filter(entry => entry.markId !== mark.markId),
-          rejected: outcome === 'rejected' ? [...state.rejected, message ?? 'El almacén no aceptó una marca.'] : state.rejected,
-        }));
-        if (outcome === 'sent') confirmed += 1;
-      }
-    } finally {
-      flushing = null;
+    for (;;) {
+      const mark = useMarkQueue.getState().queue[0];
+      if (!mark) break;
+      const { outcome, message } = await send(mark);
+      if (outcome === 'retry') break;
+      useMarkQueue.setState(state => ({
+        queue: state.queue.filter(entry => entry.markId !== mark.markId),
+        rejected: outcome === 'rejected' ? [...state.rejected, message ?? 'El almacén no aceptó una marca.'] : state.rejected,
+      }));
+      if (outcome === 'sent') confirmed += 1;
     }
     return confirmed;
-  })();
+  })().finally(() => { flushing = null; });
   return flushing;
 }

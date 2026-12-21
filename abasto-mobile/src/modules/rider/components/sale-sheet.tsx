@@ -113,7 +113,7 @@ export function SaleSheet({ onClose, onConfirm }: Props) {
         <Text className="text-[12px] font-bold uppercase tracking-wider text-text-muted">Efectivo recibido</Text>
         <View className="flex-row items-center rounded-xl border-2 border-primary bg-white px-4">
           <Text className="text-[22px] font-bold text-text-carbon">$</Text>
-          <TextInput accessibilityLabel="Efectivo recibido" keyboardType="decimal-pad" value={cashText} onChangeText={setCashText} selectTextOnFocus placeholderTextColor={palette.muted} className="flex-1 py-3 pl-2 text-[26px] font-bold text-text-carbon" />
+          <TextInput accessibilityLabel="Efectivo recibido" keyboardType="decimal-pad" value={cashText} onChangeText={setCashText} selectTextOnFocus placeholderTextColor={palette.muted} className="min-w-0 flex-1 py-3 pl-2 text-[26px] font-bold text-text-carbon outline-none" />
         </View>
       </View>
       {cash === null ? <Text accessibilityRole="alert" className="text-[13px] font-semibold text-error">Escribe un monto válido.</Text>

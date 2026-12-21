@@ -28,7 +28,7 @@ export function DeliverForm({ totalCents, cashTenderedCents, onConfirm, onCancel
       <View className="flex-row items-center rounded-xl border-2 border-primary bg-white px-4">
         <Text className="text-[22px] font-bold text-text-carbon">$</Text>
         <TextInput accessibilityLabel="Efectivo cobrado" keyboardType="decimal-pad" value={text} onChangeText={setText} selectTextOnFocus placeholderTextColor={palette.muted}
-          className="flex-1 py-3 pl-2 text-[26px] font-bold text-text-carbon" />
+          className="min-w-0 flex-1 py-3 pl-2 text-[26px] font-bold text-text-carbon outline-none" />
       </View>
     </View>
     {cashTenderedCents !== null && <View accessibilityLabel="Cambio" className="rounded-xl bg-stock-green-bg px-4 py-3">
