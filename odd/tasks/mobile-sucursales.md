@@ -16,12 +16,17 @@ Branch: feature/rutas. High risk item 1 (migration that backfills stored data) a
 - S10 (design, app): Cuenta section "Mis sucursales": the existing photo cards (one full width, several sideways) fed by `GET branches`, showing name, address, hours when set, and "Almacén más cercano: X · N km" or "Marca su punto en el mapa" when there is no pin. A card opens `/sucursal?branchId=`; "Agregar sucursal" opens `/sucursal`. Loading, error with retry and an empty state.
 - S11 (design, app): `/sucursal` form: exterior photo (choose or change), Nombre, Dirección, Horario (optional), and the map: the pin stays fixed at the center and the map moves under it; "Usar mi ubicación actual" recenters; starts on the saved pin, else the selected warehouse's point, else a wide view of Mexico. The pin is set only by an explicit confirmation ("Fijar aquí"), never by just opening the form. Changing the address does not move the pin. Save shows pending and errors; if the photo fails after the data was saved, the screen says so and lets the user retry without creating a duplicate. "Eliminar sucursal" asks for inline confirmation. Works on native (maplibre-react-native) and web (maplibre-gl) following `modules/rider/components/rider-map*.tsx`.
 - S12 (design, web): the customer detail dialog lists branches with photo, name, address, hours, and a link to the point in a map when it has one.
+- S13 (user approved, L3): at checkout with home delivery, "¿A dónde lo llevamos?" lists the saved branches (name and address) plus "Otra dirección". Choosing a branch uses its address and its map point and quotes the delivery from that point, wherever the phone is. "Otra dirección" works exactly as before (typed address, "Usar mi ubicación actual").
+- S14 (design): one saved branch is preselected; with several, none is, so nothing is sent to the wrong place by default. Without branches, or if they cannot load, checkout behaves as before (a load error offers retry and never blocks "Otra dirección"). The phone starts with the customer's registered one (`me.phone`) and stays editable; it never overwrites what the customer typed. References stay editable and optional or required as today.
+- S15 (design): a branch without a point cannot be quoted: say so and offer "Marcar en el mapa", which opens `/sucursal?branchId=`; on return the new point is used without choosing again. Switching destination or warehouse discards the previous quote, and a late answer of an older quote never replaces the current one. The order can only be placed with a quote for the chosen destination. The server contract does not change.
 
 ## Tasks
 - [x] T1 (S6,S7,S9) Contract in packages/store-contracts. inline.
 - [x] T2 (S4-S9,S12) Web: table, migration, services, endpoints, staff sync, seeds, detail dialog. delegated (context backstop).
 - [x] T3 (S10,S11) Mobile: section, form, map picker. delegated (context backstop, parallel with T2).
 - [x] T4 Migrate the local dev database, check end to end in the browser, independent verification and review.
+
+- [x] T5 (S13-S15) Mobile checkout: choose a saved branch. delegated (context backstop).
 
 ## Log
 - L1 (user, verbatim): "Pues si, un usuario puede tener varias sucursales, pone direccion y apunta en el mapa la direcccion donde esta. Puede modoficar la foto exterior, nombre direccion y estas cosas, tambien que almacen tiene cerca."
@@ -35,3 +40,5 @@ Branch: feature/rutas. High risk item 1 (migration that backfills stored data) a
 - After the fixes: customers+store+registrations+db 221 pass; mobile jest 55 pass; tsc clean on both.
 - Advisory kept: the 20-branch limit does not apply to the staff textarea.
 - Native review: too large as a whole; the data slice was offered and the user declined it. Staff dialog seen in the browser.
+- L3 (user, verbatim): "A pues implementa" (answering the proposal to choose a saved branch when ordering home delivery, with phone prefilled, "Otra dirección" kept, and marking a missing point first).
+- T5 evidence: mobile jest 68 pass, tsc and eslint clean. Browser at 390 px with the order request intercepted: one branch preselected, missing point marked and kept on return, order sent with the branch point while the phone was elsewhere, several branches none preselected, out of range refused, "Otra dirección" unchanged. Test data restored.

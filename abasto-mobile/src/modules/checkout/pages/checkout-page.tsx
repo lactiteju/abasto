@@ -11,6 +11,7 @@ import { SelectableOption } from '@/components/ui/SelectableOption';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { SafeAreaView } from '@/components/ui/safe-area-view';
 import { useState } from 'react';
+import { DeliveryDetails } from '../components/delivery-details';
 import { StateMessage } from '@/components/ui/StateMessage';
 import { errorMessage } from '@/lib/api/client';
 import { useMe } from '@/modules/account/hooks/use-me';
@@ -20,7 +21,6 @@ import { money, unitName } from '@/shared/presentations';
 import { useWarehouses } from '@/modules/catalog/hooks/use-warehouses';
 import { useAppConfig } from '@/hooks/use-app-config';
 import { useDeliveryForm, type DeliveryForm } from '../hooks/use-delivery-form';
-import { deliveryDayPhrase, formatCutoff } from '@/shared/order-labels';
 import { usePlaceOrder } from '../hooks/use-place-order';
 
 type IconName = React.ComponentProps<typeof SymbolView>['name'];
@@ -46,8 +46,6 @@ function ModeChoice({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void
   return <View className="mb-2 flex-row gap-2">{([['pickup', 'Recoger', 'store'], ['delivery', 'Reparto', 'truck']] as const).map(([value, label, icon]) => { const selected = mode === value; return <SelectableOption key={value} selected={selected} onPress={() => onMode(value)} accessibilityLabel={value === 'pickup' ? 'Recoger en el almacén' : 'Reparto a domicilio'} className={`flex-1 flex-row items-center gap-2 rounded-lg p-2 ${selected ? 'bg-surface-container-low' : 'bg-surface-container opacity-75'}`}><Radio selected={selected} /><Icon name={icon} size={18} /><Text className="text-[14px] font-bold text-text-carbon">{label}</Text></SelectableOption>; })}</View>;
 }
 function Fulfillment({ cart, canDeliver, mode, onMode, form }: { cart: Cart; canDeliver: boolean; mode: Mode; onMode: (mode: Mode) => void; form: DeliveryForm }) {
-  const input = 'flex-1 py-1.5 text-[13px] text-text-carbon';
-  const { quote } = form;
   return <Card>
     {canDeliver && <ModeChoice mode={mode} onMode={onMode} />}
     {mode === 'pickup' ? <>
@@ -61,16 +59,7 @@ function Fulfillment({ cart, canDeliver, mode, onMode, form }: { cart: Cart; can
       </View>
     </> : <>
       <View className="mb-2"><Heading icon="pin">Dirección de entrega</Heading></View>
-      <View className="gap-2">
-        <Field className="px-2"><TextInput accessibilityLabel="Dirección de entrega" placeholder="Calle, número y colonia" value={form.address} onChangeText={form.setAddress} maxLength={300} className={input} /></Field>
-        <Field className="px-2"><TextInput accessibilityLabel="Referencias" placeholder="Referencias (opcional)" value={form.references} onChangeText={form.setReferences} maxLength={300} className={input} /></Field>
-        <Field className="px-2"><TextInput accessibilityLabel="Teléfono de contacto" placeholder="Teléfono / WhatsApp" keyboardType="phone-pad" value={form.phone} onChangeText={form.setPhone} maxLength={20} className={input} /></Field>
-        <Button className={`gap-2 rounded-lg py-2.5 ${form.locating ? 'opacity-50' : ''}`} accessibilityLabel="Usar mi ubicación actual" disabled={form.locating} onPress={() => void form.locate()}><Icon name="pin" color="white" size={18} /><Text className="font-bold text-white">{form.locating ? 'Obteniendo ubicación…' : form.point ? 'Actualizar mi ubicación' : 'Usar mi ubicación actual'}</Text></Button>
-        {form.problem && <Text accessibilityRole="alert" className="text-[12px] font-semibold text-error">{form.problem}</Text>}
-        {quote && (quote.inRange
-          ? <View className="flex-row items-start gap-1 rounded-lg bg-stock-green-bg p-2"><Icon name="truck" color={palette.stockGreen} /><View className="min-w-0 flex-1"><Text className="text-[14px] font-bold text-stock-green">Envío {money(quote.feeCents ?? 0)}</Text><Text className="text-[12px] text-text-carbon">Estás a {quote.distanceKm} km del almacén. Pagas en efectivo al repartidor.</Text><Text className="mt-1 text-[14px] font-bold text-text-carbon">Te llega {deliveryDayPhrase(quote.deliveryDate)}</Text><Text className="text-[12px] text-text-muted">Pide antes de las {formatCutoff(quote.cutoff)} para recibir mañana.</Text></View></View>
-          : <Text accessibilityRole="alert" className="text-[12px] font-semibold text-error">Estás a {quote.distanceKm} km y el reparto llega hasta {quote.maxKm} km. Elige recoger en el almacén.</Text>)}
-      </View>
+      <DeliveryDetails form={form} />
     </>}
   </Card>;
 }
@@ -93,9 +82,9 @@ export default function CheckoutPage() {
   const { features } = useAppConfig();
   const [mode, setMode] = useState<Mode>('pickup');
   const [cash, setCash] = useState('');
-  const form = useDeliveryForm(cart.warehouse?.id);
   // Delivery exists only while the server says so; the choice falls back to pickup otherwise.
   const delivering = features.delivery && mode === 'delivery';
+  const form = useDeliveryForm(cart.warehouse?.id, delivering);
   const feeCents = delivering ? (form.quote?.inRange ? form.quote.feeCents : null) : null;
   const { totalCents } = cart;
   const grandCents = totalCents === null ? null : totalCents + (feeCents ?? 0);
@@ -120,5 +109,5 @@ export default function CheckoutPage() {
       : cart.error ? <StateMessage kind="error" message="No se pudo cargar tu pedido." onRetry={cart.refetch} />
       : empty ? <StateMessage kind="empty" message="Tu carrito está vacío en este almacén." />
       : <><Payment totalCents={grandCents} cash={cash} onCash={setCash} delivering={delivering} /><Summary cart={cart} feeCents={delivering ? feeCents ?? 0 : null} /></>}
-  </View></ScrollView><View className="bg-white px-4 pb-2 pt-3 shadow-lg"><View className="mb-2 flex-row items-center justify-between px-1"><View className="flex-row items-center gap-1"><Icon name="lock" size={16} color={palette.stockGreen} /><Text className="text-[11px] font-semibold text-text-muted">Compra 100% Protegida</Text></View><View className="flex-row items-center gap-1"><Text className="text-[11px] text-text-muted">Total:</Text><Text variant="display" className="text-[18px] font-extrabold text-primary">{total}</Text></View></View>{cart.hasUnavailable && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">Hay productos no disponibles en este almacén. Quítalos del carrito para continuar.</Text>}{delivering && !deliveryNotReady ? null : delivering && <Text className="mb-2 px-1 text-[12px] font-semibold text-text-muted">{cashShort ? 'El efectivo con el que pagarás no cubre el total.' : 'Escribe tu dirección y teléfono y usa tu ubicación para calcular el envío.'}</Text>}{placeOrder.isError && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">{errorMessage(placeOrder.error)}</Text>}<Button className={`gap-2 rounded-xl py-3.5 shadow-lg ${blocked ? 'opacity-50' : ''}`} accessibilityLabel="Confirmar y colocar pedido" disabled={blocked} onPress={confirm}><Icon name="done" color="white" size={22} /><Text variant="display" className="text-[18px] font-bold text-white">{placeOrder.isPending ? 'Apartando…' : delivering ? 'Confirmar Pedido a Domicilio' : 'Confirmar y Apartar Pedido'}</Text></Button></View></View></SafeAreaView>;
+  </View></ScrollView><View className="bg-white px-4 pb-2 pt-3 shadow-lg"><View className="mb-2 flex-row items-center justify-between px-1"><View className="flex-row items-center gap-1"><Icon name="lock" size={16} color={palette.stockGreen} /><Text className="text-[11px] font-semibold text-text-muted">Compra 100% Protegida</Text></View><View className="flex-row items-center gap-1"><Text className="text-[11px] text-text-muted">Total:</Text><Text variant="display" className="text-[18px] font-extrabold text-primary">{total}</Text></View></View>{cart.hasUnavailable && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">Hay productos no disponibles en este almacén. Quítalos del carrito para continuar.</Text>}{delivering && !deliveryNotReady ? null : delivering && <Text className="mb-2 px-1 text-[12px] font-semibold text-text-muted">{cashShort ? 'El efectivo con el que pagarás no cubre el total.' : form.hint}</Text>}{placeOrder.isError && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">{errorMessage(placeOrder.error)}</Text>}<Button className={`gap-2 rounded-xl py-3.5 shadow-lg ${blocked ? 'opacity-50' : ''}`} accessibilityLabel="Confirmar y colocar pedido" disabled={blocked} onPress={confirm}><Icon name="done" color="white" size={22} /><Text variant="display" className="text-[18px] font-bold text-white">{placeOrder.isPending ? 'Apartando…' : delivering ? 'Confirmar Pedido a Domicilio' : 'Confirmar y Apartar Pedido'}</Text></Button></View></View></SafeAreaView>;
 }
