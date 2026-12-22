@@ -4,6 +4,7 @@
 !bun.lock
 !abasto-mobile/package.json
 !abasto-web/
+!packages/store-contracts/
 
 # Never ship secrets, local state or build output.
 **/.env*
