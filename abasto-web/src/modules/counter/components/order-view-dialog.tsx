@@ -44,6 +44,8 @@ type OrderViewDialogProps = {
   drawerOpen: boolean
   /** Owner only: shows «Editar venta» on a delivered order. */
   canReopen: boolean
+  /** Opens on the payment step (the row's «Cobrar y entregar»). */
+  startPaying?: boolean
   onClose: () => void
 }
 
@@ -55,6 +57,7 @@ export function OrderViewDialog({
   warehouseName,
   drawerOpen,
   canReopen,
+  startPaying = false,
   onClose,
 }: OrderViewDialogProps) {
   const actions = useOrderActions()
@@ -62,7 +65,7 @@ export function OrderViewDialog({
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [paying, setPaying] = useState(false)
+  const [paying, setPaying] = useState(startPaying)
   const [adding, setAdding] = useState(false)
   const [receipt, setReceipt] = useState<PickupWithReceipt>()
 
@@ -208,7 +211,7 @@ export function OrderViewDialog({
           }}
           onCancel={() => setAdding(false)}
         />
-      ) : paying ? (
+      ) : paying && allowed.pickup ? (
         <PaymentStep
           totalCents={order.totalCents}
           drawerOpen={drawerOpen}

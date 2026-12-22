@@ -1,135 +1,140 @@
+import { InboxIcon } from 'lucide-react'
+
 import {
-  CellNote,
   DataTable,
   TableWrap,
   Td,
   Th,
 } from '#/modules/counter/components/data-table'
-import { InboxIcon } from 'lucide-react'
 import { EmptyState } from '#/modules/counter/components/empty-state'
-import { OrderRowActions } from '#/modules/counter/components/order-row-actions'
+import { OrderFulfillment } from '#/modules/counter/components/order-fulfillment'
+import { OrderStepActions } from '#/modules/counter/components/order-step-actions'
+import type { OrderStepActionsProps } from '#/modules/counter/components/order-step-actions'
 import { StatusBadge } from '#/modules/counter/components/status-badge'
-import {
-  orderCode,
-  orderDateLabel,
-  reservedNote,
-} from '#/modules/counter/lib/order-format'
+import { orderCode, orderDateLabel } from '#/modules/counter/lib/order-format'
 import { openOnRowKey } from '#/modules/counter/lib/order-row-menu'
-import { formatCents } from '#/modules/pricing/lib/money'
+import type { CounterDeliveriesData } from '#/modules/deliveries/lib/delivery-inputs'
 import type { OrderSummary } from '#/modules/orders/services/order-reads'
+import { formatCents } from '#/modules/pricing/lib/money'
 
-type OrderListProps = {
+type OrderListProps = Omit<
+  OrderStepActionsProps,
+  'order' | 'delivery' | 'riders'
+> & {
   orders: ReadonlyArray<OrderSummary>
+  /** Open home deliveries; null while delivery is off. */
+  deliveries: CounterDeliveriesData | null
   /** Server time the expiry labels are computed against. */
   now: Date
-  warehouseName: string
-  /** Owner only: «Editar venta» in the menu of delivered rows. */
-  canReopen: boolean
-  onOpen: (orderId: string) => void
+  /** Hidden when the active filter already names the status. */
+  showStatus: boolean
+  emptyMessage: string
 }
 
 export function OrderList({
   orders,
+  deliveries,
   now,
-  warehouseName,
-  canReopen,
-  onOpen,
+  showStatus,
+  emptyMessage,
+  ...actions
 }: OrderListProps) {
   if (orders.length === 0) {
     return (
       <EmptyState icon={<InboxIcon size={28} aria-hidden />}>
-        No hay pedidos aquí. Las ventas y reservas nuevas aparecen en esta
-        lista.
+        {emptyMessage}
       </EmptyState>
     )
   }
+  const { onOpen } = actions
+  const rows = orders.map((order) => ({
+    order,
+    delivery: deliveries?.deliveries.find((row) => row.orderId === order.id),
+  }))
+  const riders = deliveries?.riders ?? []
+
   return (
-    <>
-      <ul data-stagger className="flex flex-col gap-2.5 md:hidden">
-        {orders.map((order) => (
+    <div className="@container">
+      <ul data-stagger className="flex flex-col gap-2.5 @3xl:hidden">
+        {rows.map(({ order, delivery }) => (
           <li
             key={order.id}
             tabIndex={0}
             onClick={() => onOpen(order.id)}
             onKeyDown={openOnRowKey(() => onOpen(order.id))}
-            className="cursor-pointer rounded-xl border border-[#f0eae3] bg-white p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[#3b2251]/40"
+            className="grid cursor-pointer gap-3 rounded-xl border border-panel-border bg-white p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <strong className="block text-sm">{orderCode(order.id)}</strong>
-                <span className="block truncate text-[13px] text-[#785e67]">
-                  {order.customerName}
-                </span>
-                <span className="block text-xs text-[#785e67]">
-                  {orderDateLabel(order.createdAt, now)}
-                </span>
-              </div>
-              <StatusBadge status={order.status} />
+              <OrderIdentity order={order} now={now} />
+              <OrderTotal order={order} delivery={delivery} />
             </div>
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <div>
-                <strong className="text-base tabular-nums">
-                  {formatCents(order.totalCents)}
-                </strong>
-                {order.status === 'Reservado' && (
-                  <CellNote>{reservedNote(order, now)}</CellNote>
-                )}
+            <OrderFulfillment
+              order={order}
+              delivery={delivery}
+              riders={riders}
+              now={now}
+            />
+            <div className="flex items-center justify-between gap-3">
+              {showStatus && <StatusBadge status={order.status} />}
+              <div className="ml-auto">
+                <OrderStepActions
+                  {...actions}
+                  order={order}
+                  delivery={delivery}
+                  riders={riders}
+                />
               </div>
-              <OrderRowActions
-                order={order}
-                warehouseName={warehouseName}
-                canReopen={canReopen}
-                onOpen={onOpen}
-              />
             </div>
           </li>
         ))}
       </ul>
-      <TableWrap className="rounded-xl border border-[#f0eae3] bg-white max-md:hidden">
+      <TableWrap className="hidden rounded-xl border border-panel-border bg-white @3xl:block">
         <DataTable>
           <thead>
             <tr>
-              <Th>Pedido</Th>
-              <Th>Fecha</Th>
-              <Th>Cliente</Th>
-              <Th>Estado</Th>
+              <Th className="md:pl-5">Pedido</Th>
+              <Th>Entrega</Th>
+              {showStatus && <Th>Estado</Th>}
               <Th className="text-right">Total</Th>
-              <Th>
+              <Th className="md:pr-5">
                 <span className="sr-only">Acciones</span>
               </Th>
             </tr>
           </thead>
           <tbody>
-            {orders.map((order) => (
+            {rows.map(({ order, delivery }) => (
               <tr
                 key={order.id}
                 tabIndex={0}
                 onClick={() => onOpen(order.id)}
                 onKeyDown={openOnRowKey(() => onOpen(order.id))}
-                className="cursor-pointer outline-none hover:bg-[#fefdfb] focus-visible:bg-[#fefdfb] focus-visible:ring-2 focus-visible:ring-[#3b2251]/40 focus-visible:ring-inset"
+                className="cursor-pointer transition-colors outline-none hover:bg-[#fdfaf6] focus-visible:bg-[#fdfaf6] focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
               >
-                <Td>
-                  <strong>{orderCode(order.id)}</strong>
-                  <CellNote>
-                    {order.status === 'Reservado' ? reservedNote(order, now) : ''}
-                  </CellNote>
+                <Td className="md:pl-5">
+                  <OrderIdentity order={order} now={now} />
                 </Td>
-                <Td className="whitespace-nowrap">
-                  {orderDateLabel(order.createdAt, now)}
-                </Td>
-                <Td>{order.customerName}</Td>
-                <Td>
-                  <StatusBadge status={order.status} />
-                </Td>
-                <Td className="text-right tabular-nums">
-                  {formatCents(order.totalCents)}
-                </Td>
-                <Td className="text-right">
-                  <OrderRowActions
+                <Td className="max-w-[420px] whitespace-normal">
+                  <OrderFulfillment
                     order={order}
-                    warehouseName={warehouseName}
-                    canReopen={canReopen}
-                    onOpen={onOpen}
+                    delivery={delivery}
+                    riders={riders}
+                    now={now}
+                  />
+                </Td>
+                {showStatus && (
+                  <Td>
+                    <StatusBadge status={order.status} />
+                  </Td>
+                )}
+                <Td className="text-right">
+                  <OrderTotal order={order} delivery={delivery} />
+                </Td>
+                <Td className="md:pr-5">
+                  <OrderStepActions
+                    {...actions}
+                    order={order}
+                    delivery={delivery}
+                    riders={riders}
                   />
                 </Td>
               </tr>
@@ -137,6 +142,48 @@ export function OrderList({
           </tbody>
         </DataTable>
       </TableWrap>
-    </>
+    </div>
+  )
+}
+
+function OrderIdentity({ order, now }: { order: OrderSummary; now: Date }) {
+  return (
+    <div className="min-w-0">
+      <strong className="block text-sm font-[650] text-ink-figure">
+        {order.customerName}
+      </strong>
+      <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs whitespace-nowrap text-ink-muted tabular-nums">
+        <span>{orderCode(order.id)}</span>
+        <span>{orderDateLabel(order.createdAt, now)}</span>
+      </span>
+    </div>
+  )
+}
+
+function OrderTotal({
+  order,
+  delivery,
+}: {
+  order: OrderSummary
+  delivery?: CounterDeliveriesData['deliveries'][number]
+}) {
+  return (
+    <div className="shrink-0 text-right tabular-nums">
+      <strong className="block text-[15px] font-[650] text-ink-figure">
+        {formatCents(order.totalCents)}
+      </strong>
+      {delivery && (
+        <span className="mt-0.5 block text-xs text-ink-muted">
+          {delivery.cashTenderedCents
+            ? `Paga con ${formatCents(delivery.cashTenderedCents)}`
+            : 'Importe exacto'}
+          {delivery.feeCents > 0 && (
+            <span className="block">
+              Incluye envío {formatCents(delivery.feeCents)}
+            </span>
+          )}
+        </span>
+      )}
+    </div>
   )
 }

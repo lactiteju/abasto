@@ -1,23 +1,22 @@
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
-import { cn } from '#/lib/utils/cn'
 import { PageHeading } from '#/components/page-heading'
-import { DeliveriesPanel } from '#/modules/deliveries/components/deliveries-panel'
 import type { CounterDeliveriesData } from '#/modules/deliveries/lib/delivery-inputs'
 import { IncidentsPanel } from '#/modules/incidents/components/incidents-panel'
 import type { IncidentRow } from '#/modules/incidents/lib/incident-inputs'
 import { CashPanel } from '#/modules/cash/components/cash-panel'
 import { ActionButton } from '#/modules/counter/components/action-button'
 import { NewOrderDialog } from '#/modules/counter/components/new-order-dialog'
+import { OrderFilters } from '#/modules/counter/components/order-filters'
 import { OrderList } from '#/modules/counter/components/order-list'
 import { OrderViewDialog } from '#/modules/counter/components/order-view-dialog'
 import {
   defaultStatusFilter,
   filterOrders,
-  orderStatusFilters,
   statusCounts,
 } from '#/modules/counter/lib/order-status'
+import { searchOrders } from '#/modules/counter/lib/order-search'
 import type { StatusFilter } from '#/modules/counter/lib/order-status'
 import type { CounterOverview } from '#/modules/counter/types/counter-view'
 
@@ -28,6 +27,14 @@ type CounterPageProps = {
   deliveries?: CounterDeliveriesData | null
 }
 
+const emptyMessages: Record<StatusFilter, string> = {
+  'Por atender': 'Todo atendido. Las ventas y reservas nuevas aparecen aquí.',
+  Recogido: 'Aún no se ha entregado ningún pedido.',
+  Cancelado: 'No hay pedidos cancelados.',
+  Vencido: 'No hay reservas vencidas.',
+  Todos: 'Aún no hay pedidos en este almacén.',
+}
+
 export function CounterPage({
   overview,
   incidents = [],
@@ -35,7 +42,9 @@ export function CounterPage({
 }: CounterPageProps) {
   const [filter, setFilter] = useState<StatusFilter>(defaultStatusFilter)
   const [composing, setComposing] = useState(false)
-  const [openId, setOpenId] = useState<string>()
+  const [query, setQuery] = useState('')
+  const [opened, setOpened] = useState<{ id: string; paying?: boolean }>()
+  const open = (id: string) => setOpened({ id })
   const selected = overview.warehouses.find(
     ({ id }) => id === overview.selectedId,
   )
@@ -67,7 +76,9 @@ export function CounterPage({
     )
   }
 
-  const orders = filterOrders(overview.orders, filter)
+  const orders = searchOrders(filterOrders(overview.orders, filter), query)
+  const search = query.trim()
+  const drawerOpen = overview.cash !== null
   const counts = statusCounts(overview.orders)
 
   return (
@@ -79,45 +90,29 @@ export function CounterPage({
         cash={overview.cash}
         canViewHistory={overview.canViewCashHistory}
       />
-      {deliveries && <DeliveriesPanel data={deliveries} />}
       <IncidentsPanel incidents={incidents} />
-      <div
-        role="group"
-        aria-label="Filtrar por estado"
-        className="mb-4 flex flex-wrap gap-1 border-b border-[#ece4df]"
-      >
-        {orderStatusFilters.map((status) => {
-          const active = filter === status
-          return (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setFilter(status)}
-              className={cn(
-                '-mb-px inline-flex min-h-[40px] items-center gap-2 border-b-2 border-transparent px-3 text-sm text-[#7d656d] transition-colors hover:text-[#3b2251] focus-visible:outline-2 focus-visible:outline-primary',
-                active && 'border-primary font-[650] text-[#3b2251]',
-              )}
-            >
-              {status}
-              <span
-                className={cn(
-                  'min-w-[22px] rounded-full bg-[#f3ede8] px-1.5 py-0.5 text-center text-xs tabular-nums',
-                  active && 'bg-primary text-brand-ink',
-                )}
-              >
-                {counts[status]}
-              </span>
-            </button>
-          )
-        })}
-      </div>
+      <OrderFilters
+        filter={filter}
+        counts={counts}
+        onFilter={setFilter}
+        query={query}
+        onQuery={setQuery}
+      />
       <OrderList
         orders={orders}
+        deliveries={deliveries}
         now={overview.now}
         warehouseName={selected.name}
         canReopen={overview.canReopenSales}
-        onOpen={setOpenId}
+        drawerOpen={drawerOpen}
+        showStatus={filter === 'Todos'}
+        emptyMessage={
+          search
+            ? `Ningún pedido de «${filter}» coincide con «${search}».`
+            : emptyMessages[filter]
+        }
+        onOpen={open}
+        onCharge={(id) => setOpened({ id, paying: true })}
       />
       {composing && (
         <NewOrderDialog
@@ -127,23 +122,24 @@ export function CounterPage({
           customers={overview.customers}
           sellable={overview.sellable}
           reservationHours={overview.reservationHours}
-          drawerOpen={overview.cash !== null}
+          drawerOpen={drawerOpen}
           onClose={() => setComposing(false)}
-          onCreated={setOpenId}
+          onCreated={open}
           canEditListPrices={overview.canEditListPrices}
           canEditCustomerPrices={overview.canEditCustomerPrices}
         />
       )}
-      {openId && (
+      {opened && (
         <OrderViewDialog
-          key={openId}
-          orderId={openId}
+          key={opened.id}
+          orderId={opened.id}
+          startPaying={opened.paying}
           sellable={overview.sellable}
           now={overview.now}
           warehouseName={selected.name}
-          drawerOpen={overview.cash !== null}
+          drawerOpen={drawerOpen}
           canReopen={overview.canReopenSales}
-          onClose={() => setOpenId(undefined)}
+          onClose={() => setOpened(undefined)}
         />
       )}
     </>

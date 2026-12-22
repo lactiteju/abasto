@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { RowActionsMenu } from '#/components/row-actions-menu'
+import type { RowMenuItem } from '#/components/row-actions-menu'
 import { ReopenSaleDialog } from '#/modules/counter/components/reopen-sale-button'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
 import { useRemissionNote } from '#/modules/counter/hooks/use-remission-note'
@@ -13,6 +14,8 @@ type OrderRowActionsProps = {
   warehouseName: string
   canReopen: boolean
   onOpen: (orderId: string) => void
+  /** Actions only this order has, listed last. */
+  extraItems?: ReadonlyArray<RowMenuItem>
 }
 
 /**
@@ -25,6 +28,7 @@ export function OrderRowActions({
   warehouseName,
   canReopen,
   onOpen,
+  extraItems = [],
 }: OrderRowActionsProps) {
   const note = useRemissionNote(warehouseName)
   const actions = useOrderActions()
@@ -51,7 +55,7 @@ export function OrderRowActions({
     >
       <RowActionsMenu
         label={`Acciones de ${orderCode(order.id)}`}
-        items={items}
+        items={[...items, ...extraItems]}
       />
       {reopenable && (
         <ReopenSaleDialog

@@ -11,14 +11,13 @@ import {
 } from '#/modules/counter/lib/order-status'
 
 describe('order status', () => {
-  test('filters are the real statuses, nothing from the demo', () => {
+  test('"Por atender" stands for Reservado, so no filter repeats another', () => {
     expect(orderStatusFilters).toEqual([
       'Por atender',
-      'Todos',
-      'Reservado',
       'Recogido',
       'Cancelado',
       'Vencido',
+      'Todos',
     ])
   })
 
@@ -110,7 +109,6 @@ describe('"Por atender" filter and counts', () => {
     expect(statusCounts(orders)).toEqual({
       'Por atender': 2,
       Todos: 5,
-      Reservado: 2,
       Recogido: 1,
       Cancelado: 1,
       Vencido: 1,

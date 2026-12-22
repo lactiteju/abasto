@@ -2,11 +2,10 @@ import type { OrderStatus } from '#/modules/orders/db/schema'
 
 export const orderStatusFilters = [
   'Por atender',
-  'Todos',
-  'Reservado',
   'Recogido',
   'Cancelado',
   'Vencido',
+  'Todos',
 ] as const
 export type StatusFilter = (typeof orderStatusFilters)[number]
 

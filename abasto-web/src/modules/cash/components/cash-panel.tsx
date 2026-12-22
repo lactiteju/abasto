@@ -23,28 +23,32 @@ type CashPanelProps = {
 
 type Dialog = 'entry' | 'withdrawal' | 'close' | 'history'
 
-function Figure({
+const quietButton = 'min-h-10 px-3.5 py-2 text-[13px] max-md:min-h-11'
+
+/** One term of the sum that gives the expected cash; zeros step back. */
+function Term({
+  sign,
   label,
-  value,
-  strong = false,
+  cents,
 }: {
+  sign?: '+' | '−'
   label: string
-  value: string
-  strong?: boolean
+  cents: number
 }) {
   return (
-    <div className="min-w-[120px]">
-      <span className="block text-[11px] font-semibold tracking-[0.35px] text-[#947f86]">
+    <div className="flex items-baseline gap-1.5 text-[13px] text-ink-muted max-md:justify-between">
+      <dt>
+        {sign && <span className="mr-1.5">{sign}</span>}
         {label}
-      </span>
-      <strong
+      </dt>
+      <dd
         className={cn(
-          'text-base font-[650] text-[#3b2251]',
-          strong && 'text-xl',
+          'tabular-nums',
+          cents !== 0 && 'font-[650] text-ink-figure',
         )}
       >
-        {value}
-      </strong>
+        {formatCents(cents)}
+      </dd>
     </div>
   )
 }
@@ -67,9 +71,7 @@ export function CashPanel({
       aria-label="Caja"
       className={cn(
         'mb-5 rounded-xl border p-4 md:p-5',
-        cash
-          ? 'border-[#f0eae3] bg-white'
-          : 'border-[#f1d9a8] bg-[#fdf5e4]',
+        cash ? 'border-panel-border bg-white' : 'border-[#f1d9a8] bg-[#fdf5e4]',
       )}
     >
       {summary && (
@@ -88,33 +90,76 @@ export function CashPanel({
       )}
       <div className={cn(summary && !expanded && 'max-md:hidden')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-[17px] font-[650]">
+          <div className={cn(summary && 'max-md:hidden')}>
+            <h2 className="flex items-center gap-2 text-[13px] font-semibold text-ink-row">
               <span
                 aria-hidden
                 className={cn(
-                  'size-2.5 rounded-full',
+                  'size-2 rounded-full',
                   cash ? 'bg-[#2f9e5b]' : 'bg-[#d08a12]',
                 )}
               />
-              Caja · {cash ? 'abierta' : 'cerrada'}
+              Caja {cash ? 'abierta' : 'cerrada'}
             </h2>
-            <p className="mt-1 text-[13px] text-[#7d656d]">
-              {cash
-                ? 'Todo el efectivo de los pedidos entra a esta caja.'
-                : 'Ábrela para poder cobrar pedidos.'}
+            <p
+              className={cn(
+                'mt-1',
+                summary
+                  ? 'flex flex-wrap items-baseline gap-x-2'
+                  : 'text-[13px] text-[#6b5a3a]',
+              )}
+            >
+              {summary ? (
+                <>
+                  <strong className="text-2xl leading-tight font-bold tracking-[-0.02em] text-ink-figure tabular-nums">
+                    {formatCents(summary.expectedCents)}
+                  </strong>
+                  <span className="text-[13px] text-ink-muted">
+                    en efectivo esperado
+                  </span>
+                </>
+              ) : (
+                'Ábrela para poder cobrar pedidos.'
+              )}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-2',
+              summary &&
+                'max-md:mt-3 max-md:grid max-md:w-full max-md:grid-cols-2',
+            )}
+          >
+            {canViewHistory && (
+              <ActionButton
+                variant="ghost"
+                className={cn(
+                  quietButton,
+                  'border-transparent bg-transparent max-md:order-last',
+                )}
+                onClick={() => setDialog('history')}
+              >
+                Historial
+              </ActionButton>
+            )}
             {cash ? (
               <>
-                <ActionButton onClick={() => setDialog('entry')}>
+                <ActionButton
+                  className={quietButton}
+                  onClick={() => setDialog('entry')}
+                >
                   Entrada
                 </ActionButton>
-                <ActionButton onClick={() => setDialog('withdrawal')}>
+                <ActionButton
+                  className={quietButton}
+                  onClick={() => setDialog('withdrawal')}
+                >
                   Retiro
                 </ActionButton>
-                <ActionButton onClick={() => setDialog('close')}>
+                <ActionButton
+                  className={quietButton}
+                  onClick={() => setDialog('close')}
+                >
                   Cerrar caja
                 </ActionButton>
               </>
@@ -127,42 +172,22 @@ export function CashPanel({
                 Abrir caja
               </ActionButton>
             )}
-            {canViewHistory && (
-              <ActionButton onClick={() => setDialog('history')}>
-                Historial
-              </ActionButton>
-            )}
           </div>
         </div>
         {summary && (
-          <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-            <Figure
-              strong
-              label="EFECTIVO ESPERADO"
-              value={formatCents(summary.expectedCents)}
-            />
-            <Figure
-              label="APERTURA"
-              value={formatCents(summary.openingCents)}
-            />
-            <Figure label="VENTAS" value={formatCents(summary.salesCents)} />
-            <Figure
-              label="ENTRADAS"
-              value={formatCents(summary.entriesCents)}
-            />
-            <Figure
-              label="RETIROS"
-              value={formatCents(summary.withdrawalsCents)}
-            />
+          <dl className="mt-4 flex flex-col gap-x-5 gap-y-2 border-t border-row-border pt-3.5 md:flex-row md:flex-wrap">
+            <Term label="Apertura" cents={summary.openingCents} />
+            <Term sign="+" label="Ventas" cents={summary.salesCents} />
+            <Term sign="+" label="Entradas" cents={summary.entriesCents} />
+            <Term sign="−" label="Retiros" cents={summary.withdrawalsCents} />
             {summary.riderDifferenceCents !== 0 && (
-              <Figure
-                label={riderDifferenceLabel(
-                  summary.riderDifferenceCents,
-                ).toUpperCase()}
-                value={formatCents(summary.riderDifferenceCents)}
+              <Term
+                sign={summary.riderDifferenceCents < 0 ? '−' : '+'}
+                label={riderDifferenceLabel(summary.riderDifferenceCents)}
+                cents={Math.abs(summary.riderDifferenceCents)}
               />
             )}
-          </div>
+          </dl>
         )}
       </div>
       {(dialog === 'entry' || dialog === 'withdrawal') && (
