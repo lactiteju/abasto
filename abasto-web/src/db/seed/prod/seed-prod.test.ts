@@ -12,7 +12,7 @@ import {
   products,
   suppliers,
 } from '#/modules/catalog/db/schema'
-import { customers } from '#/modules/customers/db/schema'
+import { customerBranches, customers } from '#/modules/customers/db/schema'
 import { presentationPrices } from '#/modules/pricing/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 import { seedProd } from '#/db/seed/prod/seed-prod'
@@ -48,6 +48,10 @@ describe('seedProd', () => {
     expect(await total(presentationPrices)).toBe(0)
 
     const customerRows = await db.select().from(customers)
+    const branches = await db.select().from(customerBranches)
+    expect(branches.map((row) => row.address).sort()).toEqual(
+      customerRows.flatMap((row) => row.addresses).sort(),
+    )
     expect(customerRows.every((row) => row.userId === null)).toBe(true)
 
     const owners = await db.select().from(user).where(eq(user.role, 'owner'))

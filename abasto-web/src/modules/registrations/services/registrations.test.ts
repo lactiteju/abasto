@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
 import { customers } from '#/modules/customers/db/schema'
+import { listBranches } from '#/modules/customers/services/branches'
 import type { ObjectStorage } from '#/lib/storage/object-storage'
 import { errorOf, setupActors } from '#/modules/customers/services/testing'
 import { registrationRequests } from '#/modules/registrations/db/schema'
@@ -169,6 +170,27 @@ describe('approve and reject', () => {
     expect(await signInUsername('lupita', 'secreto-123')).toBeInstanceOf(
       Headers,
     )
+  })
+
+  test('a line break in the address stays one address and one branch', async () => {
+    const { staff, warehouse } = await setupActors()
+    const { view } = await submit(warehouse.id, {
+      address: 'Hidalgo 34, \nCentro',
+    })
+    const { customerId } = await approveRegistration(staff, view.id, {
+      username: 'lupita',
+      password: 'secreto-123',
+    })
+    const [customer] = await db
+      .select({ addresses: customers.addresses })
+      .from(customers)
+      .where(eq(customers.id, customerId))
+    expect(customer.addresses).toEqual(['Hidalgo 34, Centro'])
+    expect(
+      (await listBranches(customerId, memoryStorage().storage)).map(
+        (branch) => branch.address,
+      ),
+    ).toEqual(['Hidalgo 34, Centro'])
   })
 
   test('approving twice conflicts and a taken username leaves nothing behind', async () => {

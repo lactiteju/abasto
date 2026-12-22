@@ -5,6 +5,11 @@ import { AppError } from '#/lib/errors'
 import { authorize, can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { customers } from '#/modules/customers/db/schema'
+import {
+  applyAddresses,
+  discardBranchPhotos,
+} from '#/modules/customers/services/branch-sync'
+import type { ObjectStorage } from '#/lib/storage/object-storage'
 
 export type Customer = typeof customers.$inferSelect
 export type CustomerInput = {
@@ -18,6 +23,8 @@ export type CustomerInput = {
 }
 export type CustomerPatch = Partial<Omit<CustomerInput, 'warehouseId'>> & {
   active?: boolean
+  /** Addresses the editor saw; a mismatch refuses the whole save. */
+  knownAddresses?: Array<string>
 }
 
 const duplicate = () =>
@@ -25,6 +32,12 @@ const duplicate = () =>
 
 export const customerNotFound = () =>
   new AppError('not_found', 'No encontramos ese cliente.')
+
+const staleAddresses = () =>
+  new AppError(
+    'conflict',
+    'El cliente cambió sus direcciones. Cierra y vuelve a abrir para editarlas.',
+  )
 
 function cleaned(input: CustomerPatch): CustomerPatch {
   const values: CustomerPatch = {}
@@ -55,8 +68,11 @@ export async function createCustomer(
     warehouseId: input.warehouseId,
   }
   try {
-    const [created] = await db.insert(customers).values(values).returning()
-    return created
+    return await db.transaction(async (tx) => {
+      const [created] = await tx.insert(customers).values(values).returning()
+      await applyAddresses(tx, created, created.addresses)
+      return created
+    })
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicate()
     throw error
@@ -68,6 +84,7 @@ export async function updateCustomer(
   id: string,
   patch: CustomerPatch,
   warehouseId: string,
+  storage?: ObjectStorage,
 ): Promise<Customer> {
   authorize(actor, 'customers.manage')
   authorize(actor, 'warehouse.operate', warehouseId)
@@ -77,11 +94,33 @@ export async function updateCustomer(
     eq(customers.warehouseId, warehouseId),
   )
   try {
-    const query = Object.keys(values).length
-      ? db.update(customers).set(values).where(scope).returning()
-      : db.select().from(customers).where(scope)
-    const current = (await query).at(0)
-    if (!current) throw customerNotFound()
+    const { current, removedPhotos } = await db.transaction(async (tx) => {
+      if (values.addresses && patch.knownAddresses) {
+        const saved = await tx
+          .select({ addresses: customers.addresses })
+          .from(customers)
+          .where(scope)
+          .for('update')
+        const known = patch.knownAddresses.join('\n')
+        // A missing customer is reported below.
+        if (saved.some((row) => row.addresses.join('\n') !== known)) {
+          throw staleAddresses()
+        }
+      }
+      const query = Object.keys(values).length
+        ? tx.update(customers).set(values).where(scope).returning()
+        : tx.select().from(customers).where(scope)
+      const row = (await query).at(0)
+      if (!row) throw customerNotFound()
+      return {
+        current: row,
+        removedPhotos:
+          values.addresses === undefined
+            ? []
+            : await applyAddresses(tx, row, row.addresses),
+      }
+    })
+    await discardBranchPhotos(removedPhotos, storage)
     return current
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicate()

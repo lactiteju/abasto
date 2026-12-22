@@ -1,9 +1,11 @@
+import type { Branch } from '@abasto/store-contracts'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useActionRunner, messageOf } from '#/hooks/use-action-runner'
 import { unwrap } from '#/lib/boundary'
 import type { SaveCustomerInput } from '#/modules/customers/lib/customer-inputs'
 import {
+  customerBranchesFn,
   customerOrdersFn,
   saveCustomerFn,
   setCustomerActiveFn,
@@ -49,6 +51,31 @@ export function useCustomerOrders(customerId: string, warehouseId: string) {
         await customerOrdersFn({ data: { customerId, warehouseId } }),
       )
       setState({ status: 'ready', orders })
+    } catch (failure) {
+      setState({ status: 'error', message: messageOf(failure) })
+    }
+  }, [customerId, warehouseId])
+  useEffect(() => {
+    void load()
+  }, [load])
+  return { state, reload: load }
+}
+
+export type BranchesState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; branches: Array<Branch> }
+
+/** A customer's branches, fetched when their detail opens. */
+export function useCustomerBranches(customerId: string, warehouseId: string) {
+  const [state, setState] = useState<BranchesState>({ status: 'loading' })
+  const load = useCallback(async () => {
+    setState({ status: 'loading' })
+    try {
+      const branches = unwrap(
+        await customerBranchesFn({ data: { customerId, warehouseId } }),
+      )
+      setState({ status: 'ready', branches })
     } catch (failure) {
       setState({ status: 'error', message: messageOf(failure) })
     }

@@ -1,3 +1,4 @@
+import { oneLine } from '#/modules/customers/lib/one-line'
 import { parsePesosToCents } from '#/modules/inventory/lib/cents'
 import { parseBps } from '#/modules/pricing/lib/money'
 import type { Parsed } from '#/modules/inventory/lib/parsed'
@@ -26,6 +27,8 @@ export type CustomerDraft = {
   active: boolean
   /** One address per line. */
   addresses: string
+  /** The saved addresses when the form opened; absent for a new customer. */
+  knownAddresses?: Array<string>
   notes: string
   rules: Array<RuleDraft>
 }
@@ -71,7 +74,8 @@ export const draftFromCustomer = (
   contact: customer.contact,
   phone: customer.phone,
   active: customer.active,
-  addresses: customer.addresses.join('\n'),
+  addresses: customer.addresses.map(oneLine).join('\n'),
+  knownAddresses: customer.addresses,
   notes: customer.notes,
   rules: rules.map((rule) => ({
     presentationId: rule.presentationId,
@@ -123,6 +127,19 @@ function parseRule(
   }
 }
 
+/** The customer edits their branches too, so untouched addresses are not sent. */
+function changedAddresses({ addresses: text, knownAddresses }: CustomerDraft) {
+  const addresses = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (!knownAddresses) return { addresses }
+  const known = knownAddresses.map(oneLine).filter(Boolean)
+  return addresses.join('\n') === known.join('\n')
+    ? {}
+    : { addresses, knownAddresses }
+}
+
 /** Validates the form and converts it into the server input (pesos → cents, % → bps). */
 export function draftToInput(draft: CustomerDraft): Parsed<SaveCustomerInput> {
   const name = draft.name.trim()
@@ -147,10 +164,7 @@ export function draftToInput(draft: CustomerDraft): Parsed<SaveCustomerInput> {
       contact: draft.contact.trim(),
       phone: draft.phone.trim(),
       notes: draft.notes.trim(),
-      addresses: draft.addresses
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean),
+      ...changedAddresses(draft),
       active: draft.active,
       rules,
     },

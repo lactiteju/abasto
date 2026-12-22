@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -41,6 +42,38 @@ export const customers = pgTable(
   (table) => [
     uniqueIndex('customers_name_unique').on(sql`lower(${table.name})`),
     index('customers_warehouse_idx').on(table.warehouseId),
+  ],
+)
+
+/**
+ * Branches of a customer: the source of truth of its addresses.
+ * `customers.addresses` mirrors them in `position` order (see branch-sync).
+ */
+export const customerBranches = pgTable(
+  'customer_branches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    address: text('address').notNull(),
+    /** Free text; empty when unknown. */
+    hours: text('hours').notNull().default(''),
+    /** The pin the customer marked on the map; both set or both null. */
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    /** Exterior photo; keys under `branches/` belong to the branch. */
+    photoKey: text('photo_key'),
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('customer_branches_customer_idx').on(table.customerId),
+    check(
+      'customer_branches_location_pair',
+      sql`(${table.latitude} is null and ${table.longitude} is null) or (${table.latitude} between -90 and 90 and ${table.longitude} between -180 and 180 and ${table.latitude} is not null and ${table.longitude} is not null)`,
+    ),
   ],
 )
 

@@ -162,6 +162,32 @@ describe('draftFromCustomer', () => {
     ])
   })
 
+  test('sends the addresses only when staff changed them, with the ones they saw', () => {
+    const draft = draftFromCustomer(customer, [])
+    const same = draftToInput({ ...draft, phone: '777' })
+    expect(same.ok && 'addresses' in same.value).toBe(false)
+    const changed = draftToInput({ ...draft, addresses: 'Calle 9\nCalle 2' })
+    expect(changed.ok && changed.value).toMatchObject({
+      addresses: ['Calle 9', 'Calle 2'],
+      knownAddresses: ['Calle 1', 'Calle 2'],
+    })
+  })
+
+  test('an untouched address with a line break is not sent, and never splits', () => {
+    const saved = ['Hidalgo 34, \nCentro']
+    const draft = draftFromCustomer({ ...customer, addresses: saved }, [])
+    const same = draftToInput({ ...draft, phone: '777' })
+    expect(same.ok && 'addresses' in same.value).toBe(false)
+    const added = draftToInput({
+      ...draft,
+      addresses: `${draft.addresses}\nMorelos 1`,
+    })
+    expect(added.ok && added.value).toMatchObject({
+      addresses: ['Hidalgo 34, Centro', 'Morelos 1'],
+      knownAddresses: saved,
+    })
+  })
+
   test('round-trips through draftToInput', () => {
     const rules = [
       {

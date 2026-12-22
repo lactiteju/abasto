@@ -62,13 +62,13 @@ async function setupStore() {
 }
 
 describe('listStoreWarehouses', () => {
-  test('offers a warehouse only when it has a product with stock and a price, ids and names only', async () => {
+  test('offers a warehouse only when it has a product with stock and a price, ids, names and points only', async () => {
     const fx = await setupOrders()
     // A has a price but no stock; B has neither.
     expect(await listStoreWarehouses()).toEqual([])
     await receive(fx, { productId: fx.milkBox.id, quantity: 20 })
     expect(await listStoreWarehouses()).toEqual([
-      { id: fx.a.id, name: fx.a.name },
+      { id: fx.a.id, name: fx.a.name, point: null },
     ])
   })
 
@@ -109,7 +109,7 @@ describe('listStoreWarehouses', () => {
     }
     expect(await listStoreWarehouses()).toEqual(
       [fx.a, fx.b]
-        .map(({ id, name }) => ({ id, name }))
+        .map(({ id, name }) => ({ id, name, point: null }))
         .sort((x, y) => x.name.localeCompare(y.name, 'es')),
     )
   })

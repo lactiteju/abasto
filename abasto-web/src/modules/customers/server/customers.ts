@@ -17,6 +17,7 @@ import {
   listCommercialRules,
   setCustomerFixedPrice,
 } from '#/modules/customers/services/commercial-rules'
+import { listCustomerBranches } from '#/modules/customers/services/branches'
 import {
   listCustomers,
   setCustomerActive,
@@ -136,4 +137,13 @@ export const customerOrdersFn = createServerFn({ method: 'GET' })
         parseInput(customerOrdersInput, data).warehouseId,
       ),
     ),
+  )
+
+export const customerBranchesFn = createServerFn({ method: 'GET' })
+  .validator((data: unknown) => data)
+  .handler(({ data }) =>
+    runWithActor((actor) => {
+      const input = parseInput(customerOrdersInput, data)
+      return listCustomerBranches(actor, input.customerId, input.warehouseId)
+    }),
   )

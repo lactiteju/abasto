@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import { CustomerBranches } from '#/modules/customers/components/customer-branches'
 import { CustomerButton } from '#/modules/customers/components/customer-button'
 import { CustomerModal } from '#/modules/customers/components/customer-modal'
 import { CustomerOrderHistory } from '#/modules/customers/components/customer-order-history'
@@ -89,13 +90,14 @@ export function CustomerDetailDialog({
       }
     >
       <div className="rounded-[10px] bg-[#fbf9f6] px-[18px] py-4 text-[13px] leading-[1.8] whitespace-pre-line text-[#8d6f79]">
-        <p>{customer.addresses.join(' · ') || 'Sin domicilios registrados'}</p>
         {customer.notes && <p>{customer.notes}</p>}
         <StatusBadge active={customer.active}>
           {statusLabel(customer)}
         </StatusBadge>
       </div>
-      <h3 className="text-[17px] font-[650]">Condiciones comerciales</h3>
+      <h3 className="text-[17px] font-[650]">Sucursales</h3>
+      <CustomerBranches customerId={customer.id} warehouseId={warehouseId} />
+      <h3 className="mt-2 text-[17px] font-[650]">Condiciones comerciales</h3>
       {rules.length === 0 ? (
         <p className="text-[13px] text-[#91757e]">
           Sin condiciones: compra a precio de lista.

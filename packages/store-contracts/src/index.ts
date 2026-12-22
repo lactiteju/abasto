@@ -48,15 +48,53 @@ export const meSchema = z.object({
   /** Contact data the warehouse keeps for this customer; read-only in the app. */
   contact: z.string().optional(),
   phone: z.string().optional(),
-  /** The customer's places; the photo is the facade sent when registering. */
-  locations: z.array(z.object({ address: z.string(), photoUrl: z.string().nullable() })).optional(),
 });
 export type Me = z.infer<typeof meSchema>;
 
 // GET /warehouses
-export const warehouseSchema = z.object({ id, name: z.string() });
+/** A point on the map. */
+export const mapPointSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+export type MapPoint = z.infer<typeof mapPointSchema>;
+
+export const warehouseSchema = z.object({
+  id,
+  name: z.string(),
+  /** Where it is, to center maps; null when the warehouse has no location yet. */
+  point: mapPointSchema.nullish(),
+});
 export const warehousesSchema = z.array(warehouseSchema);
 export type StoreWarehouse = z.infer<typeof warehouseSchema>;
+
+// Branches of the signed-in customer: GET /branches, POST /branches,
+// POST /branches/:branchId (full replace), DELETE /branches/:branchId and
+// POST /branches/:branchId/photo (multipart, a `photo` file).
+export const maxBranches = 20;
+export const branchPhotoMaxBytes = 5 * 1024 * 1024;
+export const branchFieldsSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  address: z.string().trim().min(5).max(300),
+  /** Free text, like "Lunes a sábado, 7:00 a 21:00"; empty when unknown. */
+  hours: z.string().trim().max(120).default(""),
+  /** Null until the customer marks it on the map. */
+  point: mapPointSchema.nullable(),
+});
+export type BranchFields = z.infer<typeof branchFieldsSchema>;
+export const branchSchema = z.object({
+  id,
+  name: z.string(),
+  address: z.string(),
+  hours: z.string(),
+  point: mapPointSchema.nullable(),
+  photoUrl: z.string().nullable(),
+  /** Closest located warehouse in a straight line; null without a point. */
+  nearestWarehouse: z.object({ id, name: z.string(), distanceKm: z.number() }).nullable(),
+});
+export type Branch = z.infer<typeof branchSchema>;
+export const branchesSchema = z.array(branchSchema);
+export const branchIdParamsSchema = z.object({ branchId: id });
 
 // GET /catalog?warehouseId= and GET /buy-again?warehouseId=
 export const warehouseQuerySchema = z.object({ warehouseId: id });

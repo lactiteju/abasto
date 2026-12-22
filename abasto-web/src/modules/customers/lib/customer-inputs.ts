@@ -17,7 +17,10 @@ export const saveCustomerInput = z.object({
   contact: z.string(),
   phone: z.string(),
   notes: z.string(),
-  addresses: z.array(z.string()),
+  /** Omitted when an edit left them alone. */
+  addresses: z.array(z.string()).optional(),
+  /** The addresses the form was opened with: refuses to overwrite newer ones. */
+  knownAddresses: z.array(z.string()).optional(),
   active: z.boolean(),
   rules: z.array(ruleInput),
 })

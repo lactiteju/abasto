@@ -19,6 +19,7 @@ import {
   suppliers,
 } from '#/modules/catalog/db/schema'
 import { customers } from '#/modules/customers/db/schema'
+import { applyAddresses } from '#/modules/customers/services/branch-sync'
 import { productCosts } from '#/modules/pricing/db/schema'
 import { warehouses } from '#/modules/warehouses/db/schema'
 import businessSnapshot from '#/db/seed/prod/business-settings.json'
@@ -94,11 +95,15 @@ export async function seedProd(input: ProdSeedInput): Promise<ProdSeedSummary> {
     const tejupilco = warehouseSnapshot.find(
       ({ name: warehouse }) => warehouse.toLowerCase() === 'tejupilco',
     )!
-    await tx
+    const seeded = await tx
       .insert(customers)
       .values(
         customerSnapshot.map((row) => ({ ...row, warehouseId: tejupilco.id })),
       )
+      .returning()
+    for (const customer of seeded) {
+      await applyAddresses(tx, customer, customer.addresses)
+    }
     // A migration already creates the singleton row (id 1): overwrite it.
     for (const row of businessSnapshot) {
       await tx

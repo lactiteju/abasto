@@ -18,7 +18,8 @@ import type { ObjectStorage } from '#/lib/storage/object-storage'
 import { authorize, can } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
 import { prepareUser } from '#/modules/access/services/access'
-import { customers } from '#/modules/customers/db/schema'
+import { oneLine } from '#/modules/customers/lib/one-line'
+import { customerBranches, customers } from '#/modules/customers/db/schema'
 import { registrationRequests } from '#/modules/registrations/db/schema'
 import { attachStoreLogin } from '#/modules/store/services/store-access'
 import { warehouses } from '#/modules/warehouses/db/schema'
@@ -229,12 +230,19 @@ export async function approveRegistration(
           name,
           contact: request.contactName,
           phone: request.phone,
-          addresses: [request.address],
+          addresses: [oneLine(request.address)],
           notes: `Correo: ${request.email}`,
           warehouseId: request.warehouseId,
         })
         .returning({ id: customers.id })
       customerId = created.id
+      await tx.insert(customerBranches).values({
+        customerId,
+        name,
+        address: oneLine(request.address),
+        photoKey: request.photoKey,
+        position: 0,
+      })
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new AppError(

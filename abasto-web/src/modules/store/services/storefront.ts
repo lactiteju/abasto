@@ -44,7 +44,12 @@ import type { StoreCustomer } from '#/modules/store/services/store-access'
 import { warehouses } from '#/modules/warehouses/db/schema'
 
 export type Availability = 'Disponible' | 'Pocas' | 'Agotado'
-export type StoreWarehouse = { id: string; name: string }
+export type StoreWarehouse = {
+  id: string
+  name: string
+  /** Null when not located; only to center maps. */
+  point?: { lat: number; lng: number } | null
+}
 export type StorePresentation = {
   id: string
   name: string
@@ -125,6 +130,8 @@ export async function listStoreWarehouses(): Promise<Array<StoreWarehouse>> {
       id: warehouses.id,
       name: warehouses.name,
       isDefault: warehouses.isDefault,
+      latitude: warehouses.latitude,
+      longitude: warehouses.longitude,
     })
     .from(warehouses)
   // Independent reads on the pool (no shared transaction), so they can overlap.
@@ -145,7 +152,14 @@ export async function listStoreWarehouses(): Promise<Array<StoreWarehouse>> {
         Number(b.isDefault) - Number(a.isDefault) ||
         a.name.localeCompare(b.name, 'es'),
     )
-    .map(({ id, name }) => ({ id, name }))
+    .map(({ id, name, latitude, longitude }) => ({
+      id,
+      name,
+      point:
+        latitude === null || longitude === null
+          ? null
+          : { lat: latitude, lng: longitude },
+    }))
 }
 
 /**
