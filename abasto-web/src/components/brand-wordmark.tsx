@@ -1,17 +1,16 @@
+import { BrandMark } from '#/components/brand-mark'
 import { cn } from '#/lib/utils/cn'
 
-/** The "tejulacteos." wordmark; the text color comes from the caller. */
+/** The Tejulacteos logo: symbol plus "tejulacteos." wordmark; the text color comes from the caller. */
 export function BrandWordmark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'flex items-center gap-[7px] text-[22px] font-[750] tracking-[-1.1px] whitespace-nowrap',
+        'flex items-center gap-2.5 text-[22px] font-[750] tracking-[-1.1px] whitespace-nowrap',
         className,
       )}
     >
-      <span className="relative flex w-[26px] items-center text-[35px] leading-[35px] font-black tracking-[-3px] text-primary">
-        t<span className="absolute right-0 -bottom-[3px] text-[30px]">•</span>
-      </span>
+      <BrandMark className="size-8 shrink-0" />
       <span>
         tejulacteos<span className="text-primary">.</span>
       </span>
