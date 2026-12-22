@@ -32,6 +32,8 @@ export const riders = pgTable(
       .notNull()
       .references(() => warehouses.id),
     name: text('name').notNull(),
+    /** Ten digits, or null. */
+    phone: text('phone'),
     active: boolean('active').notNull().default(true),
     /** Login of the rider for the mobile app (role `rider`); null until access is granted. */
     userId: text('user_id')

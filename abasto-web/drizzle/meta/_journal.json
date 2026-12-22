@@ -442,6 +442,13 @@
       "when": 1797897150159,
       "tag": "0062_jittery_supernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797909505082,
+      "tag": "0063_wise_gambit",
+      "breakpoints": true
     }
   ]
 }

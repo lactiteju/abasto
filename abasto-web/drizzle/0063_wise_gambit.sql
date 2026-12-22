@@ -1,0 +1,1 @@
+ALTER TABLE "riders" ADD COLUMN "phone" text;
