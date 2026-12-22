@@ -1,6 +1,6 @@
-import { cn } from '#/lib/utils/cn'
 import { formatBpsPercent } from '#/modules/executive/lib/format'
 import { formatCents } from '#/modules/pricing/lib/money'
+import { Delta } from '#/modules/reports/components/delta'
 import { Figure, Panel } from '#/modules/reports/components/owner/owner-panel'
 import { boxesLabel } from '#/modules/reports/lib/monthly-results-sheet'
 import { marginBps } from '#/modules/reports/components/monthly/monthly-format'
@@ -26,9 +26,7 @@ export function MonthlyKpis({
       <>
         {change} vs. {previousName}
       </>
-    ) : (
-      `Sin ventas en ${previousName}`
-    )
+    ) : undefined
   const currentBps = marginBps(totals.marginCents, totals.revenueCents)
   const previousMarginBps = marginBps(
     previous.marginCents,
@@ -42,18 +40,23 @@ export function MonthlyKpis({
     >
       <Figure
         label="Venta"
-        size="lg"
+        size="kpi"
         enter={0}
         value={formatCents(totals.revenueCents)}
-        note={note(
-          <Delta
-            bps={relativeChangeBps(totals.revenueCents, previous.revenueCents)}
-          />,
-        )}
+        note={
+          note(
+            <Delta
+              bps={relativeChangeBps(
+                totals.revenueCents,
+                previous.revenueCents,
+              )}
+            />,
+          ) ?? `Sin ventas en ${previousName}`
+        }
       />
       <Figure
         label="Ganancia"
-        size="lg"
+        size="kpi"
         enter={1}
         tone={totals.marginCents < 0 ? 'negative' : undefined}
         value={formatCents(totals.marginCents)}
@@ -65,14 +68,14 @@ export function MonthlyKpis({
       />
       <Figure
         label="Margen"
-        size="lg"
+        size="kpi"
         enter={2}
         value={formatBpsPercent(currentBps)}
         note={note(<Delta bps={currentBps - previousMarginBps} points />)}
       />
       <Figure
         label="Cajas vendidas"
-        size="lg"
+        size="kpi"
         enter={3}
         value={boxesLabel(totals.boxes)}
         note={note(
@@ -80,24 +83,5 @@ export function MonthlyKpis({
         )}
       />
     </Panel>
-  )
-}
-
-/** ▲ 12.4 % / ▼ 3.0 %; for the margin the change is in percentage points. */
-function Delta({ bps, points }: { bps: number | null; points?: boolean }) {
-  if (bps === null) return null
-  if (bps === 0) return <span className="font-[650]">Igual</span>
-  const size = Math.abs(bps / 100)
-  const text = `${size.toFixed(size < 10 ? 1 : 0)} ${points ? 'pts' : '%'}`
-  return (
-    <span
-      className={cn(
-        'font-[650]',
-        bps > 0 ? 'text-[#1d7a4b]' : 'text-destructive',
-      )}
-    >
-      <span aria-hidden="true">{bps > 0 ? '▲' : '▼'}</span>
-      <span className="sr-only">{bps > 0 ? 'Subió' : 'Bajó'}</span> {text}
-    </span>
   )
 }

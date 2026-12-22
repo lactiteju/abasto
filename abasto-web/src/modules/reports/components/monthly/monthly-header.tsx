@@ -1,10 +1,14 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import type { ComponentProps } from 'react'
 
 import { NativeSelect } from '#/components/native-select'
 import { Button } from '#/components/ui/button'
-import { cn } from '#/lib/utils/cn'
 import { monthHeading } from '#/modules/reports/components/monthly/monthly-format'
-import { toolbarControl } from '#/modules/reports/components/owner/owner-toolbar'
+import { filterSelect } from '#/modules/reports/components/filter-controls'
+import {
+  FilterSelects,
+  ReportsHeader,
+} from '#/modules/reports/components/reports-header'
 import { ExcelMenu } from '#/modules/reports/components/monthly/monthly-excel-menu'
 import { ActionButton } from '#/modules/reports/components/report-buttons'
 import type {
@@ -15,6 +19,7 @@ import type {
 export type MonthlyDownload = 'daily' | 'boxes' | 'pdf'
 
 type MonthlyHeaderProps = {
+  onView: ComponentProps<typeof ReportsHeader>['onView']
   month: string
   /** The current month: the stepper cannot go past it. */
   currentMonth: string
@@ -35,12 +40,11 @@ type MonthlyHeaderProps = {
   onDownload: (kind: MonthlyDownload) => void
 }
 
-const select = cn(toolbarControl, 'min-w-44 max-md:min-h-11')
-
-/** Title, month stepper, filters and the two downloads. */
+/** Heading of "Resultados del mes": month stepper, filters and downloads. */
 export function MonthlyHeader({
   month,
   currentMonth,
+  onView,
   scope,
   warehouses,
   suppliers,
@@ -58,47 +62,61 @@ export function MonthlyHeader({
   const step =
     'size-11 rounded-md text-ink-row disabled:opacity-40 min-[820px]:size-9'
   return (
-    <div className="mb-[22px] grid gap-3.5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3.5">
-        <div className="mr-auto grid w-full gap-1 min-[820px]:w-auto">
-          <h1 className="text-[30px] leading-[1.2] font-bold tracking-[-1px]">
-            Resultados del mes
-          </h1>
-          <p className="text-[13px] text-muted-foreground">{scope}</p>
-        </div>
-        <div
-          role="group"
-          aria-label="Mes"
-          className="inline-flex items-center rounded-[9px] border border-[#e6dfeb] bg-white p-[3px]"
+    <ReportsHeader
+      view="resultados"
+      onView={onView}
+      description={scope}
+      error={error}
+      actions={
+        <>
+          <ExcelMenu
+            busy={busy === 'daily' || busy === 'boxes'}
+            disabled={!canDownload || busy !== null}
+            onDownload={onDownload}
+          />
+          <ActionButton
+            disabled={!canDownload || busy !== null}
+            onClick={() => onDownload('pdf')}
+          >
+            {busy === 'pdf' ? 'Generando…' : 'PDF'}
+          </ActionButton>
+        </>
+      }
+    >
+      <div
+        role="group"
+        aria-label="Mes"
+        className="flex items-center justify-between rounded-[9px] border border-border bg-white p-[3px] md:justify-start"
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label="Mes anterior"
+          className={step}
+          onClick={() => onMonth(-1)}
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label="Mes anterior"
-            className={step}
-            onClick={() => onMonth(-1)}
-          >
-            <ChevronLeftIcon size={18} aria-hidden />
-          </Button>
-          <span
-            aria-live="polite"
-            className="min-w-[132px] px-2 text-center text-[13px] font-[650] text-ink-figure"
-          >
-            {monthHeading(month)}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label="Mes siguiente"
-            disabled={month >= currentMonth}
-            className={step}
-            onClick={() => onMonth(1)}
-          >
-            <ChevronRightIcon size={18} aria-hidden />
-          </Button>
-        </div>
+          <ChevronLeftIcon size={18} aria-hidden />
+        </Button>
+        <span
+          aria-live="polite"
+          className="min-w-[132px] px-2 text-center text-[13px] font-[650] text-ink-figure"
+        >
+          {monthHeading(month)}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label="Mes siguiente"
+          disabled={month >= currentMonth}
+          className={step}
+          onClick={() => onMonth(1)}
+        >
+          <ChevronRightIcon size={18} aria-hidden />
+        </Button>
+      </div>
+      <FilterSelects>
         {(!managed || warehouses.length > 1) && (
           <NativeSelect
             aria-label="Almacén del reporte"
@@ -108,7 +126,7 @@ export function MonthlyHeader({
                 : (warehouseId ?? '')
             }
             onChange={(event) => onWarehouse(event.target.value || undefined)}
-            className={select}
+            className={filterSelect}
           >
             {!managed && <option value="">Todos los almacenes</option>}
             {warehouses.map((item) => (
@@ -122,7 +140,7 @@ export function MonthlyHeader({
           aria-label="Proveedor del reporte"
           value={supplierId ?? ''}
           onChange={(event) => onSupplier(event.target.value || undefined)}
-          className={select}
+          className={filterSelect}
         >
           <option value="">Todos los proveedores</option>
           {suppliers.map((item) => (
@@ -131,25 +149,7 @@ export function MonthlyHeader({
             </option>
           ))}
         </NativeSelect>
-        <div className="flex gap-2.5">
-          <ExcelMenu
-            busy={busy === 'daily' || busy === 'boxes'}
-            disabled={!canDownload || busy !== null}
-            onDownload={onDownload}
-          />
-          <ActionButton
-            disabled={!canDownload || busy !== null}
-            onClick={() => onDownload('pdf')}
-          >
-            {busy === 'pdf' ? 'Generando…' : 'PDF'}
-          </ActionButton>
-        </div>
-      </div>
-      {error && (
-        <p role="alert" className="text-[13px] font-[650] text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      </FilterSelects>
+    </ReportsHeader>
   )
 }

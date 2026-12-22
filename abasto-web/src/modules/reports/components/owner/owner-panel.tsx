@@ -14,31 +14,6 @@ export function Panel({ className, ...props }: ComponentProps<'div'>) {
   )
 }
 
-/** Small uppercase title of a column, with a plain-words note beside it. */
-export function ColumnHeading({
-  id,
-  title,
-  note,
-}: {
-  id: string
-  title: string
-  note?: string
-}) {
-  return (
-    <div className="flex min-h-[22px] flex-wrap items-baseline gap-x-2.5 gap-y-1">
-      <h2
-        id={id}
-        className="text-[13px] font-bold tracking-[0.6px] text-ink-heading uppercase"
-      >
-        {title}
-      </h2>
-      {note && (
-        <span className="text-[13px] text-muted-foreground">{note}</span>
-      )}
-    </div>
-  )
-}
-
 /** Label, figure and one supporting line. */
 export function Figure({
   label,
@@ -51,7 +26,7 @@ export function Figure({
   label: string
   value: string
   note?: React.ReactNode
-  size?: 'xl' | 'lg' | 'md'
+  size?: 'xl' | 'lg' | 'kpi' | 'md'
   tone?: 'negative' | 'quiet'
   /** Position in a row of figures: rises in on page entrance, one stagger step after the previous. */
   enter?: number
@@ -76,6 +51,8 @@ export function Figure({
           'leading-[1.15] font-bold tracking-[-0.8px] text-ink-figure tabular-nums',
           size === 'xl' && 'text-4xl tracking-[-1.2px]',
           size === 'lg' && 'text-[28px]',
+          // Two cells share a phone: millions with centavos still fit.
+          size === 'kpi' && 'text-xl min-[820px]:text-[28px]',
           size === 'md' && 'text-[22px]',
           tone === 'negative' && 'text-destructive',
           tone === 'quiet' && 'text-muted-foreground',
@@ -92,13 +69,16 @@ export function Figure({
 
 export const numericCell = 'text-right whitespace-nowrap tabular-nums'
 
+/** Header of the "Parte de las ventas" column, gone on phones like its cells. */
+export const shareHeader = `${numericCell} max-sm:hidden`
+
 /** Plain table of the dashboard: quiet header, hairline rows. */
 export function PlainTable({ className, ...props }: ComponentProps<'table'>) {
   return (
     <div className="overflow-x-auto">
       <table
         className={cn(
-          'w-full border-collapse text-left text-[13px] text-ink-row [&_td]:border-b [&_td]:border-[#f4ede3] [&_td]:px-2.5 [&_td]:py-[9px] [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th]:border-b [&_th]:border-border [&_th]:px-2.5 [&_th]:py-[7px] [&_th]:text-xs [&_th]:font-semibold [&_th]:text-muted-foreground [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_tr:last-child_td]:border-b-0',
+          'w-full border-collapse text-left text-[13px] text-ink-row [&_td]:border-b [&_td]:border-row-border [&_td]:px-2.5 [&_td]:py-[9px] [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th]:border-b [&_th]:border-border [&_th]:px-2.5 [&_th]:py-[7px] [&_th]:text-xs [&_th]:font-semibold [&_th]:text-muted-foreground [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_tr:last-child_td]:border-b-0 max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5',
           className,
         )}
         {...props}
@@ -110,7 +90,8 @@ export function PlainTable({ className, ...props }: ComponentProps<'table'>) {
 /** "Parte de las ventas" cell: a thin bar and the percent. */
 export function ShareCell({ shareBps }: { shareBps: number }) {
   return (
-    <td>
+    // Phones drop the column so no other one is cut.
+    <td className="max-sm:hidden">
       <div className="flex items-center justify-end gap-2">
         <span
           aria-hidden="true"

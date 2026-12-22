@@ -273,8 +273,12 @@ describe('ReportViewSwitch', () => {
     const html = renderToStaticMarkup(
       <ReportViewSwitch value="resultados" onChange={() => undefined} />,
     )
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Resultados del mes</)
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Tablero</)
+    expect(html).toMatch(
+      /aria-pressed="true"[^>]*>(<svg((?!<\/button>).)*?<\/svg>)?Resultados del mes</,
+    )
+    expect(html).toMatch(
+      /aria-pressed="false"[^>]*>(<svg((?!<\/button>).)*?<\/svg>)?Tablero</,
+    )
   })
 
   test('navigating calls onSearch with the `vista` key', () => {

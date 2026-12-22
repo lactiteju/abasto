@@ -260,8 +260,8 @@ function DifferenceBadge({ cents }: { cents: number }) {
       className={cn(
         'inline-block rounded-full px-[9px] py-0.5 text-xs font-[650]',
         cents < 0
-          ? 'bg-[#fbeae7] text-destructive'
-          : 'bg-[#e6f3ec] text-[#1d7a4b]',
+          ? 'bg-status-red-bg text-destructive'
+          : 'bg-status-green-bg text-[#1d7a4b]',
       )}
     >
       {cents < 0 ? 'Faltante' : 'Sobrante'}

@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react'
-
 import { NativeSelect } from '#/components/native-select'
 import { Input } from '#/components/ui/input'
 import { cn } from '#/lib/utils/cn'
-import { focusRing } from '#/modules/reports/components/report-buttons'
+import {
+  filterSelect,
+  toolbarControl,
+} from '#/modules/reports/components/filter-controls'
+import { FilterSelects } from '#/modules/reports/components/reports-header'
+import { Segmented } from '#/modules/reports/components/segmented'
 import { defaultExecutivePreset } from '#/modules/executive/lib/search'
 import type { ExecutiveSearch } from '#/modules/executive/lib/search'
 import type {
@@ -19,19 +22,12 @@ const presets: Array<{ value: PeriodPreset; label: string }> = [
   { value: 'custom', label: 'Personalizado' },
 ]
 
-export const toolbarControl =
-  'h-auto min-h-[42px] rounded-[9px] bg-white px-3 py-1.5 text-[13px] text-ink-row'
-
 type OwnerToolbarProps = {
   preset: PeriodPreset
   search: ExecutiveSearch
   warehouses: Array<ReportWarehouse>
   suppliers: Array<ReportSupplier>
   onChange: (patch: Partial<ExecutiveSearch>) => void
-  /** Download menu, at the end of the row. */
-  actions?: ReactNode
-  /** "Reportes" unless told otherwise, e.g. "Reportes · Arcelia". */
-  title?: string
   /**
    * A manager picks among their own warehouses only: no "all" choice, this
    * one is shown, and the select hides when there is just one.
@@ -39,54 +35,30 @@ type OwnerToolbarProps = {
   managedWarehouseId?: string
 }
 
-/** Title and every control of the page in one row: period, filters, download. */
+/** The filter row of the dashboard: period, warehouse and supplier. */
 export function OwnerToolbar({
   preset,
   search,
   warehouses,
   suppliers,
   onChange,
-  actions,
-  title = 'Reportes',
   managedWarehouseId,
 }: OwnerToolbarProps) {
   const managed = managedWarehouseId !== undefined
   return (
-    <div className="mb-[22px] grid gap-3.5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3.5">
-        <h1 className="mr-auto w-full text-[30px] leading-[1.2] font-bold tracking-[-1px] min-[820px]:w-auto">
-          {title}
-        </h1>
-        <div
-          role="group"
-          aria-label="Periodo"
-          className="inline-flex max-w-full overflow-x-auto rounded-[9px] border border-[#e6dfeb] bg-white p-[3px]"
-        >
-          {presets.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={preset === option.value}
-              onClick={() =>
-                onChange({
-                  periodo:
-                    option.value === defaultExecutivePreset
-                      ? undefined
-                      : option.value,
-                })
-              }
-              className={cn(
-                focusRing,
-                'min-h-9 rounded-md px-4 py-1.5 text-[13px] whitespace-nowrap text-muted-foreground',
-                preset === option.value
-                  ? 'bg-[#3f1266] font-[650] text-white'
-                  : 'hover:bg-muted',
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+    <>
+      <Segmented
+        label="Periodo"
+        className="w-full md:w-auto"
+        value={preset}
+        options={presets}
+        onChange={(value) =>
+          onChange({
+            periodo: value === defaultExecutivePreset ? undefined : value,
+          })
+        }
+      />
+      <FilterSelects>
         {(!managed || warehouses.length > 1) && (
           <NativeSelect
             aria-label="Almacén del reporte"
@@ -94,7 +66,7 @@ export function OwnerToolbar({
             onChange={(event) =>
               onChange({ almacen: event.target.value || undefined })
             }
-            className={cn(toolbarControl, 'min-w-44')}
+            className={filterSelect}
           >
             {!managed && <option value="">Todos los almacenes</option>}
             {warehouses.map((item) => (
@@ -110,7 +82,7 @@ export function OwnerToolbar({
           onChange={(event) =>
             onChange({ proveedor: event.target.value || undefined })
           }
-          className={cn(toolbarControl, 'min-w-44')}
+          className={filterSelect}
         >
           <option value="">Todos los proveedores</option>
           {suppliers.map((item) => (
@@ -119,11 +91,10 @@ export function OwnerToolbar({
             </option>
           ))}
         </NativeSelect>
-        {actions}
-      </div>
+      </FilterSelects>
       {preset === 'custom' && (
-        <div className="flex flex-wrap items-center gap-3 text-[13px] text-ink-row">
-          <label className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-3 text-[13px] text-ink-row md:flex md:basis-full md:flex-wrap">
+          <label className="grid gap-1 md:flex md:items-center md:gap-2">
             Desde
             <Input
               type="date"
@@ -131,10 +102,10 @@ export function OwnerToolbar({
               onChange={(event) =>
                 onChange({ desde: event.target.value || undefined })
               }
-              className={cn(toolbarControl, 'w-auto')}
+              className={cn(toolbarControl, 'w-full min-w-0 md:w-auto')}
             />
           </label>
-          <label className="flex items-center gap-2">
+          <label className="grid gap-1 md:flex md:items-center md:gap-2">
             Hasta
             <Input
               type="date"
@@ -142,11 +113,11 @@ export function OwnerToolbar({
               onChange={(event) =>
                 onChange({ hasta: event.target.value || undefined })
               }
-              className={cn(toolbarControl, 'w-auto')}
+              className={cn(toolbarControl, 'w-full min-w-0 md:w-auto')}
             />
           </label>
         </div>
       )}
-    </div>
+    </>
   )
 }

@@ -1,5 +1,6 @@
 import { cn } from '#/lib/utils/cn'
 import { formatCents } from '#/modules/pricing/lib/money'
+import { Segmented } from '#/modules/reports/components/segmented'
 import {
   barShare,
   figureOf,
@@ -78,30 +79,13 @@ export function MonthlyProductList({
         >
           Productos
         </h2>
-        <div
-          role="group"
-          aria-label="Medir en"
-          className="inline-flex rounded-[9px] border border-[#e6dfeb] bg-white p-[3px]"
-        >
-          {metrics.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={metric === item.value}
-              disabled={unsold}
-              onClick={() => onMetric(item.value)}
-              className={cn(
-                focusRing,
-                'min-h-11 rounded-md px-4 text-[13px] whitespace-nowrap disabled:opacity-40 min-[820px]:min-h-8',
-                metric === item.value && !unsold
-                  ? 'bg-[#3f1266] font-[650] text-white'
-                  : 'text-muted-foreground enabled:hover:bg-muted',
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Medir en"
+          value={unsold ? null : metric}
+          options={metrics}
+          onChange={onMetric}
+          disabled={unsold}
+        />
       </div>
       <div
         role="group"

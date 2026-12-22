@@ -10,13 +10,13 @@ import {
 import type { ExecutiveSearch } from '#/modules/executive/lib/search'
 import { businessDate } from '#/modules/orders/services/clock'
 import { ControlSummary } from '#/modules/reports/components/owner/control-summary'
-import { InventoryRail } from '#/modules/reports/components/owner/inventory-rail'
-import {
-  ColumnHeading,
-  Panel,
-} from '#/modules/reports/components/owner/owner-panel'
+import { DashboardLayout } from '#/modules/reports/components/dashboard-layout'
+import { ReportsHeader } from '#/modules/reports/components/reports-header'
+import { DailySalesChart } from '#/modules/reports/components/owner/daily-sales-chart'
+import { InventoryToday } from '#/modules/reports/components/owner/inventory-today'
+import { OwnerAttention } from '#/modules/reports/components/owner/owner-attention'
 import { OwnerToolbar } from '#/modules/reports/components/owner/owner-toolbar'
-import { PeriodResult } from '#/modules/reports/components/owner/period-result'
+import { PeriodKpis } from '#/modules/reports/components/owner/period-kpis'
 import { SalesBreakdown } from '#/modules/reports/components/owner/sales-breakdown'
 import { downloadRangeExcel } from '#/modules/reports/components/monthly/monthly-excel-download'
 import type { MonthlyExcelKind } from '#/modules/reports/components/monthly/monthly-excel-download'
@@ -25,14 +25,9 @@ import { DownloadMenu } from '#/modules/reports/components/owner/download-menu'
 import { SalesReportDialog } from '#/modules/reports/components/sales-report/sales-report-dialog'
 import { SalesReportSection } from '#/modules/reports/components/sales-report/sales-report-section'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
-import { ReportViewSwitch } from '#/modules/reports/components/report-view-switch'
 import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
 import { downloadText, salesCsv } from '#/modules/reports/lib/csv'
-import {
-  dailySeries,
-  previousTotals,
-  relativeChangeBps,
-} from '#/modules/reports/lib/owner-series'
+import { dailySeries, previousTotals } from '#/modules/reports/lib/owner-series'
 import {
   chartDays,
   comparisonNoun,
@@ -65,8 +60,8 @@ type OwnerReportsPageProps = {
 }
 
 /**
- * Owner dashboard on one screen: the chosen period on the left, today's
- * inventory on a rail at the right.
+ * Owner dashboard: the chosen period in one flow, with today's stock beside
+ * the chart and the breakdown.
  */
 export function OwnerReportsPage({
   load,
@@ -149,15 +144,19 @@ export function OwnerReportsPage({
       monthlyExportMeta(business.name, scope, userName),
     )
   }
+  const description = [
+    warehouse?.name ?? 'Todos los almacenes',
+    supplier && `Proveedor ${supplier.name}`,
+    data && periodHeading(preset, data.margin.range),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <>
-      <ReportViewSwitch value="tablero" onChange={onSearch} />
-      <OwnerToolbar
-        preset={preset}
-        search={search}
-        warehouses={load.warehouses}
-        suppliers={load.suppliers}
-        onChange={onSearch}
+      <ReportsHeader
+        view="tablero"
+        onView={onSearch}
+        description={description}
         actions={
           <DownloadMenu
             choices={pdfChoices(businessDate())}
@@ -183,7 +182,15 @@ export function OwnerReportsPage({
             }
           />
         }
-      />
+      >
+        <OwnerToolbar
+          preset={preset}
+          search={search}
+          warehouses={load.warehouses}
+          suppliers={load.suppliers}
+          onChange={onSearch}
+        />
+      </ReportsHeader>
       {salesDialog && (
         <SalesReportDialog
           initial={prefillSalesForm(data?.sales.range, businessDate(), search)}
@@ -208,28 +215,27 @@ export function OwnerReportsPage({
       )}
       {load.error && <ReportEmpty>{load.error}</ReportEmpty>}
       {data && (
-        <div className="grid items-start gap-5 min-[1180px]:grid-cols-[minmax(0,1fr)_352px]">
-          <PeriodColumn data={data} preset={preset} search={search} />
-          <InventoryRail
-            inventory={data.inventory}
-            nonMoving={data.nonMoving}
-            stockAlerts={data.stockAlerts}
-            onSearch={onSearch}
-          />
-        </div>
+        <Dashboard
+          data={data}
+          preset={preset}
+          search={search}
+          onSearch={onSearch}
+        />
       )}
     </>
   )
 }
 
-function PeriodColumn({
+function Dashboard({
   data,
   preset,
   search,
+  onSearch,
 }: {
   data: OwnerDashboardData
   preset: PeriodPreset
   search: ExecutiveSearch
+  onSearch: OwnerReportsPageProps['onSearch']
 }) {
   const { margin, ranking } = data
   const current = metricsOf(
@@ -244,41 +250,45 @@ function PeriodColumn({
   )
   const noun = comparisonNoun(preset)
   return (
-    <section
-      aria-labelledby="reportes-periodo"
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
-    >
-      <ColumnHeading
-        id="reportes-periodo"
-        title={periodHeading(preset, margin.range)}
-        note={`comparado con ${noun === 'periodo anterior' ? '' : `${noun}, `}${longRangeLabel(ranking.previousRange, Number(margin.range.to.slice(0, 4)))}`}
-      />
-      {margin.summary.orders > 0 ? (
-        <>
-          <PeriodResult
-            current={current}
-            revenueChangeBps={relativeChangeBps(
-              current.revenueCents,
-              previous.revenueCents,
-            )}
+    <DashboardLayout
+      emptyText={
+        margin.summary.orders > 0
+          ? undefined
+          : 'No hay pedidos entregados en este periodo.'
+      }
+      kpis={
+        <PeriodKpis current={current} previous={previous} comparedWith={noun} />
+      }
+      chart={
+        days.length > 1 ? (
+          <DailySalesChart
+            bars={chartDays(preset, days, businessDate())}
             comparedWith={noun}
-            bars={
-              days.length > 1 ? chartDays(preset, days, businessDate()) : []
-            }
+            previousLabel={longRangeLabel(
+              ranking.previousRange,
+              Number(margin.range.to.slice(0, 4)),
+            )}
+            hasPrevious={previous.tickets > 0}
           />
-          <SalesBreakdown margin={margin} />
-        </>
-      ) : (
-        <Panel className="px-[22px] py-5 text-sm text-muted-foreground">
-          No hay pedidos entregados en este periodo.
-        </Panel>
-      )}
-      <ControlSummary
-        cashCuts={data.cashCuts}
-        supplierRecovery={data.supplierRecovery}
-        supplierFiltered={Boolean(search.proveedor)}
-        warehouseFiltered={Boolean(search.almacen)}
-      />
-    </section>
+        ) : null
+      }
+      top={<OwnerAttention stockAlerts={data.stockAlerts} />}
+      control={
+        <ControlSummary
+          cashCuts={data.cashCuts}
+          supplierRecovery={data.supplierRecovery}
+          supplierFiltered={Boolean(search.proveedor)}
+          warehouseFiltered={Boolean(search.almacen)}
+        />
+      }
+      breakdown={<SalesBreakdown margin={margin} />}
+      bottom={
+        <InventoryToday
+          inventory={data.inventory}
+          nonMoving={data.nonMoving}
+          onSearch={onSearch}
+        />
+      }
+    />
   )
 }

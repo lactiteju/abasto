@@ -250,7 +250,8 @@ describe('ManagerReportsPage on one screen', () => {
 
   test('works in calendar periods with the week by default', async () => {
     const html = await render(load())
-    expect(html).toContain('Reportes · Tejupilco')
+    expect(html).toMatch(/<h1[^>]*>Reportes<\/h1>/)
+    expect(html).toContain('Tejupilco · Semana del 2 al 8 nov 2026')
     expect(html).toMatch(/aria-pressed="true"[^>]*>Semana</)
     expect(html).toContain('>Mes<')
     expect(html).not.toContain('7 días')

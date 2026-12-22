@@ -52,6 +52,12 @@ export function comparisonNoun(preset: PeriodPreset) {
   return 'periodo anterior'
 }
 
+/** "Sin ventas la semana anterior", from the noun of `comparisonNoun`. */
+export function noPreviousSales(noun: string) {
+  if (noun === 'periodo anterior') return `Sin ventas en el ${noun}`
+  return `Sin ventas ${noun === 'semana anterior' ? 'la' : 'el'} ${noun}`
+}
+
 /** Part of a total in basis points; zero when there is no total. */
 export const shareBps = (part: number, total: number) =>
   total > 0 ? Math.round((part * 10_000) / total) : 0
@@ -62,6 +68,10 @@ export type ChartDay = {
   revenueCents: number
   /** Height against the best day of the period, 0 to 100. */
   heightPercent: number
+  /** Same position in the previous period. */
+  previousRevenueCents: number
+  /** Height on the same scale as `heightPercent`. */
+  previousHeightPercent: number
   /** `future`: a day of the calendar week or month that has not happened. */
   state: 'sold' | 'zero' | 'future'
   today: boolean
@@ -91,7 +101,15 @@ export function chartDays(
 ): Array<ChartDay> {
   const last = days.at(-1)
   if (!last) return []
-  const best = Math.max(...days.map((point) => point.revenueCents), 0)
+  const best = Math.max(
+    0,
+    ...days.flatMap((point) => [
+      point.revenueCents,
+      point.previousRevenueCents,
+    ]),
+  )
+  const height = (cents: number) =>
+    best > 0 ? Math.round((Math.max(cents, 0) * 100) / best) : 0
   const label = (day: string) => {
     // A month has too many bars for words: the day number, today in bold.
     if (preset === 'month') return String(Number(day.slice(8)))
@@ -101,8 +119,9 @@ export function chartDays(
     day: point.day,
     label: label(point.day),
     revenueCents: point.revenueCents,
-    heightPercent:
-      best > 0 ? Math.round((Math.max(point.revenueCents, 0) * 100) / best) : 0,
+    heightPercent: height(point.revenueCents),
+    previousRevenueCents: point.previousRevenueCents,
+    previousHeightPercent: height(point.previousRevenueCents),
     state: point.revenueCents > 0 ? 'sold' : 'zero',
     today: point.day === today,
   }))
@@ -113,6 +132,8 @@ export function chartDays(
       label: label(day),
       revenueCents: 0,
       heightPercent: 0,
+      previousRevenueCents: 0,
+      previousHeightPercent: 0,
       state: 'future',
       today: false,
     })

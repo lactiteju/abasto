@@ -94,7 +94,7 @@ export function DownloadMenu({
           id="reportes-descargas"
           role="menu"
           aria-label="Descargar reporte"
-          className="absolute top-[calc(100%+6px)] left-0 z-20 w-[280px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_24px_#2a1c3622]"
+          className="absolute top-[calc(100%+6px)] left-0 z-20 md:right-0 md:left-auto w-[280px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_24px_#2a1c3622]"
         >
           {choices.map((choice, index) => (
             <li
