@@ -2,7 +2,7 @@ import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef } from '@mapl
 import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { boundsOf, type RiderMapProps } from '../lib/map-data';
-import { mapStyle } from '../lib/map-style';
+import { mapStyle } from '@/lib/map-style';
 
 const FIT_PADDING = { top: 120, right: 40, bottom: 300, left: 40 };
 

@@ -2,7 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import { boundsOf, type MapPin, type RiderMapProps } from '../lib/map-data';
-import { mapStyle } from '../lib/map-style';
+import { mapStyle } from '@/lib/map-style';
 
 // Metro cannot bundle the worker: it is copied to /public by scripts/copy-maplibre-worker.js.
 maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');

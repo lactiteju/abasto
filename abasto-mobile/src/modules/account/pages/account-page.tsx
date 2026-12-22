@@ -6,7 +6,7 @@ import { SafeAreaView } from '@/components/ui/safe-area-view';
 import { useAppConfig } from '@/hooks/use-app-config';
 import { OrdersBottomNav } from '@/modules/orders/components/orders-chrome';
 import { AccountRow, AccountSection } from '../components/account-ui';
-import { LocationsSection } from '../components/locations-section';
+import { BranchesSection } from '@/modules/branches/components/branches-section';
 import { NotificationsSection } from '../components/notifications-section';
 import { ProfileCard } from '../components/profile-card';
 import { SignOut } from '../components/sign-out';
@@ -23,7 +23,7 @@ export default function AccountPage() {
         <ScrollView showsVerticalScrollIndicator={false}>
           <View className="gap-3 p-4">
             <ProfileCard />
-            <LocationsSection />
+            <BranchesSection />
             <WarehouseSection />
             <AccountSection title="Forma de pago">
               <AccountRow icon="cash" label={features.delivery ? 'Al recoger o al recibir tu pedido' : 'Al recoger tu pedido'} value="Efectivo" />

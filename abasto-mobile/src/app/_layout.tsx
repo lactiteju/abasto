@@ -36,6 +36,7 @@ function Routes() {
       <Stack.Screen name="pedidos" />
       <Stack.Screen name="pedido" />
       <Stack.Screen name="cuenta" />
+      <Stack.Screen name="sucursal" />
       <Stack.Screen name="reporte-incidencias" />
       <Stack.Screen name="explore" />
     </Stack.Protected>
