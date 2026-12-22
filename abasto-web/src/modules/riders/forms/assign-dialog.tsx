@@ -156,7 +156,9 @@ export function AssignDialog({
     <LargeDialog
       full
       title={
-        recharge ? `Recargar reparto de ${recharge.riderName}` : 'Nuevo reparto'
+        recharge
+          ? `Recargar reparto de ${recharge.riderName}`
+          : 'Nueva venta en ruta'
       }
       description={
         recharge
@@ -192,7 +194,7 @@ export function AssignDialog({
         )}
         {!recharge && routes.length > 0 && (
           <div className="max-w-sm">
-            <Field label="Ruta (opcional)">
+            <Field label="Recorrido (opcional)">
               <FieldSelect
                 value={routeId}
                 onChange={(event) => {
@@ -200,7 +202,7 @@ export function AssignDialog({
                   setRouteId(event.target.value)
                 }}
               >
-                <option value="">Sin ruta</option>
+                <option value="">Sin recorrido</option>
                 {routes.map((route) => (
                   <option key={route.id} value={route.id}>
                     {route.name}
@@ -212,7 +214,7 @@ export function AssignDialog({
         )}
         {recharge?.routeName && (
           <p className="flex flex-col gap-[7px] text-[13px] font-medium text-[#513f45]">
-            Ruta
+            Recorrido
             <span className="text-sm font-[650] text-[#442460]">
               {recharge.routeName}
             </span>
@@ -259,7 +261,7 @@ export function AssignDialog({
               Cancelar
             </ActionButton>
             <ActionButton tone="primary" type="submit" disabled={pending}>
-              {recharge ? 'Agregar a la ruta' : 'Asignar reparto'}
+              {recharge ? 'Agregar a la carga' : 'Asignar carga'}
             </ActionButton>
           </div>
         </div>

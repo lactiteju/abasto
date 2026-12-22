@@ -4,8 +4,8 @@ import { resetDatabase } from '#/db/testing'
 import {
   createRider,
   listRiders,
-  renameRider,
   setRiderActive,
+  updateRider,
 } from '#/modules/riders/services/riders'
 import { errorOf, setupRiders } from '#/modules/riders/services/testing'
 
@@ -19,7 +19,13 @@ describe('riders catalog', () => {
       name: '  Pedro  ',
     })
     expect(created).toMatchObject({ name: 'Pedro', active: true })
-    await renameRider(fx.owner, { riderId: created.id, name: 'Pedro R.' })
+    expect(
+      await updateRider(fx.owner, {
+        riderId: created.id,
+        name: ' Pedro R. ',
+        phone: '55 1234-5678',
+      }),
+    ).toMatchObject({ name: 'Pedro R.', phone: '5512345678' })
     await setRiderActive(fx.owner, { riderId: created.id, active: false })
     await createRider(fx.owner, { warehouseId: fx.b.id, name: 'Otro' })
     const listed = await listRiders(fx.managerA, { warehouseId: fx.a.id })
@@ -53,12 +59,30 @@ describe('riders catalog', () => {
     expect(
       (
         await errorOf(() =>
-          renameRider(fx.owner, { riderId: fx.other.id, name: 'LUIS' }),
+          updateRider(fx.owner, { riderId: fx.other.id, name: 'LUIS' }),
         )
       ).code,
     ).toBe('conflict')
     // The same name is fine in another warehouse.
     await createRider(fx.owner, { warehouseId: fx.b.id, name: 'Luis' })
+  })
+
+  test('edits name and phone; a bad phone changes nothing', async () => {
+    const fx = await setupRiders()
+    const riderId = fx.rider.id
+    await updateRider(fx.owner, { riderId, name: 'Luis', phone: '5512345678' })
+    const before = await listRiders(fx.owner, { warehouseId: fx.a.id })
+    const error = await errorOf(() =>
+      updateRider(fx.owner, { riderId, name: 'Otro', phone: '123' }),
+    )
+    expect([error.code, error.message]).toEqual([
+      'invalid',
+      'El teléfono debe tener 10 dígitos.',
+    ])
+    expect(await listRiders(fx.owner, { warehouseId: fx.a.id })).toEqual(before)
+    expect(
+      await updateRider(fx.owner, { riderId, name: 'Luis', phone: '' }),
+    ).toMatchObject({ phone: null })
   })
 
   test('access: only the owner edits the catalog; managers only list their warehouse, customers nothing', async () => {
@@ -74,7 +98,7 @@ describe('riders catalog', () => {
     }
     expect(
       await denied(() =>
-        renameRider(fx.managerA, { riderId: fx.rider.id, name: 'X' }),
+        updateRider(fx.managerA, { riderId: fx.rider.id, name: 'X' }),
       ),
     ).toBe('forbidden')
     expect(
@@ -84,7 +108,7 @@ describe('riders catalog', () => {
     ).toBe('forbidden')
     expect(
       await denied(() =>
-        renameRider(fx.managerB, { riderId: fx.rider.id, name: 'X' }),
+        updateRider(fx.managerB, { riderId: fx.rider.id, name: 'X' }),
       ),
     ).toBe('forbidden')
     expect(
@@ -111,7 +135,7 @@ describe('riders catalog', () => {
     const fx = await setupRiders()
     for (const riderId of ['nope', '00000000-0000-4000-8000-000000000000']) {
       expect(
-        (await errorOf(() => renameRider(fx.owner, { riderId, name: 'X' })))
+        (await errorOf(() => updateRider(fx.owner, { riderId, name: 'X' })))
           .code,
       ).toBe('not_found')
     }

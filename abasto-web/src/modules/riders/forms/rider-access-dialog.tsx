@@ -1,6 +1,5 @@
-import { CopyIcon, KeyRoundIcon } from 'lucide-react'
+import { KeyRoundIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 
 import { ActionButton } from '#/modules/inventory/components/action-button'
 import { Field, FieldInput } from '#/modules/inventory/components/form-controls'
@@ -11,6 +10,7 @@ import {
 } from '#/modules/inventory/components/inventory-dialog'
 import { storeAccessProblems } from '#/modules/customers/lib/store-access-text'
 import { generateStorePassword } from '#/modules/customers/lib/store-password'
+import { RiderCredentials } from '#/modules/riders/components/rider-credentials'
 import { useRiderAccess } from '#/modules/riders/hooks/use-rider-access'
 import type { Rider } from '#/modules/riders/services/riders'
 
@@ -24,7 +24,7 @@ export function RiderAccessDialog({
   rider,
   onClose,
 }: {
-  rider: Rider
+  rider: Pick<Rider, 'id' | 'name'>
   onClose: () => void
 }) {
   const { state, grant, changePassword } = useRiderAccess(rider.id)
@@ -56,17 +56,6 @@ export function RiderAccessDialog({
     setUsername('')
   }
 
-  async function copy(shown: Issued) {
-    try {
-      await navigator.clipboard.writeText(
-        `Acceso a la app de reparto\nUsuario: ${shown.username}\nContraseña: ${shown.password}`,
-      )
-      toast.success('Datos de acceso copiados.')
-    } catch {
-      toast.error('No se pudo copiar. Selecciona el texto y cópialo.')
-    }
-  }
-
   return (
     <InventoryDialog
       title={`Acceso a la app · ${rider.name}`}
@@ -86,30 +75,7 @@ export function RiderAccessDialog({
             void submit()
           }}
         >
-          {issued && (
-            <div
-              role="status"
-              className="grid gap-1 rounded-[10px] border border-[#cfe3d2] bg-[#f3faf4] px-4 py-3 text-[13px] text-[#2f4a36]"
-            >
-              <strong>Entrégale estos datos al repartidor</strong>
-              <p>
-                Usuario: <span className="font-mono">{issued.username}</span>
-              </p>
-              <p>
-                Contraseña: <span className="font-mono">{issued.password}</span>
-              </p>
-              <p className="text-[#5d7a64]">
-                La contraseña se muestra sólo ahora; después no se puede
-                consultar.
-              </p>
-              <span className="mt-1 flex">
-                <ActionButton type="button" onClick={() => void copy(issued)}>
-                  <CopyIcon className="size-4" />
-                  Copiar datos de acceso
-                </ActionButton>
-              </span>
-            </div>
-          )}
+          {issued && <RiderCredentials {...issued} />}
           <p className="text-[13px] text-[#91757e]">
             {hasAccess
               ? access.disabled

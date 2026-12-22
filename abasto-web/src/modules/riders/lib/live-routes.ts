@@ -1,4 +1,4 @@
-/** Pure view helpers of the «En ruta ahora» map in Repartos. */
+/** Pure view helpers of sale outings on the Rutas map. */
 import type { LiveRoute } from '#/modules/riders/services/rider-live'
 
 const DONE_COLOR = '#2f6b5a'

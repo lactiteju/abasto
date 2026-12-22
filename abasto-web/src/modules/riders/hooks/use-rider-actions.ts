@@ -6,9 +6,9 @@ import {
   editAssignmentLoadFn,
   editSettlementFn,
   rechargeAssignmentFn,
-  renameRiderFn,
   setRiderActiveFn,
   settleAssignmentFn,
+  updateRiderFn,
 } from '#/modules/riders/server/riders'
 import type { AssignInput } from '#/modules/riders/lib/assign-draft'
 import type { EditLoadInput } from '#/modules/riders/lib/edit-load-draft'
@@ -37,16 +37,15 @@ export function useRiderActions() {
   const run = useActionRunner()
   return {
     pending: run.pending,
-    createRider: (warehouseId: string, name: string) =>
-      run(
-        () => createRiderFn({ data: { warehouseId, name } }),
-        'Repartidor agregado.',
-      ),
-    renameRider: (riderId: string, name: string) =>
-      run(
-        () => renameRiderFn({ data: { riderId, name } }),
-        'Nombre actualizado.',
-      ),
+    registerRider: (input: {
+      warehouseId: string
+      name: string
+      phone: string
+      username: string
+      password: string
+    }) => run(() => createRiderFn({ data: input }), 'Repartidor registrado.'),
+    updateRider: (input: { riderId: string; name: string; phone: string }) =>
+      run(() => updateRiderFn({ data: input }), 'Datos actualizados.'),
     setActive: (riderId: string, active: boolean) =>
       run(
         () => setRiderActiveFn({ data: { riderId, active } }),

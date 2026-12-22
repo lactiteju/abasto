@@ -71,20 +71,22 @@ describe('decideRouteAccess', () => {
   })
 })
 
-describe('Repartos route', () => {
-  test('owner and managers open /repartos', () => {
+describe('Repartidores and Rutas routes', () => {
+  test('owner and managers open both', () => {
     for (const role of ['owner', 'staff'] as const) {
-      expect(decideRouteAccess(role, '/repartos')).toEqual({ kind: 'allow' })
+      for (const path of ['/repartidores', '/rutas']) {
+        expect(decideRouteAccess(role, path)).toEqual({ kind: 'allow' })
+      }
     }
   })
 
   test('anonymous goes to login keeping the target; customers to the store', () => {
-    expect(decideRouteAccess(null, '/repartos')).toEqual({
+    expect(decideRouteAccess(null, '/rutas')).toEqual({
       kind: 'redirect',
       to: '/login',
       keepTarget: true,
     })
-    expect(decideRouteAccess('customer', '/repartos')).toEqual({
+    expect(decideRouteAccess('customer', '/repartidores')).toEqual({
       kind: 'redirect',
       to: '/tienda',
       keepTarget: false,

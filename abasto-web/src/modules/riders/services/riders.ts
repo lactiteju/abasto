@@ -7,13 +7,14 @@ import type { Actor } from '#/modules/access/lib/policy'
 import { requireWarehouse } from '#/modules/inventory/services/stock-ledger'
 import { riders } from '#/modules/riders/db/schema'
 import { isUuid } from '#/modules/riders/lib/quantities'
+import { cleanPhone } from '#/modules/riders/lib/rider-inputs'
 
 export type Rider = typeof riders.$inferSelect
 
 export const riderNotFound = () =>
   new AppError('not_found', 'No encontramos a ese repartidor.')
 
-const duplicateName = () =>
+export const duplicateName = () =>
   new AppError('conflict', 'Ya hay un repartidor con ese nombre en el almacén.')
 
 /** A malformed warehouse id names nothing. */
@@ -22,7 +23,7 @@ export function requireWarehouseId(id: string) {
     throw new AppError('not_found', 'No encontramos ese almacén.')
 }
 
-function cleanName(name: string) {
+export function cleanName(name: string) {
   const clean = name.trim()
   if (!clean) throw new AppError('invalid', 'Escribe el nombre del repartidor.')
   return clean
@@ -70,7 +71,7 @@ export async function createRider(
 async function update(
   actor: Actor,
   riderId: string,
-  changes: Partial<Pick<Rider, 'name' | 'active'>>,
+  changes: Partial<Pick<Rider, 'name' | 'phone' | 'active'>>,
 ): Promise<Rider> {
   authorize(actor, 'riders.manage')
   await warehouseOfRider(riderId)
@@ -87,10 +88,17 @@ async function update(
   }
 }
 
-export const renameRider = (
+/** Edits name and phone; an omitted phone is kept, an empty one is removed. */
+export async function updateRider(
   actor: Actor,
-  input: { riderId: string; name: string },
-) => update(actor, input.riderId, { name: cleanName(input.name) })
+  input: { riderId: string; name: string; phone?: string },
+): Promise<Rider> {
+  authorize(actor, 'riders.manage')
+  return update(actor, input.riderId, {
+    name: cleanName(input.name),
+    ...(input.phone === undefined ? {} : { phone: cleanPhone(input.phone) }),
+  })
+}
 
 export const setRiderActive = (
   actor: Actor,

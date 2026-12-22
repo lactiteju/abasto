@@ -8,9 +8,9 @@ import {
   editLoadInput,
   overviewInput,
   rechargeInput,
-  renameRiderInput,
   setActiveInput,
   settleInput,
+  updateRiderInput,
 } from '#/modules/riders/lib/rider-inputs'
 import { getRidersOverview } from '#/modules/riders/server/riders-overview'
 import {
@@ -22,11 +22,8 @@ import { editSettlement } from '#/modules/riders/services/settlement-edit'
 import { editAssignmentLoad } from '#/modules/riders/services/assignment-edit'
 import { rechargeAssignment } from '#/modules/riders/services/recharge'
 import { warehouseRequest } from '#/modules/warehouses/server/active-warehouse-cookie'
-import {
-  createRider,
-  renameRider,
-  setRiderActive,
-} from '#/modules/riders/services/riders'
+import { registerRider } from '#/modules/riders/services/rider-registration'
+import { setRiderActive, updateRider } from '#/modules/riders/services/riders'
 
 export const ridersOverviewFn = createServerFn({ method: 'GET' })
   .validator((data: unknown) => data)
@@ -48,15 +45,15 @@ export const createRiderFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
     runWithActor((actor) =>
-      createRider(actor, parseInput(createRiderInput, data)),
+      registerRider(actor, parseInput(createRiderInput, data)),
     ),
   )
 
-export const renameRiderFn = createServerFn({ method: 'POST' })
+export const updateRiderFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
     runWithActor((actor) =>
-      renameRider(actor, parseInput(renameRiderInput, data)),
+      updateRider(actor, parseInput(updateRiderInput, data)),
     ),
   )
 
