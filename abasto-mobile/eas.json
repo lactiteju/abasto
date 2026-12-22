@@ -12,6 +12,14 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "staging": {
+      "extends": "preview",
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://dev.tejulacteos.store",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
     }
   }
 }

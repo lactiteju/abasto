@@ -51,3 +51,6 @@ osrm-data
 
 # Database backups stay local
 *.dump
+
+# Database dumps
+.backups/
