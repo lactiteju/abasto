@@ -142,8 +142,10 @@ export function findExpiredEditUse(
   )
   return [...needed].flatMap(([productId, base]) => {
     const option = options.get(productId)
-    if (!option?.expiredBase) return []
-    const quantity = base - (option.availableBase - option.expiredBase)
+    if (!option) return []
+    // Even with none free: the edit may take again expired units it frees.
+    const current = option.availableBase - (option.expiredBase ?? 0)
+    const quantity = base - current
     return quantity > 0
       ? [
           {
