@@ -15,6 +15,7 @@ import {
   submitRegistration,
 } from '#/modules/registrations/services/registrations'
 import { signInUsername } from '#/modules/access/lib/testing'
+import { withoutStorageEnv } from '#/lib/storage/testing'
 
 beforeEach(() => resetDatabase(db))
 
@@ -252,5 +253,32 @@ describe('approve and reject', () => {
         )
       ).code,
     ).toBe('not_found')
+  })
+})
+
+describe('lists without object storage', () => {
+  test('returns URL photos unchanged and an empty list', async () => {
+    const { owner, warehouse, other } = await setupActors()
+    await submit(warehouse.id)
+    const url = 'https://photos.test/store.jpg'
+    await db.update(registrationRequests).set({ photoKey: url })
+    await withoutStorageEnv(async () => {
+      const [row] = await listRegistrations(owner, warehouse.id)
+      expect(row.photoUrl).toBe(url)
+      expect(await listRegistrations(owner, other.id)).toEqual([])
+    })
+  })
+
+  test('an object key still needs storage', async () => {
+    const { owner, warehouse } = await setupActors()
+    await submit(warehouse.id)
+    await withoutStorageEnv(async () => {
+      const failure = await errorOf(() =>
+        listRegistrations(owner, warehouse.id),
+      )
+      expect(failure.message).toBe(
+        'El almacenamiento de imágenes no está configurado.',
+      )
+    })
   })
 })

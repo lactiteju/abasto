@@ -13,6 +13,7 @@ import { flushPushSoon } from '#/modules/notifications/services/outbox'
 import { AppError } from '#/lib/errors'
 import { validateImage } from '#/lib/storage/image-rules'
 import { getObjectStorage } from '#/lib/storage/object-storage'
+import { resolvePhotoUrl } from '#/lib/storage/photo-url'
 import type { ObjectStorage } from '#/lib/storage/object-storage'
 import { authorize } from '#/modules/access/lib/policy'
 import type { Actor } from '#/modules/access/lib/policy'
@@ -194,7 +195,7 @@ export type WarehouseIncident = IncidentView & {
 export async function listWarehouseIncidents(
   actor: Actor,
   warehouseId: string,
-  storage: Pick<ObjectStorage, 'publicUrl'> = getObjectStorage(),
+  storage?: Pick<ObjectStorage, 'publicUrl'>,
 ): Promise<Array<WarehouseIncident>> {
   authorize(actor, 'warehouse.operate', warehouseId)
   const rows = await db
@@ -214,7 +215,7 @@ export async function listWarehouseIncidents(
     )
   return rows.map(({ photoKey, ...row }) => ({
     ...row,
-    photoUrl: storage.publicUrl(photoKey),
+    photoUrl: resolvePhotoUrl(photoKey, storage),
   }))
 }
 

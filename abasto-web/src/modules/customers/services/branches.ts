@@ -10,6 +10,7 @@ import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { validateImage } from '#/lib/storage/image-rules'
 import { getObjectStorage } from '#/lib/storage/object-storage'
+import { resolvePhotoUrl } from '#/lib/storage/photo-url'
 import type { ObjectStorage } from '#/lib/storage/object-storage'
 import type { Actor } from '#/modules/access/lib/policy'
 import { oneLine } from '#/modules/customers/lib/one-line'
@@ -87,9 +88,7 @@ async function toViews(
       address: row.address,
       hours: row.hours,
       point,
-      photoUrl: row.photoKey
-        ? (storage ?? getObjectStorage()).publicUrl(row.photoKey)
-        : null,
+      photoUrl: row.photoKey ? resolvePhotoUrl(row.photoKey, storage) : null,
       nearestWarehouse: nearest ?? null,
     }
   })

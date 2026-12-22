@@ -23,6 +23,7 @@ import {
   submitRegistration,
 } from '#/modules/registrations/services/registrations'
 import { warehouses } from '#/modules/warehouses/db/schema'
+import { withoutStorageEnv } from '#/lib/storage/testing'
 
 beforeEach(() => {
   useClock(() => new Date())
@@ -279,5 +280,32 @@ describe('photo objects', () => {
       setBranchPhoto(id, branch.id, Uint8Array.from([1, 2, 3]), storage),
     ).rejects.toThrow('JPG, PNG o WebP')
     expect(objects.size).toBe(0)
+  })
+})
+
+describe('photos stored as URLs', () => {
+  const url = 'https://photos.test/store.jpg'
+
+  test('are listed unchanged without object storage', async () => {
+    const fx = await setupOrders()
+    await createBranch(fx.customer.id, fields('Hidalgo 34'))
+    await db.update(customerBranches).set({ photoKey: url })
+    await withoutStorageEnv(async () => {
+      const [branch] = await listBranches(fx.customer.id)
+      expect(branch.photoUrl).toBe(url)
+    })
+  })
+
+  test('are never deleted from storage', async () => {
+    const fx = await setupOrders()
+    const branch = await createBranch(fx.customer.id, fields('Hidalgo 34'))
+    await db.update(customerBranches).set({ photoKey: url })
+    const deleted: Array<string> = []
+    const { storage } = memoryStorage()
+    await deleteBranch(fx.customer.id, branch.id, {
+      ...storage,
+      delete: async (key) => void deleted.push(key),
+    })
+    expect(deleted).toEqual([])
   })
 })

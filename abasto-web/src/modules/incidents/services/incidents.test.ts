@@ -20,6 +20,7 @@ import {
   useClock,
 } from '#/modules/cash/services/testing'
 import type { StoreCustomer } from '#/modules/store/services/store-access'
+import { withoutStorageEnv } from '#/lib/storage/testing'
 
 afterEach(() => useClock(null))
 
@@ -323,5 +324,21 @@ describe('warehouse side', () => {
         )
       ).code,
     ).toBe('conflict')
+  })
+})
+
+describe('warehouse list without object storage', () => {
+  test('returns URL photos unchanged and an empty list', async () => {
+    const fx = await setup()
+    await withoutStorageEnv(async () => {
+      expect(await listWarehouseIncidents(fx.owner, fx.a.id)).toEqual([])
+    })
+    await createIncident(fx.shopper, fx.order.id, fx.fields(), png, fx.storage)
+    const url = 'https://photos.test/carton.jpg'
+    await db.update(incidents).set({ photoKey: url })
+    await withoutStorageEnv(async () => {
+      const [row] = await listWarehouseIncidents(fx.owner, fx.a.id)
+      expect(row.photoUrl).toBe(url)
+    })
   })
 })
