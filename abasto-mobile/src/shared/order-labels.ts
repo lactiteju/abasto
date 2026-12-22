@@ -70,12 +70,12 @@ export const formatClock = (iso: string) => incidentFormat.format(new Date(iso))
 /** Confirmation headline copy: a delivery order is brought to the customer, a pickup order is collected. */
 export const confirmationLead = (delivery: boolean) =>
   delivery
-    ? 'Tu pedido quedó apartado. Te lo llevamos y pagas en efectivo al recibirlo.'
-    : 'Tu pedido quedó apartado. Recógelo en el almacén y págalo en efectivo.';
+    ? 'Te lo llevamos y pagas en efectivo al recibirlo.'
+    : 'Recógelo en el almacén y págalo en efectivo.';
 
-/** Badge under the folio: where the stock is held. */
+/** Badge under the folio: where the order comes from or is kept. */
 export const confirmationBadge = (delivery: boolean, warehouseName: string) =>
-  `${delivery ? 'Reparto desde' : 'Apartado en'} ${warehouseName}`;
+  `${delivery ? 'Reparto desde' : 'Te lo guardamos en'} ${warehouseName}`;
 
 /** Detail of the "Entregado" tracking step, in the tense that matches its state. */
 export const deliveredStepDetail = (delivered: boolean) =>

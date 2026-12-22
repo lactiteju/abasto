@@ -16,6 +16,8 @@ type CartState = {
   selectWarehouse: (warehouseId: string) => void;
   add: (presentationId: string, quantity?: number) => void;
   setQuantity: (presentationId: string, quantity: number) => void;
+  /** Selects the warehouse and raises each line to at least the given quantity (never adds on top). */
+  stockUp: (warehouseId: string, wanted: CartLine[]) => void;
   /** Swaps a line to another presentation of the same product, keeping its quantity. */
   switchPresentation: (fromId: string, toId: string) => void;
   remove: (presentationId: string) => void;
@@ -47,6 +49,15 @@ export const useCartStore = create<CartState>()(persist((set) => ({
     return withLines(state, next < 1
       ? lines.filter(line => line.presentationId !== presentationId)
       : lines.map(line => line.presentationId === presentationId ? { ...line, quantity: next } : line));
+  }),
+  stockUp: (warehouseId, wanted) => set(state => {
+    const lines = [...(state.carts[warehouseId] ?? NO_LINES)];
+    for (const { presentationId, quantity } of wanted) {
+      const at = lines.findIndex(line => line.presentationId === presentationId);
+      if (at < 0) lines.push({ presentationId, quantity: clamp(quantity) });
+      else lines[at] = { presentationId, quantity: Math.max(lines[at].quantity, clamp(quantity)) };
+    }
+    return { warehouseId, ...withLines({ ...state, warehouseId }, lines) };
   }),
   switchPresentation: (fromId, toId) => set(state => {
     const lines = state.warehouseId ? state.carts[state.warehouseId] ?? NO_LINES : NO_LINES;

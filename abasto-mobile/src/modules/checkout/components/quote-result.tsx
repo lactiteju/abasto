@@ -1,15 +1,22 @@
 import type { DeliveryQuote } from '@abasto/store-contracts';
 import { SymbolView } from 'expo-symbols';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { BrandText as Text } from '@/components/ui/brand-text';
 import { palette } from '@/constants/palette';
 import { deliveryDayPhrase, formatCutoff } from '@/shared/order-labels';
 import { money } from '@/shared/presentations';
 
 /** Fee and delivery day of a quote, or why the destination is out of reach. `from` starts the distance line. */
-export function QuoteResult({ quote, from }: { quote: DeliveryQuote; from: string }) {
+export function QuoteResult({ quote, from, onPickup }: { quote: DeliveryQuote; from: string; onPickup: () => void }) {
   if (!quote.inRange) {
-    return <Text accessibilityRole="alert" className="text-[12px] font-semibold text-error">{from} a {quote.distanceKm} km y el reparto llega hasta {quote.maxKm} km. Elige recoger en el almacén.</Text>;
+    return (
+      <View className="gap-2">
+        <Text accessibilityRole="alert" className="text-[12px] font-semibold text-error">{from} a {quote.distanceKm} km y el reparto llega hasta {quote.maxKm} km.</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Recoger en almacén" onPress={onPickup} className="h-12 items-center justify-center rounded-full bg-primary active:opacity-80">
+          <Text className="text-[14px] font-bold text-white">Recoger en almacén</Text>
+        </Pressable>
+      </View>
+    );
   }
   return (
     <View className="flex-row items-start gap-1 rounded-lg bg-stock-green-bg p-2">

@@ -4,6 +4,7 @@ import { BrandText as Text } from '@/components/ui/brand-text';
 import { formatStepTime, orderHeadline, orderSteps, type OrderStep } from '../lib/order-progress';
 import { OrderIcon } from './orders-chrome';
 import { OrderStatusIcon } from './order-status-icon';
+import { PayLine } from './pay-line';
 
 const stateLabels: Record<OrderStep['state'], string> = { done: 'listo', current: 'sigue', next: 'pendiente' };
 const dots: Record<OrderStep['state'], string> = {
@@ -25,6 +26,7 @@ export function OrderStatus({ order }: { order: StoreOrder }) {
           {headline.detail ? <Text className="mt-0.5 text-[13px] text-text-muted">{headline.detail}</Text> : null}
         </View>
       </View>
+      <PayLine order={order} />
       {steps.length > 0 && (
         <View className="border-t border-border-warm pt-4">
           {steps.map((step, index) => {

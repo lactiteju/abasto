@@ -10,6 +10,7 @@ import { OrderHeader } from '../components/order-header';
 import { OrderIncidents } from '../components/order-incidents';
 import { OrderPayment } from '../components/order-payment';
 import { OrderProducts } from '../components/order-products';
+import { ReorderButton } from '../components/reorder-button';
 import { OrderStatus } from '../components/order-status';
 import { useOrders } from '../hooks/use-orders';
 
@@ -32,6 +33,7 @@ export default function OrderDetailPage() {
                 <OrderProducts order={order} />
                 <OrderPayment order={order} />
                 {features.incidents && <OrderIncidents orderId={order.id} />}
+                <ReorderButton order={order} />
                 <OrderActions key={order.id} order={order} />
               </>
             ) : orders.isPending || (orders.isFetching && !orders.isError) ? (

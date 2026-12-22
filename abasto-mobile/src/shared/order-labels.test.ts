@@ -9,7 +9,8 @@ describe('confirmation copy', () => {
   });
   it('keeps the pickup wording for pickup orders', () => {
     expect(confirmationLead(false)).toContain('Recógelo en el almacén');
-    expect(confirmationBadge(false, 'Tejupilco')).toBe('Apartado en Tejupilco');
+    for (const delivery of [true, false]) expect(confirmationLead(delivery)).not.toMatch(/apart/i);
+    expect(confirmationBadge(false, 'Tejupilco')).toBe('Te lo guardamos en Tejupilco');
   });
   it('switches the delivered step to past tense once delivered', () => {
     expect(deliveredStepDetail(false)).toBe('Pagas en efectivo al repartidor al recibir.');

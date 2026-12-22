@@ -28,7 +28,7 @@ function MissingPoint({ branchId }: { branchId: string }) {
 }
 
 /** Home delivery: where to (saved branch or another address), contact data and the quote. */
-export function DeliveryDetails({ form }: { form: DeliveryForm }) {
+export function DeliveryDetails({ form, onPickup }: { form: DeliveryForm; onPickup: () => void }) {
   const { destination, branches, quote } = form;
   const other = destination.kind === 'other';
   return (
@@ -40,9 +40,9 @@ export function DeliveryDetails({ form }: { form: DeliveryForm }) {
         <Text className="text-[14px] font-bold text-text-carbon">¿A dónde lo llevamos?</Text>
         <DestinationOptions branches={branches.data} destination={destination} onChoose={form.choose} />
       </>}
-      {other && <Field className="px-2"><TextInput accessibilityLabel="Dirección de entrega" placeholder="Calle, número y colonia" value={form.address} onChangeText={form.setAddress} maxLength={300} className={input} /></Field>}
-      <Field className="px-2"><TextInput accessibilityLabel="Referencias" placeholder="Referencias (opcional)" value={form.references} onChangeText={form.setReferences} maxLength={300} className={input} /></Field>
-      <Field className="px-2"><TextInput accessibilityLabel="Teléfono de contacto" placeholder="Teléfono / WhatsApp" keyboardType="phone-pad" value={form.phone} onChangeText={form.setPhone} maxLength={20} className={input} /></Field>
+      {other && <Field className="border border-border-warm px-3"><TextInput accessibilityLabel="Dirección de entrega" placeholder="Calle, número y colonia" value={form.address} onChangeText={form.setAddress} maxLength={300} className={input} /></Field>}
+      <Field className="border border-border-warm px-3"><TextInput accessibilityLabel="Referencias" placeholder="Referencias (opcional)" value={form.references} onChangeText={form.setReferences} maxLength={300} className={input} /></Field>
+      <Field className="border border-border-warm px-3"><TextInput accessibilityLabel="Teléfono de contacto" placeholder="Teléfono / WhatsApp" keyboardType="phone-pad" value={form.phone} onChangeText={form.setPhone} maxLength={20} className={input} /></Field>
       {other && (
         <Button className={`min-h-11 gap-2 rounded-lg py-2.5 ${form.locating ? 'opacity-50' : ''}`} accessibilityLabel="Usar mi ubicación actual" disabled={form.locating} onPress={() => void form.locate()}>
           <SymbolView name={{ ios: 'mappin', android: 'location_on', web: 'location_on' }} size={18} tintColor="white" />
@@ -57,7 +57,7 @@ export function DeliveryDetails({ form }: { form: DeliveryForm }) {
           <Text className="text-[14px] font-bold text-primary">Reintentar</Text>
         </Pressable>
       )}
-      {quote && <QuoteResult quote={quote} from={other ? 'Estás' : 'Tu sucursal está'} />}
+      {quote && <QuoteResult quote={quote} from={other ? 'Estás' : 'Tu sucursal está'} onPickup={onPickup} />}
     </View>
   );
 }

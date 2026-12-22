@@ -1,32 +1,49 @@
-import { palette } from '@/constants/palette';
-import { SymbolView } from 'expo-symbols';
 import { router, useLocalSearchParams } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, ScrollView, View } from 'react-native';
-import { BrandText as Text } from '@/components/ui/brand-text';
-import { Card } from '@/components/ui/Card';
 import { SafeAreaView } from '@/components/ui/safe-area-view';
 import { StateMessage } from '@/components/ui/StateMessage';
+import { palette } from '@/constants/palette';
+import { OrderProducts } from '@/modules/orders/components/order-products';
 import { useOrders } from '@/modules/orders/hooks/use-orders';
-import { confirmationBadge, confirmationLead, deliveryDayPhrase, formatPickupDate, orderCode } from '@/shared/order-labels';
-import { money } from '@/shared/presentations';
-import type { StoreOrder } from '@abasto/store-contracts';
+import { ConfirmationActions } from '../components/confirmation-actions';
+import { ConfirmationLogistics } from '../components/confirmation-logistics';
+import { ConfirmationPayment } from '../components/confirmation-payment';
+import { ConfirmationSummary } from '../components/confirmation-summary';
 
-type IconName = React.ComponentProps<typeof SymbolView>['name'];
-const icons = {
-  close: { ios: 'xmark', android: 'close', web: 'close' }, check: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }, verified: { ios: 'checkmark.seal', android: 'verified', web: 'verified' }, copy: { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' },
-  truck: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }, calendar: { ios: 'calendar', android: 'calendar_clock', web: 'calendar_clock' }, store: { ios: 'storefront', android: 'store', web: 'store' }, info: { ios: 'info.circle', android: 'info', web: 'info' },
-  payment: { ios: 'banknote', android: 'payments', web: 'payments' }, terminal: { ios: 'creditcard', android: 'point_of_sale', web: 'point_of_sale' }, shield: { ios: 'checkmark.shield', android: 'security', web: 'security' }, box: { ios: 'shippingbox', android: 'inventory_2', web: 'inventory_2' },
-  drink: { ios: 'cup.and.saucer', android: 'liquor', web: 'liquor' }, food: { ios: 'fork.knife', android: 'lunch_dining', web: 'lunch_dining' }, beer: { ios: 'mug', android: 'sports_bar', web: 'sports_bar' }, radar: { ios: 'location', android: 'radar', web: 'radar' }, cart: { ios: 'cart.badge.plus', android: 'add_shopping_cart', web: 'add_shopping_cart' }, support: { ios: 'person.crop.circle.badge.questionmark', android: 'support_agent', web: 'support_agent' },
-} as const satisfies Record<string, IconName>;
-function Icon({ name, color = palette.primaryContainer, size = 20 }: { name: keyof typeof icons; color?: string; size?: number }) { return <SymbolView name={icons[name]} tintColor={color} size={size} />; }
-function Hero({ order }: { order: StoreOrder }) { return <View className="items-center overflow-hidden px-4 pb-6 pt-4"><View className="absolute left-6 top-2 h-3 w-3 rounded-full bg-maize-gold opacity-40" /><View className="absolute right-8 top-8 h-2.5 w-2.5 rounded-full bg-primary-container opacity-40" /><View className="absolute left-12 top-16 h-4 w-2 rotate-45 rounded-xs bg-stock-green opacity-40" /><View className="absolute right-1/4 top-4 h-2 w-3 -rotate-12 rounded-xs bg-secondary-fixed opacity-40" /><View className="mb-4 h-20 w-20 items-center justify-center rounded-full bg-stock-green shadow-lg"><Icon name="check" size={44} color="white" /><View className="absolute -bottom-1 -right-1 h-8 w-8 items-center justify-center rounded-full bg-maize-gold"><Icon name="verified" size={18} color={palette.carbon} /></View></View><Text variant="display" className="mb-2 text-[24px] font-bold text-text-carbon">¡Pedido Confirmado!</Text><Text className="mb-4 max-w-[280px] text-center text-[14px] text-text-muted">{confirmationLead(Boolean(order.delivery))}</Text><View className="flex-row items-center gap-2 rounded-full bg-surface-container-high px-4 py-2"><Text className="text-[11px] text-text-muted">FOLIO:</Text><Text variant="display" className="text-[18px] font-bold text-text-carbon">{orderCode(order.id)}</Text></View><View className="mt-1 flex-row items-center gap-1.5 rounded-full bg-stock-green-bg px-2 py-1"><View className="h-2 w-2 rounded-full bg-stock-green" /><Text className="text-[11px] font-extrabold uppercase text-stock-green">{confirmationBadge(Boolean(order.delivery), order.warehouseName)}</Text></View></View>; }
-function Logistics({ order }: { order: StoreOrder }) { return <Card><View className="mb-4 flex-row items-center gap-3"><View className="h-10 w-10 items-center justify-center rounded-lg bg-surface-container"><Icon name="store" size={22} /></View><View><Text className="text-[11px] uppercase text-text-muted">{order.delivery ? 'Reparto a domicilio' : 'Recolección'}</Text><Text variant="display" className="text-[18px] font-bold text-text-carbon">Almacén {order.warehouseName}</Text></View></View><View className="gap-2"><View className="flex-row gap-2 rounded-lg bg-surface-container-low p-2"><Icon name="calendar" color={palette.stockGreen} /><View className="flex-1">{order.delivery ? <><Text className="text-[11px] text-text-muted">Entrega en</Text><Text className="text-[14px] font-bold text-text-carbon">{order.delivery.address}</Text><Text className="text-[12px] text-stock-green">Te llega {deliveryDayPhrase(order.delivery.deliveryDate)}</Text></> : <><Text className="text-[11px] text-text-muted">Recoge antes de</Text><Text className="text-[14px] font-bold text-text-carbon">{formatPickupDate(order.expiresAt)}</Text><Text className="text-[12px] text-stock-green">Después de esa hora el apartado vence</Text></>}</View></View><View className="flex-row gap-2 rounded-lg bg-surface-container px-2 py-1"><Icon name="info" color={palette.maizeDark} /><View className="flex-1"><Text className="text-[11px] font-bold">Presenta tu folio</Text><Text className="text-[12px] text-text-muted">{order.delivery ? `Indica ${orderCode(order.id)} al repartidor al recibir tu pedido.` : `Indica ${orderCode(order.id)} en el almacén para que te entreguen tu pedido.`}</Text></View></View></View></Card>; }
-function Settlement({ order }: { order: StoreOrder }) { return <Card><View className="mb-3 flex-row items-center justify-between"><View className="flex-row items-center gap-2"><Icon name="payment" /><Text className="text-[11px] uppercase text-text-muted">{order.delivery ? 'Liquidación al recibir' : 'Liquidación al recoger'}</Text></View><Text className="rounded-full bg-secondary-container px-2 py-1 text-[11px] font-bold">{order.delivery ? 'Cobro al Repartidor' : 'Cobro en Almacén'}</Text></View><View className="mb-2 flex-row items-end justify-between rounded-lg bg-surface-container-low p-4"><View><Text className="text-[11px] text-text-muted">Monto exacto a pagar:</Text><Text variant="display" className="text-[22px] font-extrabold text-primary-container">{money(order.totalCents)} <Text className="text-[12px] font-bold text-text-carbon">MXN</Text></Text></View></View>{order.notes ? <View className="mb-2 flex-row items-center gap-2 rounded-lg bg-surface-container px-2 py-2"><Icon name="payment" color={palette.muted} size={18} /><Text className="flex-1 text-[12px]">{order.notes}</Text></View> : null}<View className="flex-row gap-2 rounded-lg bg-stock-green-bg p-3"><Icon name="shield" color={palette.stockGreen} /><Text className="flex-1 text-[12px]"><Text className="font-bold">Garantía Abarroteros:</Text> No pagas hasta que revisas tu pedido y cotejas tu nota en el almacén.</Text></View></Card>; }
-function Merchandise({ order }: { order: StoreOrder }) { const units = order.lines.reduce((sum, line) => sum + line.quantity, 0); return <Card><View className="mb-3 flex-row items-center justify-between"><View className="flex-row items-center gap-2"><Icon name="box" color={palette.carbon} /><Text variant="display" className="text-[18px] font-bold">Mercancía Apartada</Text></View><Text className="text-[11px] text-text-muted">{units} {units === 1 ? 'Bulto' : 'Bultos'}</Text></View><View className="gap-2">{order.lines.map((line, index) => <View key={`${line.productName}-${line.presentationName}-${index}`} className="flex-row items-center gap-2 rounded-lg bg-surface-container-low px-1 py-2"><View className="h-10 w-10 items-center justify-center rounded-lg bg-surface-container"><Icon name="box" /></View><View className="flex-1"><Text numberOfLines={1} className="text-[12px] font-bold">{line.productName}</Text><Text className="text-[11px] text-text-muted">{money(line.unitPriceCents)} c/u</Text></View><View className="items-end"><Text className="text-[12px] font-bold text-primary-container">{line.quantity} × {line.presentationName}</Text><Text className="text-[11px] text-text-muted">{money(line.lineTotalCents)}</Text></View></View>)}</View></Card>; }
-function Actions({ orderId }: { orderId?: string }) { return <View className="gap-2 pt-1"><Pressable accessibilityLabel="Ver detalles del pedido" onPress={() => router.push(orderId ? { pathname: '/pedido', params: { orderId } } : '/pedidos')} className="flex-row items-center justify-center gap-1 rounded-lg bg-primary-container px-4 py-3.5 shadow-md"><Icon name="radar" color="white" /><Text className="font-bold text-white">Ver Detalles del Pedido</Text></Pressable><Pressable accessibilityLabel="Seguir abasteciendo la tienda" onPress={() => router.push('/abarrotes')} className="flex-row items-center justify-center gap-1 rounded-lg bg-white px-4 py-3"><Icon name="cart" /><Text className="font-bold text-primary-container">Seguir Abasteciendo la Tienda</Text></Pressable><View className="mt-1 items-center"><View className="flex-row items-center justify-center gap-1 rounded-full bg-surface-container px-2 py-1"><Icon name="support" color={palette.stockGreen} size={16} /><Text className="text-[11px] font-semibold text-text-muted">¿Dudas urgentes? Mesa de Ayuda Tendero (24/7)</Text></View></View></View>; }
 export default function OrderConfirmationPage() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   const orders = useOrders();
   const order = orders.data?.find(item => item.id === orderId);
-  return <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface"><View className="mx-auto w-full max-w-[640px] flex-1"><View className="h-14 flex-row items-center justify-between px-4"><Text variant="display" className="text-[18px] font-bold text-text-carbon">Pedido Confirmado</Text><Pressable accessibilityLabel="Cerrar" onPress={() => router.replace('/pedidos')} className="h-11 w-11 items-center justify-center"><Icon name="close" color={palette.carbon} size={24} /></Pressable></View><ScrollView showsVerticalScrollIndicator={false}>{order ? <><Hero order={order} /><View className="gap-4 px-4 pb-8"><Logistics order={order} /><Settlement order={order} /><Merchandise order={order} /><Actions orderId={order.id} /></View></> : <View className="gap-4 px-4 pb-8 pt-4">{orders.isPending ? <StateMessage kind="loading" message="Cargando tu pedido…" /> : orders.isError ? <StateMessage kind="error" message="No se pudo cargar tu pedido." onRetry={() => void orders.refetch()} /> : <StateMessage kind="empty" message="No encontramos ese pedido." />}<Actions /></View>}</ScrollView></View></SafeAreaView>;
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface">
+      <View className="mx-auto w-full max-w-[640px] flex-1">
+        <View className="h-14 flex-row items-center justify-end px-2">
+          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={() => router.replace('/pedidos')} className="h-11 w-11 items-center justify-center">
+            <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={24} tintColor={palette.carbon} />
+          </Pressable>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View className="gap-3 px-4 pb-8">
+            {order ? (
+              <>
+                <ConfirmationSummary order={order} />
+                <ConfirmationLogistics order={order} />
+                <ConfirmationPayment order={order} />
+                <OrderProducts order={order} />
+              </>
+            ) : orders.isPending ? (
+              <StateMessage kind="loading" message="Cargando tu pedido…" />
+            ) : orders.isError ? (
+              <StateMessage kind="error" message="No se pudo cargar tu pedido." onRetry={() => void orders.refetch()} />
+            ) : (
+              <StateMessage kind="empty" message="No encontramos ese pedido." />
+            )}
+            <ConfirmationActions orderId={order?.id} />
+          </View>
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  );
 }

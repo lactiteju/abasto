@@ -72,7 +72,7 @@ export function orderSteps(order: StoreOrder): OrderStep[] {
   const { delivery, status } = order;
   if (!delivery || status === 'Cancelado' || status === 'Vencido') return [];
   const steps = [
-    { title: 'Pedido recibido', at: order.createdAt, detail: 'Apartamos tus productos' },
+    { title: 'Pedido recibido', at: order.createdAt, detail: 'Guardamos tus productos' },
     { title: 'Repartidor asignado', at: delivery.assignedAt, detail: delivery.riderName ?? 'El almacén elegirá quién lo lleva' },
     { title: 'En camino', at: delivery.onTheWayAt, detail: 'Sale del almacén a tu domicilio' },
     { title: 'Entregado', at: delivery.deliveredAt, detail: deliveredStepDetail(delivery.deliveredAt !== null) },
