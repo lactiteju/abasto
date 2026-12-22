@@ -33,6 +33,10 @@ export type DeliveryOrderRow = {
   totalCents: number
   feeCents: number
   cashTenderedCents: number | null
+  /** When the order was placed. */
+  createdAt: Date
+  /** Distance from the warehouse, in kilometers. */
+  distanceKm: number
   lineCount: number
   /** Boxes/pieces across the lines (in each line's presentation). */
   quantity: number
@@ -109,6 +113,8 @@ export async function listDeliveryOrders(
       totalCents: orders.totalCents,
       feeCents: orderDeliveries.feeCents,
       cashTenderedCents: orderDeliveries.cashTenderedCents,
+      createdAt: orders.createdAt,
+      distanceKm: orderDeliveries.distanceKm,
       orderStatus: orders.status,
       deliveryStatus: orderDeliveries.status,
       readyAt: orderDeliveries.readyAt,

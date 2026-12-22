@@ -103,16 +103,44 @@ describe('helpers', () => {
 })
 
 describe('entregasOpeningDate', () => {
-  const base = { today: '2026-12-21', orderDate: '2026-12-22' }
+  const base = {
+    today: '2026-12-21',
+    orderDate: '2026-12-22',
+    hasOpenOutingToday: false,
+    waitingDates: [] as string[],
+  }
+  const open = (over: Partial<typeof base>) =>
+    entregasOpeningDate({ ...base, ...over })
   test('opens on today while an outing of today is open', () => {
-    expect(entregasOpeningDate({ ...base, hasOpenOutingToday: true })).toBe(
+    expect(
+      open({ hasOpenOutingToday: true, waitingDates: ['2026-12-22'] }),
+    ).toBe('2026-12-21')
+  })
+  test('opens on today when orders wait for today', () => {
+    expect(open({ waitingDates: ['2026-12-22', '2026-12-21'] })).toBe(
       '2026-12-21',
     )
   })
-  test('opens on the order delivery day otherwise', () => {
-    expect(entregasOpeningDate({ ...base, hasOpenOutingToday: false })).toBe(
-      '2026-12-22',
-    )
+  test('then on the order delivery day when orders wait for it', () => {
+    expect(
+      open({
+        orderDate: '2026-12-23',
+        waitingDates: ['2026-12-19', '2026-12-22', '2026-12-23'],
+      }),
+    ).toBe('2026-12-23')
+  })
+  test('then on the nearest later waiting day', () => {
+    expect(
+      open({ waitingDates: ['2026-12-28', '2026-12-19', '2026-12-24'] }),
+    ).toBe('2026-12-24')
+  })
+  test('then on the latest overdue waiting day', () => {
+    expect(
+      open({ waitingDates: ['2026-12-15', '2026-12-19', '2026-12-10'] }),
+    ).toBe('2026-12-19')
+  })
+  test('opens on the order delivery day when nothing waits', () => {
+    expect(open({})).toBe('2026-12-22')
   })
   test('localDate reads the warehouse calendar day', () => {
     expect(localDate(at('2026-12-22T03:00:00Z'), tz)).toBe('2026-12-21')

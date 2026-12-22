@@ -69,6 +69,15 @@ export const assignOrdersInput = deliveryPlanInput.extend({
   orderIds: z.array(id).min(1),
 })
 
+const orderBatchInput = z.object({ warehouseId: id, orderIds: z.array(id) })
+
+export const ordersReadyInput = orderBatchInput.extend({ ready: z.boolean() })
+
+export const moveOrdersInput = orderBatchInput.extend({
+  /** New delivery day, YYYY-MM-DD. */
+  date: z.string(),
+})
+
 export const unassignOrderInput = z.object({ orderId: id })
 
 export const warehouseInput = z.object({ warehouseId: id })

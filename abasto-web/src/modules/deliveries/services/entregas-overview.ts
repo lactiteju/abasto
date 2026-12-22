@@ -11,11 +11,13 @@ import {
   deliveryPlanRuns,
   deliveryPlanStops,
   deliveryPlans,
+  orderDeliveries,
 } from '#/modules/deliveries/db/schema'
 import {
   readDeliveryCutoff,
   readDeliveryEnabled,
 } from '#/modules/deliveries/services/delivery-settings'
+import { orders } from '#/modules/orders/db/schema'
 import { businessTimeZone, now } from '#/modules/orders/services/clock'
 import { riderAssignments } from '#/modules/riders/db/schema'
 import { listRiders } from '#/modules/riders/services/riders'
@@ -27,7 +29,7 @@ export type EntregasOverview = {
   warehouses: Array<{ id: string; name: string }>
   selectedId: string | null
   enabled: boolean
-  /** Day the page opens on: today while an outing of today is open, else the day a new order is delivered. */
+  /** Day the page opens on; see `entregasOpeningDate`. */
   defaultDate: string
   /** Selected warehouse; coordinates are null until the owner sets them. */
   warehouse: {
@@ -65,7 +67,7 @@ export async function getEntregasOverview(
     return { ...base, selectedId: null, warehouse: null, riders: [] }
   }
   const today = localDate(now(), businessTimeZone)
-  const [location, riders, open, openToday] = await Promise.all([
+  const [location, riders, open, openToday, waiting] = await Promise.all([
     db
       .select({
         latitude: warehousesTable.latitude,
@@ -105,6 +107,17 @@ export async function getEntregasOverview(
         ),
       )
       .limit(1),
+    db
+      .selectDistinct({ date: orderDeliveries.deliveryDate })
+      .from(orderDeliveries)
+      .innerJoin(orders, eq(orders.id, orderDeliveries.orderId))
+      .where(
+        and(
+          eq(orderDeliveries.warehouseId, selected.id),
+          eq(orderDeliveries.status, 'Pendiente'),
+          eq(orders.status, 'Reservado'),
+        ),
+      ),
   ])
   const onRoute = new Set(open.map(({ riderId }) => riderId))
   const { latitude, longitude } = location.at(0) ?? {
@@ -117,6 +130,7 @@ export async function getEntregasOverview(
       today,
       orderDate: base.defaultDate,
       hasOpenOutingToday: openToday.length > 0,
+      waitingDates: waiting.map(({ date }) => date),
     }),
     selectedId: selected.id,
     warehouse: { id: selected.id, name: selected.name, latitude, longitude },

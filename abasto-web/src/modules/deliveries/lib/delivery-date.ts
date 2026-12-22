@@ -70,15 +70,23 @@ export function localDate(now: Date, timeZone: string): string {
 
 /**
  * Day Entregas opens on: today while an outing of today is still open (stops
- * to deliver or delivered but not settled), otherwise the day a new order is
- * delivered, where staff review incoming orders.
+ * to deliver or delivered but not settled) or orders wait for today; else the
+ * day a new order is delivered when orders wait for it, the nearest later
+ * waiting day, or the latest overdue one. With nothing waiting, the day a new
+ * order is delivered, where staff review incoming orders.
  */
 export function entregasOpeningDate(input: {
   today: string
   orderDate: string
   hasOpenOutingToday: boolean
+  /** Days with open orders still waiting for a rider (to review or ready). */
+  waitingDates: ReadonlyArray<string>
 }): string {
-  return input.hasOpenOutingToday ? input.today : input.orderDate
+  const { today, orderDate, waitingDates } = input
+  if (input.hasOpenOutingToday || waitingDates.includes(today)) return today
+  if (waitingDates.includes(orderDate)) return orderDate
+  const sorted = [...waitingDates].sort()
+  return sorted.find((date) => date > today) ?? sorted.at(-1) ?? orderDate
 }
 
 /** The instant a local calendar date and time happen in a time zone. */
