@@ -5,6 +5,11 @@
  */
 import {
   appConfigSchema,
+  branchesSchema,
+  branchFieldsSchema,
+  branchIdParamsSchema,
+  branchPhotoMaxBytes,
+  branchSchema,
   cartPreviewSchema,
   cartRequestSchema,
   catalogSchema,
@@ -37,6 +42,13 @@ import {
   readJson,
 } from '#/modules/store/server/mobile-api'
 import { AppError } from '#/lib/errors'
+import {
+  createBranch,
+  deleteBranch,
+  listBranches,
+  setBranchPhoto,
+  updateBranch,
+} from '#/modules/customers/services/branches'
 import { clientKey, createRateLimiter } from '#/lib/rate-limit'
 import type { RateLimiter } from '#/lib/rate-limit'
 import type { ObjectStorage } from '#/lib/storage/object-storage'
@@ -385,3 +397,57 @@ export const deleteDevice = (request: Request, token: string) =>
     )
     return okSchema.parse({ ok: true })
   })(request)
+
+export const getBranches = mobileHandler(async ({ customer }) =>
+  branchesSchema.parse(await listBranches(customer.customerId)),
+)
+
+export const postBranch = mobileHandler(async ({ customer, request }) =>
+  branchSchema.parse(
+    await createBranch(
+      customer.customerId,
+      parseWith(branchFieldsSchema, await readJson(request)),
+    ),
+  ),
+)
+
+const branchIdOf = (branchId: string) =>
+  parseWith(branchIdParamsSchema, { branchId }).branchId
+
+export const postBranchUpdate = (request: Request, branchId: string) =>
+  mobileHandler(async ({ customer }) =>
+    branchSchema.parse(
+      await updateBranch(
+        customer.customerId,
+        branchIdOf(branchId),
+        parseWith(branchFieldsSchema, await readJson(request)),
+      ),
+    ),
+  )(request)
+
+export const deleteBranchEndpoint = (request: Request, branchId: string) =>
+  mobileHandler(async ({ customer }) => {
+    await deleteBranch(customer.customerId, branchIdOf(branchId))
+    return okSchema.parse({ ok: true })
+  })(request)
+
+/** Multipart: a `photo` image file of the branch's exterior. */
+export const branchPhotoPoster = (branchId: string, storage?: ObjectStorage) =>
+  mobileHandler(async ({ customer, request }) => {
+    const { photo } = await readPhotoForm(
+      request,
+      branchPhotoMaxBytes,
+      'Agrega la foto exterior.',
+    )
+    return branchSchema.parse(
+      await setBranchPhoto(
+        customer.customerId,
+        branchIdOf(branchId),
+        photo,
+        storage,
+      ),
+    )
+  })
+
+export const postBranchPhoto = (request: Request, branchId: string) =>
+  branchPhotoPoster(branchId)(request)
