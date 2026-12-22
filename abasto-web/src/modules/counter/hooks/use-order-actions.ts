@@ -38,12 +38,13 @@ export function useOrderActions() {
     pickup: async (
       orderId: string,
       payment: PickupPayment,
+      confirmExpired: boolean,
     ): Promise<
       { ok: true; data: PickupWithReceipt } | { ok: false; message: string }
     > => {
       try {
         const data = unwrap(
-          await counterPickupFn({ data: { orderId, payment } }),
+          await counterPickupFn({ data: { orderId, payment, confirmExpired } }),
         )
         await router.invalidate()
         toast.success('Pedido entregado.')
@@ -92,9 +93,10 @@ export function useOrderActions() {
       orderId: string,
       changes: Array<{ presentationId: string; quantity: number }>,
       add: Array<{ presentationId: string; quantity: number }>,
+      confirmExpired: boolean,
     ) =>
       run(
-        () => editOrderFn({ data: { orderId, changes, add } }),
+        () => editOrderFn({ data: { orderId, changes, add, confirmExpired } }),
         'Pedido actualizado.',
       ),
     cancel: (orderId: string) =>

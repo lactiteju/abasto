@@ -12,7 +12,7 @@ export type SellableLot = Pick<
 >
 
 /** Whether a lot is past its expiry day; one expiring today is not. */
-const isExpired = (lot: Pick<Lot, 'expiresOn'>, today: string) =>
+export const isExpired = (lot: Pick<Lot, 'expiresOn'>, today: string) =>
   lot.expiresOn !== null && lot.expiresOn < today
 
 /** Oldest received first; ties by id so the order is total. */

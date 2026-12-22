@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import {
   expiredLabel,
+  expiredInOrder,
+  findExpiredEditUse,
   findExpiredUse,
   withExpiredStock,
 } from '#/modules/counter/lib/expired-stock'
@@ -81,5 +83,71 @@ describe('expired stock at the counter', () => {
       },
     ])
     expect(use('2', '')).toMatchObject([{ quantity: 18 }])
+  })
+})
+
+describe('expired units in a reserved order', () => {
+  const allocation = (expiresOn: string | null, quantity: number) => ({
+    lotId: `${expiresOn}`,
+    lotCode: 'L',
+    expiresOn,
+    quantity,
+  })
+  const line = (allocations: Array<ReturnType<typeof allocation>>) => ({
+    presentationId: 'm1',
+    productId: 'm',
+    productName: 'Yoghurt Mango',
+    factor: 1,
+    quantity: allocations.reduce((sum, a) => sum + a.quantity, 0),
+    allocations,
+  })
+  const today = '2026-12-22'
+
+  test('a lot expiring today or without a date is not expired', () => {
+    expect(
+      expiredInOrder(
+        [line([allocation(today, 2), allocation(null, 3)])],
+        today,
+      ),
+    ).toEqual([])
+    expect(
+      expiredInOrder(
+        [line([allocation('2026-12-21', 4), allocation(today, 2)])],
+        today,
+      ),
+    ).toMatchObject([{ productName: 'Yoghurt Mango', quantity: 4 }])
+  })
+
+  test('an edit counts what current stock and freed current units cannot cover', () => {
+    const options = optionsOf(stock(5, 480))
+    const use = (held: ReturnType<typeof line>, quantity: string, boxes = '') =>
+      findExpiredEditUse(
+        [held],
+        [
+          {
+            presentationId: 'm1',
+            productId: 'm',
+            factor: 1,
+            original: held.quantity,
+            quantity,
+          },
+        ],
+        [{ presentationId: 'm24', quantity: boxes }],
+        options,
+        today,
+      )
+    const current = line([allocation('2099-01-01', 30)])
+    const mixed = line([
+      allocation('2020-01-01', 20),
+      allocation('2099-01-01', 10),
+    ])
+    expect(use(current, '35')).toEqual([])
+    expect(use(current, '36')).toMatchObject([{ quantity: 1 }])
+    // 30 current units freed plus 5 free cover the 24 of the box.
+    expect(use(current, '0', '1')).toEqual([])
+    // Only 10 of the 30 freed are current: 24 - (5 + 10).
+    expect(use(mixed, '0', '1')).toMatchObject([{ quantity: 9 }])
+    // Lowering, or saving without growth, asks nothing.
+    expect(use(mixed, '25')).toEqual([])
   })
 })

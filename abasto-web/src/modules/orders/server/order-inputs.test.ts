@@ -79,6 +79,8 @@ describe('order server function inputs', () => {
     expect(parseInput(pickupOrderInput, { orderId: 'o1' })).toEqual({
       orderId: 'o1',
     })
+    const confirmed = { orderId: 'o1', confirmExpired: true }
+    expect(parseInput(pickupOrderInput, confirmed)).toEqual(confirmed)
     const cash = { terms: 'contado' as const, tenderedCents: 5000 }
     expect(
       parseInput(pickupOrderInput, { orderId: 'o1', payment: cash }).payment,
@@ -102,6 +104,9 @@ describe('order server function inputs', () => {
       add: [{ presentationId: 'p2', quantity: 2 }],
     }
     expect(parseInput(editOrderInput, edit)).toEqual(edit)
+    const confirmed = { ...edit, confirmExpired: true }
+    expect(parseInput(editOrderInput, confirmed)).toEqual(confirmed)
+    expect(fails(editOrderInput, { ...edit, confirmExpired: 'si' })).toBe(true)
     expect(fails(editOrderInput, { ...edit, add: undefined })).toBe(true)
     expect(
       fails(editOrderInput, {

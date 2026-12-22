@@ -10,6 +10,7 @@ import {
   Td,
   Th,
 } from '#/modules/counter/components/data-table'
+import { ExpiredSaleDialog } from '#/modules/counter/components/expired-sale-dialog'
 import { PaymentStep } from '#/modules/counter/components/payment-step'
 import { RemissionNoteButton } from '#/modules/counter/components/remission-note-button'
 import { ReceiptView } from '#/modules/counter/components/receipt-view'
@@ -17,6 +18,8 @@ import { ReopenSaleButton } from '#/modules/counter/components/reopen-sale-butto
 import { StatusBadge } from '#/modules/counter/components/status-badge'
 import { messageOf } from '#/hooks/use-action-runner'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
+import { businessDate } from '#/lib/utils/format'
+import { expiredInOrder } from '#/modules/counter/lib/expired-stock'
 import {
   appliedRuleLabel,
   deliveryDayLabel,
@@ -66,6 +69,8 @@ export function OrderViewDialog({
   const [busy, setBusy] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [paying, setPaying] = useState(startPaying)
+  /** The cashier accepted delivering the order's past-expiry units. */
+  const [confirmExpired, setConfirmExpired] = useState(false)
   const [adding, setAdding] = useState(false)
   const [receipt, setReceipt] = useState<PickupWithReceipt>()
 
@@ -110,6 +115,7 @@ export function OrderViewDialog({
   }
   const allowed = availableActions(order.status, order.fulfillment)
   const gate = chargeGate(order.status, drawerOpen, order.fulfillment)
+  const expired = expiredInOrder(order.lines, businessDate(now))
   const showRules = hasCustomerRule(order.lines)
 
   return (
@@ -207,17 +213,32 @@ export function OrderViewDialog({
           sellable={sellable}
           onSaved={(updated) => {
             setOrder(updated)
+            setConfirmExpired(false)
             setAdding(false)
           }}
           onCancel={() => setAdding(false)}
+        />
+      ) : paying && allowed.pickup && expired.length > 0 && !confirmExpired ? (
+        <ExpiredSaleDialog
+          items={expired}
+          title="¿Entregar producto vencido?"
+          description="Este pedido lleva producto con la caducidad pasada:"
+          confirmLabel="Entregar vencido"
+          onConfirm={() => setConfirmExpired(true)}
+          onClose={() => setPaying(false)}
         />
       ) : paying && allowed.pickup ? (
         <PaymentStep
           totalCents={order.totalCents}
           drawerOpen={drawerOpen}
-          confirm={(payment) => actions.pickup(order.id, payment)}
+          confirm={(payment) =>
+            actions.pickup(order.id, payment, confirmExpired)
+          }
           onPaid={setReceipt}
-          onBack={() => setPaying(false)}
+          onBack={() => {
+            setPaying(false)
+            setConfirmExpired(false)
+          }}
         />
       ) : (
         <div className="flex flex-wrap items-center gap-3">
