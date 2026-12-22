@@ -19,9 +19,10 @@ import { OwnerToolbar } from '#/modules/reports/components/owner/owner-toolbar'
 import { PeriodKpis } from '#/modules/reports/components/owner/period-kpis'
 import { SalesBreakdown } from '#/modules/reports/components/owner/sales-breakdown'
 import { downloadRangeExcel } from '#/modules/reports/components/monthly/monthly-excel-download'
-import type { MonthlyExcelKind } from '#/modules/reports/components/monthly/monthly-excel-download'
+import { downloadSupplierExcel } from '#/modules/reports/components/owner/supplier-excel-download'
 import { monthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import { DownloadMenu } from '#/modules/reports/components/owner/download-menu'
+import type { ExcelKind } from '#/modules/reports/components/owner/download-menu'
 import { SalesReportDialog } from '#/modules/reports/components/sales-report/sales-report-dialog'
 import { SalesReportSection } from '#/modules/reports/components/sales-report/sales-report-section'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
@@ -132,17 +133,19 @@ export function OwnerReportsPage({
     .join(' · ')
   // The Excel files cover the period on screen, up to today.
   const excel = data && excelRange(data.sales.range, businessDate())
-  const downloadExcel = async (kind: MonthlyExcelKind) => {
+  const downloadExcel = async (kind: ExcelKind) => {
     if (!excel) return
-    await downloadRangeExcel(
-      kind,
-      {
-        ...excel.range,
-        warehouseId: search.almacen,
-        supplierId: search.proveedor,
-      },
-      monthlyExportMeta(business.name, scope, userName),
-    )
+    const filters = {
+      ...excel.range,
+      warehouseId: search.almacen,
+      supplierId: search.proveedor,
+    }
+    const meta = monthlyExportMeta(business.name, scope, userName)
+    if (kind === 'entries' || kind === 'cost') {
+      await downloadSupplierExcel(kind, filters, meta)
+    } else {
+      await downloadRangeExcel(kind, filters, meta)
+    }
   }
   const description = [
     warehouse?.name ?? 'Todos los almacenes',
@@ -166,6 +169,10 @@ export function OwnerReportsPage({
               excel
                 ? {
                     label: excel.label,
+                    dayLabel: longRangeLabel({
+                      from: excel.range.to,
+                      to: excel.range.to,
+                    }),
                     tooLong: excel.tooLong,
                     onDownload: downloadExcel,
                   }
