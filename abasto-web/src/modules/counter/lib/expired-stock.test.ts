@@ -150,4 +150,25 @@ describe('expired units in a reserved order', () => {
     // Lowering, or saving without growth, asks nothing.
     expect(use(mixed, '25')).toEqual([])
   })
+
+  test('an edit asks when it takes again the expired units it frees', () => {
+    // Nothing is free: the order holds 1 box and 13 pieces, 12 of them expired.
+    const edit = (presentationId: string, factor: number) => ({
+      presentationId,
+      productId: 'm',
+      factor,
+    })
+    expect(
+      findExpiredEditUse(
+        [line([allocation('2020-01-01', 12), allocation('2099-01-01', 1)])],
+        [
+          { ...edit('m1', 1), original: 13, quantity: '1' },
+          { ...edit('m12', 12), original: 1, quantity: '2' },
+        ],
+        [],
+        optionsOf(stock(0, 0)),
+        today,
+      ),
+    ).toMatchObject([{ productName: 'Yoghurt Mango', quantity: 12 }])
+  })
 })
