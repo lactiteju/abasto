@@ -18,6 +18,7 @@ import { NewOutingDialog } from '#/modules/outings/components/new-outing-dialog'
 import { OutingMap } from '#/modules/outings/components/outing-map'
 import { SaleDialogs } from '#/modules/outings/components/sale-dialogs'
 import { SaleOutingRow } from '#/modules/outings/components/sale-outing-row'
+import { WaitingOrders } from '#/modules/outings/components/waiting-orders'
 import { useDeliveryOutings } from '#/modules/outings/hooks/use-delivery-outings'
 import { useSaleActions } from '#/modules/outings/hooks/use-sale-actions'
 import { outingList } from '#/modules/outings/lib/outing-view'
@@ -93,6 +94,9 @@ export function SalidasTab({
             ? 'La caja de este almacén está cerrada. Puedes asignar, pero para liquidar una salida necesitas abrirla en Ventas.'
             : 'La caja de este almacén está cerrada. Para liquidar una salida necesitarás abrirla en Ventas.'}
         </WarningInline>
+      )}
+      {deliveryEnabled && (
+        <WaitingOrders warehouseId={warehouse.id} onViewOrders={onViewOrders} />
       )}
       {origin && mapped.size > 0 && (
         <OutingMap

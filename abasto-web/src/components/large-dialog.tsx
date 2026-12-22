@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { XIcon } from 'lucide-react'
 
@@ -24,6 +24,8 @@ type LargeDialogProps = {
   wide?: boolean
   /** Takes almost the whole viewport (implies wide gutters). */
   full?: boolean
+  /** Where focus starts; the first control by default. */
+  initialFocus?: ComponentProps<typeof DialogContent>['initialFocus']
   children: ReactNode
 }
 
@@ -34,6 +36,7 @@ export function LargeDialog({
   onClose,
   wide = false,
   full = false,
+  initialFocus,
   children,
 }: LargeDialogProps) {
   wide ||= full
@@ -45,6 +48,7 @@ export function LargeDialog({
       <DialogContent
         showCloseButton={false}
         maximizable={false}
+        initialFocus={initialFocus}
         data-maximized={maximized || undefined}
         className={cn(
           // The content never scrolls: the header and the close button stay put while the body scrolls.

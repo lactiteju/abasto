@@ -3,17 +3,20 @@ import { TruckIcon } from 'lucide-react'
 
 import { DayControls } from '#/modules/deliveries/components/day-controls'
 import { DeliveryOrdersTab } from '#/modules/deliveries/components/delivery-orders-tab'
+import { useDeliveryDays } from '#/modules/deliveries/hooks/use-delivery-orders'
 import type { EntregasOverview } from '#/modules/deliveries/services/entregas-overview'
+import { businessDate } from '#/modules/orders/services/clock'
 import { WarehouseLocationPicker } from '#/modules/routes/components/warehouse-location-picker'
 
 type Props = {
   overview: EntregasOverview
   date: string
   onDateChange: (date: string) => void
+  onOuting: (runId: string) => void
 }
 
 /** Home delivery orders of one day, or why they cannot be planned yet. */
-export function PedidosTab({ overview, date, onDateChange }: Props) {
+export function PedidosTab({ overview, date, onDateChange, onOuting }: Props) {
   const router = useRouter()
   const { warehouse } = overview
   if (!warehouse) return null
@@ -42,13 +45,41 @@ export function PedidosTab({ overview, date, onDateChange }: Props) {
     )
   }
   return (
+    <DayOrders
+      warehouseId={warehouse.id}
+      riders={overview.riders}
+      date={date}
+      onDateChange={onDateChange}
+      onOuting={onOuting}
+    />
+  )
+}
+
+function DayOrders({
+  warehouseId,
+  riders,
+  date,
+  onDateChange,
+  onOuting,
+}: Omit<Props, 'overview'> & {
+  warehouseId: string
+  riders: EntregasOverview['riders']
+}) {
+  const days = useDeliveryDays(warehouseId).data ?? {
+    today: businessDate(),
+    days: [],
+  }
+  return (
     <>
-      <DayControls date={date} onDateChange={onDateChange} />
+      <DayControls days={days} date={date} onDateChange={onDateChange} />
       <DeliveryOrdersTab
-        key={`${warehouse.id}:${date}`}
-        warehouseId={warehouse.id}
+        key={`${warehouseId}:${date}`}
+        warehouseId={warehouseId}
         date={date}
-        riders={overview.riders}
+        today={days.today}
+        riders={riders}
+        onOuting={onOuting}
+        onDateChange={onDateChange}
       />
     </>
   )

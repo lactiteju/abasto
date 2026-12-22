@@ -53,9 +53,11 @@ anterior a la entrega. La app muestra la fecha al confirmar.
    «A domicilio», su ubicación → ve envío y fecha → confirma. El pedido queda
    _Reservado_ y _Pendiente_.
 2. **Staff revisa** (consola, dueño o `laura`, módulo **Rutas** → pestaña
-   _Pedidos_, fecha de entrega): abre los productos del pedido, baja la cantidad
-   o quita lo que no hay, y pulsa **Marcar listo**.
-3. **Asigna repartidor**: selecciona pedidos listos → **Asignar a repartidor**
+   _Pedidos_; los días con pedidos abiertos salen como botones, los atrasados en
+   rojo con **Pasar a hoy**): pulsa **Revisar N pedidos**, baja la cantidad o quita
+   lo que no hay, y **Marcar listo y seguir** hasta terminar. También se pueden
+   elegir varios en la lista y **Marcar listos** de una vez.
+3. **Asigna repartidor**: **Asignar N listos**, o elige algunos → **Asignar a repartidor**
    (`rosa` o `juan`; deben estar libres, sin reparto en ruta). Se calcula la ruta
    óptima con OSRM y los pedidos pasan a _Asignado_ (el repartidor los ve al salir). La pestaña _Salidas_ las lista
    y muestra su mapa por color.

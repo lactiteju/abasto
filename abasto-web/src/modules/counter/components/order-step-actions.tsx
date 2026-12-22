@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -44,6 +45,7 @@ export function OrderStepActions({
   onCharge,
 }: OrderStepActionsProps) {
   const actions = useDeliveryActions()
+  const navigate = useNavigate()
   const [confirming, setConfirming] = useState<'deliver' | 'cancel'>()
   const step = orderNextStep(order, delivery)
   const code = orderCode(order.id)
@@ -55,6 +57,19 @@ export function OrderStepActions({
 
   const extraItems: Array<RowMenuItem> = delivery
     ? [
+        {
+          key: 'rutas',
+          label: 'Ver en Rutas › Pedidos',
+          onSelect: () =>
+            void navigate({
+              to: '/rutas',
+              search: {
+                almacen: order.warehouseId,
+                vista: 'pedidos',
+                fecha: delivery.deliveryDate,
+              },
+            }),
+        },
         {
           key: 'cancel',
           label: 'Cancelar pedido',

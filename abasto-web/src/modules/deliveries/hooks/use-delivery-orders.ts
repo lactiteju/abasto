@@ -6,14 +6,18 @@ import { runAction } from '#/hooks/use-action-runner'
 import type { ActionOptions } from '#/hooks/use-action-runner'
 import { unwrap } from '#/lib/boundary'
 import type { Result } from '#/lib/boundary'
+import { formatPlanDate } from '#/modules/deliveries/lib/plan-view'
 import type {
   StopFailAction,
   StopFailReason,
 } from '#/modules/deliveries/lib/stop-marks'
 import {
   assignOrdersFn,
+  deliveryDaysFn,
   deliveryOrdersFn,
+  moveOrdersFn,
   setOrderReadyFn,
+  setOrdersReadyFn,
   settleRiderFn,
   unassignOrderFn,
   unsettledDeliveriesFn,
@@ -23,18 +27,31 @@ import {
   markStopFailedFn,
 } from '#/modules/deliveries/server/delivery-plans'
 import { editOrderFn, orderDetailFn } from '#/modules/orders/server/orders'
+import { liveRefetch } from '#/modules/riders/hooks/use-rider-live'
 
 const ordersKey = (warehouseId: string, date: string) =>
   ['delivery-orders', warehouseId, date] as const
 const unsettledKey = (warehouseId: string) =>
   ['delivery-unsettled', warehouseId] as const
 
-/** The day's delivery orders with their stage. */
+/** The day's delivery orders with their stage; new ones arrive on their own. */
 export function useDeliveryOrders(warehouseId: string, date: string) {
   return useQuery({
     queryKey: ordersKey(warehouseId, date),
+    ...liveRefetch,
     queryFn: async () =>
       unwrap(await deliveryOrdersFn({ data: { warehouseId, date } })),
+  })
+}
+
+/** Days with open delivery orders and how many wait for a rider. */
+export function useDeliveryDays(warehouseId: string, enabled = true) {
+  return useQuery({
+    queryKey: ['delivery-days', warehouseId],
+    enabled,
+    ...liveRefetch,
+    queryFn: async () =>
+      unwrap(await deliveryDaysFn({ data: { warehouseId } })),
   })
 }
 
@@ -110,6 +127,17 @@ export function useDeliveryOrderActions(warehouseId: string, date: string) {
     setReady: (orderId: string, ready: boolean) =>
       run(() => setOrderReadyFn({ data: { orderId, ready } }), {
         success: ready ? 'Pedido listo.' : 'Pedido regresado a revisión.',
+      }),
+    // No toast: the selection bar shows the result where the next press goes.
+    setManyReady: (orderIds: string[]) =>
+      run(
+        () =>
+          setOrdersReadyFn({ data: { warehouseId, orderIds, ready: true } }),
+        {},
+      ),
+    moveToDay: (orderIds: string[], day: string) =>
+      run(() => moveOrdersFn({ data: { warehouseId, orderIds, date: day } }), {
+        success: `${orderIds.length === 1 ? 'Pedido pasado' : `${orderIds.length} pedidos pasados`} al ${formatPlanDate(day)}.`,
       }),
     assign: (riderId: string, orderIds: string[]) =>
       run(

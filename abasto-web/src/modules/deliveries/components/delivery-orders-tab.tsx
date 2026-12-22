@@ -1,45 +1,74 @@
 import { useMemo, useState } from 'react'
-import { PackageIcon, TruckIcon } from 'lucide-react'
+import { ClipboardCheckIcon, TruckIcon } from 'lucide-react'
 
-import { CellNote, DataTable, TableWrap, Td, Th } from '#/components/data-table'
-import { RowActionsMenu } from '#/components/row-actions-menu'
-import { StatusBadge } from '#/components/status-badge'
+import { FilterTabs } from '#/components/filter-tabs'
+import { SearchBox } from '#/components/search-box'
 import { AssignRiderDialog } from '#/modules/deliveries/components/assign-rider-dialog'
 import { CorrectStopDialog } from '#/modules/deliveries/components/correct-stop-dialog'
-import { UnsettledDeliveries } from '#/modules/deliveries/components/unsettled-deliveries'
+import { DeliveryOrderList } from '#/modules/deliveries/components/delivery-order-list'
 import { DeliveryProductsDialog } from '#/modules/deliveries/components/delivery-products-dialog'
+import { MoveDayDialog } from '#/modules/deliveries/components/move-day-dialog'
+import { OrderSelectionBar } from '#/modules/deliveries/components/order-selection-bar'
+import { UnsettledDeliveries } from '#/modules/deliveries/components/unsettled-deliveries'
 import {
   useDeliveryOrderActions,
   useDeliveryOrders,
 } from '#/modules/deliveries/hooks/use-delivery-orders'
-import { isAssignable, isEditable } from '#/modules/deliveries/lib/order-stage'
+import {
+  countByFilter,
+  filterOrders,
+  nextToReview,
+  openingFilter,
+  orderFilters,
+} from '#/modules/deliveries/lib/order-list-view'
+import type { OrderFilter } from '#/modules/deliveries/lib/order-list-view'
+import { isEditable } from '#/modules/deliveries/lib/order-stage'
 import type { DeliveryOrderRow } from '#/modules/deliveries/services/delivery-orders'
 import type { EntregasOverview } from '#/modules/deliveries/services/entregas-overview'
 import { ActionButton } from '#/modules/inventory/components/action-button'
-import { formatCents } from '#/modules/pricing/lib/money'
+import { EmptyPanel } from '#/modules/inventory/components/empty-panel'
 
 type Props = {
   warehouseId: string
   date: string
+  /** Business day of the server. */
+  today: string
   riders: EntregasOverview['riders']
+  onOuting: (runId: string) => void
+  onDateChange: (date: string) => void
 }
 
 type Open =
-  | { kind: 'products'; orderId: string }
-  | { kind: 'correct'; orderId: string }
-  | { kind: 'assign' }
+  | { kind: 'products' | 'correct'; orderId: string }
+  | { kind: 'assign' | 'move'; orderIds: ReadonlyArray<string> }
 
-/** Pedidos tab: the day's delivery orders, review, ready flag and hand-off to riders. */
-export function DeliveryOrdersTab({ warehouseId, date, riders }: Props) {
+const idsOf = (rows: ReadonlyArray<DeliveryOrderRow>) =>
+  rows.map(({ orderId }) => orderId)
+
+const emptyText: Record<OrderFilter, string> = {
+  waiting: 'No queda ningún pedido por salir este día.',
+  out: 'Ningún repartidor lleva pedidos de este día.',
+  done: 'Todavía no se termina ninguna entrega de este día.',
+  all: 'No hay pedidos.',
+}
+
+/** Pedidos tab: review the day's delivery orders, mark them ready and hand them to riders. */
+export function DeliveryOrdersTab({
+  warehouseId,
+  date,
+  today,
+  riders,
+  onOuting,
+  onDateChange,
+}: Props) {
   const query = useDeliveryOrders(warehouseId, date)
   const actions = useDeliveryOrderActions(warehouseId, date)
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+  const [chosenFilter, setChosenFilter] = useState<OrderFilter>()
+  const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Open>()
   const rows = useMemo(() => query.data ?? [], [query.data])
-  const selectable = useMemo(
-    () => rows.filter((row) => isAssignable(row.stage)),
-    [rows],
-  )
+
   if (query.isPending) {
     return (
       <p role="status" className="text-sm text-ink-muted">
@@ -49,194 +78,210 @@ export function DeliveryOrdersTab({ warehouseId, date, riders }: Props) {
   }
   if (query.isError) {
     return (
-      <p role="alert" className="text-sm text-[#a3173f]">
-        No pudimos cargar los pedidos. Intenta de nuevo.
-      </p>
+      <div role="alert" className="grid justify-items-start gap-3 text-sm">
+        <p className="text-[#a3173f]">No pudimos cargar los pedidos.</p>
+        <ActionButton onClick={() => void query.refetch()}>
+          Intentar de nuevo
+        </ActionButton>
+      </div>
     )
   }
-  const chosen = selectable.filter((row) => picked.has(row.orderId))
+
+  const counts = countByFilter(rows)
+  const filter = chosenFilter ?? openingFilter(counts)
+  const shown = filterOrders(rows, filter, search)
+  const waiting = rows.filter(({ stage }) => isEditable(stage))
+  const toReview = waiting.filter(({ stage }) => stage.kind === 'review')
+  const ready = waiting.filter(({ stage }) => stage.kind === 'ready')
+  const chosen = shown.filter(
+    (row) => isEditable(row.stage) && picked.has(row.orderId),
+  )
   const rowOf = (id: string) => rows.find((row) => row.orderId === id)
-  const toggle = (id: string) => {
+  const rowsOf = (ids: ReadonlyArray<string>) =>
+    waiting.filter(({ orderId }) => ids.includes(orderId))
+  const close = () => setOpen(undefined)
+  const finish = () => {
+    close()
+    setPicked(new Set())
+  }
+  const pick = (ids: ReadonlyArray<string>, on: boolean) => {
     const next = new Set(picked)
-    if (!next.delete(id)) next.add(id)
+    for (const id of ids) {
+      if (on) next.add(id)
+      else next.delete(id)
+    }
     setPicked(next)
   }
-  const dialogRow = open && open.kind !== 'assign' ? rowOf(open.orderId) : null
-  const freeRiders = riders.filter((rider) => !rider.onRoute)
+  const openRow = open && 'orderId' in open ? rowOf(open.orderId) : undefined
+  const openRows = open && 'orderIds' in open ? rowsOf(open.orderIds) : []
+  const late = date < today && waiting.length > 0
 
   return (
-    <div className="grid gap-4">
-      <UnsettledDeliveries warehouseId={warehouseId} />
-      <div className="flex flex-wrap items-center gap-3">
-        <ActionButton
-          tone="primary"
-          disabled={!chosen.length}
-          onClick={() => setOpen({ kind: 'assign' })}
-        >
-          <TruckIcon size={18} />
-          Asignar a repartidor{chosen.length ? ` (${chosen.length})` : ''}
-        </ActionButton>
-        <span className="text-xs text-ink-muted">
-          Marca como listos los pedidos que ya revisaste para poder asignarlos.
-        </span>
-      </div>
-      {rows.length === 0 ? (
-        <div className="rounded-[12px] border border-dashed border-[#e6dfeb] bg-white p-5 text-sm text-ink-muted">
-          <PackageIcon size={20} aria-hidden="true" className="mb-2" />
-          No hay pedidos a domicilio para este día. Llegan cuando los clientes
-          piden desde la tienda o la app.
+    <div>
+      <UnsettledDeliveries warehouseId={warehouseId} className="mb-4" />
+      {late && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[10px] bg-[#fbeae7] p-3 pl-4 text-sm text-[#8f2f27]">
+          <p className="min-w-0 flex-1 basis-60">
+            {waiting.length === 1
+              ? '1 pedido se quedó sin salir este día.'
+              : `${waiting.length} pedidos se quedaron sin salir este día.`}
+          </p>
+          <ActionButton
+            disabled={actions.pending}
+            onClick={async () => {
+              const moved = await actions.moveToDay(idsOf(waiting), today)
+              if (moved) onDateChange(today)
+            }}
+          >
+            Pasar a hoy
+          </ActionButton>
         </div>
+      )}
+      {rows.length === 0 ? (
+        <EmptyPanel
+          title="Sin pedidos para este día"
+          description="Llegan solos cuando los clientes piden a domicilio desde la tienda o la app."
+        />
       ) : (
-        <TableWrap className="rounded-xl border border-[#f1ebe5]">
-          <DataTable>
-            <thead>
-              <tr>
-                <Th>
-                  <span className="sr-only">Elegir</span>
-                </Th>
-                <Th>Cliente</Th>
-                <Th>Dirección</Th>
-                <Th>Productos</Th>
-                <Th>Total</Th>
-                <Th>Estado</Th>
-                <Th>
-                  <span className="sr-only">Acciones</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <OrderRow
-                  key={row.orderId}
-                  row={row}
-                  checked={picked.has(row.orderId)}
-                  onToggle={() => toggle(row.orderId)}
-                  onProducts={() =>
-                    setOpen({ kind: 'products', orderId: row.orderId })
+        <>
+          {waiting.length > 0 && (
+            <div className="mb-4 flex flex-wrap gap-2.5">
+              {toReview.length > 0 && (
+                <ActionButton
+                  tone="primary"
+                  onClick={() =>
+                    setOpen({ kind: 'products', orderId: toReview[0].orderId })
                   }
-                  onCorrect={() =>
-                    setOpen({ kind: 'correct', orderId: row.orderId })
+                >
+                  <ClipboardCheckIcon size={18} aria-hidden />
+                  {toReview.length === 1
+                    ? 'Revisar 1 pedido'
+                    : `Revisar ${toReview.length} pedidos`}
+                </ActionButton>
+              )}
+              {ready.length > 0 && (
+                <ActionButton
+                  tone={toReview.length ? 'secondary' : 'primary'}
+                  onClick={() =>
+                    setOpen({ kind: 'assign', orderIds: idsOf(ready) })
                   }
-                  onUnassign={() => void actions.unassign(row.orderId)}
-                  pending={actions.pending}
-                />
-              ))}
-            </tbody>
-          </DataTable>
-        </TableWrap>
+                >
+                  <TruckIcon size={18} aria-hidden />
+                  {ready.length === 1
+                    ? 'Asignar 1 listo'
+                    : `Asignar ${ready.length} listos`}
+                </ActionButton>
+              )}
+            </div>
+          )}
+          <div className="mb-4 flex flex-col gap-3 tablet:flex-row tablet:items-end tablet:justify-between tablet:gap-6">
+            <FilterTabs
+              label="Filtrar pedidos"
+              options={orderFilters.map((option) => ({
+                ...option,
+                count: counts[option.value],
+              }))}
+              value={filter}
+              onChange={setChosenFilter}
+            />
+            <div className="flex tablet:w-72">
+              <SearchBox
+                value={search}
+                onChange={setSearch}
+                label="Buscar pedido"
+                placeholder="Cliente, código o dirección"
+              />
+            </div>
+          </div>
+          {shown.length ? (
+            <DeliveryOrderList
+              rows={shown}
+              picked={picked}
+              onPick={pick}
+              pending={actions.pending}
+              onProducts={({ orderId }) =>
+                setOpen({ kind: 'products', orderId })
+              }
+              onAssign={({ orderId }) =>
+                setOpen({ kind: 'assign', orderIds: [orderId] })
+              }
+              onReady={({ orderId }, next) =>
+                void actions.setReady(orderId, next)
+              }
+              onMove={({ orderId }) =>
+                setOpen({ kind: 'move', orderIds: [orderId] })
+              }
+              onCorrect={({ orderId }) => setOpen({ kind: 'correct', orderId })}
+              onUnassign={({ orderId }) => void actions.unassign(orderId)}
+              onOuting={onOuting}
+            />
+          ) : (
+            <p className="rounded-xl border border-dashed border-[#e6dfeb] bg-white p-6 text-sm text-ink-muted">
+              {search
+                ? `Ningún pedido coincide con «${search}».`
+                : emptyText[filter]}
+            </p>
+          )}
+          <OrderSelectionBar
+            orders={chosen}
+            pending={actions.pending}
+            onReady={() => {
+              const review = chosen.filter(
+                ({ stage }) => stage.kind === 'review',
+              )
+              void actions.setManyReady(idsOf(review))
+            }}
+            onAssign={() =>
+              setOpen({ kind: 'assign', orderIds: idsOf(chosen) })
+            }
+            onMove={() => setOpen({ kind: 'move', orderIds: idsOf(chosen) })}
+            onClear={() => setPicked(new Set())}
+          />
+        </>
       )}
-      {open?.kind === 'products' && dialogRow && (
+      {open?.kind === 'products' && openRow && (
         <DeliveryProductsDialog
-          key={dialogRow.orderId}
-          row={dialogRow}
+          key={openRow.orderId}
+          row={openRow}
           warehouseId={warehouseId}
           date={date}
-          editable={isEditable(dialogRow.stage)}
-          onClose={() => setOpen(undefined)}
+          editable={isEditable(openRow.stage)}
+          left={toReview.filter((row) => row !== openRow).length}
+          onReviewed={() => {
+            const next = nextToReview(rows, openRow.orderId)
+            setOpen(next && { kind: 'products', orderId: next.orderId })
+          }}
+          onClose={close}
         />
       )}
-      {open?.kind === 'correct' && dialogRow && (
+      {open?.kind === 'correct' && openRow && (
         <CorrectStopDialog
-          row={dialogRow}
+          row={openRow}
           warehouseId={warehouseId}
           date={date}
-          onClose={() => setOpen(undefined)}
+          onClose={close}
         />
       )}
-      {open?.kind === 'assign' && (
+      {open?.kind === 'assign' && openRows.length > 0 && (
         <AssignRiderDialog
           warehouseId={warehouseId}
           date={date}
-          orders={chosen}
-          riders={freeRiders}
-          onClose={() => {
-            setOpen(undefined)
-            setPicked(new Set())
-          }}
+          orders={openRows}
+          riders={riders}
+          onAssigned={finish}
+          onClose={close}
+        />
+      )}
+      {open?.kind === 'move' && openRows.length > 0 && (
+        <MoveDayDialog
+          warehouseId={warehouseId}
+          date={date}
+          today={today}
+          orders={openRows}
+          onMoved={finish}
+          onClose={close}
         />
       )}
     </div>
-  )
-}
-
-function OrderRow({
-  row,
-  checked,
-  onToggle,
-  onProducts,
-  onCorrect,
-  onUnassign,
-  pending,
-}: {
-  row: DeliveryOrderRow
-  checked: boolean
-  onToggle: () => void
-  onProducts: () => void
-  onCorrect: () => void
-  onUnassign: () => void
-  pending: boolean
-}) {
-  const kind = row.stage.kind
-  const items = [
-    ...(row.stop?.status === 'Pendiente'
-      ? [{ key: 'correct', label: 'Corregir…', onSelect: onCorrect }]
-      : []),
-    ...(kind === 'assigned'
-      ? [
-          {
-            key: 'unassign',
-            label: 'Quitar del repartidor',
-            disabled: pending,
-            onSelect: onUnassign,
-          },
-        ]
-      : []),
-  ]
-  return (
-    <tr>
-      <Td>
-        <input
-          type="checkbox"
-          className="size-4 accent-[#5b2a86]"
-          aria-label={`Elegir pedido de ${row.customerName}`}
-          disabled={!isAssignable(row.stage)}
-          checked={checked}
-          onChange={onToggle}
-        />
-      </Td>
-      <Td>
-        <strong className="font-semibold">{row.customerName}</strong>
-        <CellNote>{row.phone}</CellNote>
-      </Td>
-      <Td className="whitespace-normal">{row.address}</Td>
-      <Td>
-        {row.quantity} {row.quantity === 1 ? 'pieza o caja' : 'piezas o cajas'}
-        <CellNote>
-          {row.lineCount} {row.lineCount === 1 ? 'producto' : 'productos'}
-        </CellNote>
-      </Td>
-      <Td>
-        {formatCents(row.totalCents)}
-        {row.cashTenderedCents !== null && (
-          <CellNote>Paga con {formatCents(row.cashTenderedCents)}</CellNote>
-        )}
-      </Td>
-      <Td>
-        <StatusBadge tone={row.stage.tone}>{row.stage.label}</StatusBadge>
-        {row.stop?.reason && <CellNote>{row.stop.reason}</CellNote>}
-      </Td>
-      <Td>
-        <span className="flex items-center gap-2">
-          <ActionButton className="min-h-9 px-3" onClick={onProducts}>
-            <PackageIcon size={16} />
-            Productos
-          </ActionButton>
-          <RowActionsMenu
-            label={`Más acciones de ${row.customerName}`}
-            items={items}
-          />
-        </span>
-      </Td>
-    </tr>
   )
 }

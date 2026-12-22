@@ -26,6 +26,10 @@ type Props = {
   warehouseId: string
   date: string
   editable: boolean
+  /** Other orders of the day still to review. */
+  left: number
+  /** The order was marked ready: show the next one, or close. */
+  onReviewed: () => void
   onClose: () => void
 }
 
@@ -35,6 +39,8 @@ export function DeliveryProductsDialog({
   warehouseId,
   date,
   editable,
+  left,
+  onReviewed,
   onClose,
 }: Props) {
   const query = useOrderDetail(row.orderId)
@@ -62,6 +68,8 @@ export function DeliveryProductsDialog({
       warehouseId={warehouseId}
       date={date}
       editable={editable}
+      left={left}
+      onReviewed={onReviewed}
       onClose={onClose}
     />
   )
@@ -73,6 +81,8 @@ function ReviewBody({
   warehouseId,
   date,
   editable,
+  left,
+  onReviewed,
   onClose,
 }: Props & { order: OrderDetail }) {
   const actions = useDeliveryOrderActions(warehouseId, date)
@@ -83,23 +93,42 @@ function ReviewBody({
   const total = reviewTotal(lines, order.deliveryFeeCents)
   const edited = lines.some((line) => parseReview(line) !== line.original)
 
+  const reviewing = editable && row.stage.kind === 'review'
+
   const patch = (index: number, quantity: string) =>
     setLines(lines.map((l, i) => (i === index ? { ...l, quantity } : l)))
 
+  /** Saves the edited quantities; false when they are not valid or were refused. */
   async function save() {
     const parsed = reviewChanges(lines)
-    if (parsed.error) return setError(parsed.error)
-    setError(null)
-    if (parsed.changes?.length) {
-      await actions.editLines(order.id, parsed.changes)
+    if (parsed.error) {
+      setError(parsed.error)
+      return false
     }
+    setError(null)
+    if (!parsed.changes?.length) return true
+    return Boolean(await actions.editLines(order.id, parsed.changes))
+  }
+
+  async function finishReview() {
+    if (!(await save())) return
+    if (await actions.setReady(order.id, true)) onReviewed()
   }
 
   return (
     <LargeDialog
       wide
       title={`Pedido de ${row.customerName}`}
-      description={`${row.address} · ${row.stage.label}`}
+      description={[
+        row.address,
+        row.references,
+        row.stage.label,
+        reviewing && left > 0 ? `${left} más por revisar` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      // Enter confirms a complete order; quantities change only on purpose.
+      initialFocus={reviewing ? '[data-review-done]' : undefined}
       onClose={onClose}
     >
       <TableWrap className="max-h-[28rem] overflow-y-auto rounded-xl border border-[#f1ebe5]">
@@ -107,10 +136,10 @@ function ReviewBody({
           <thead className="sticky top-0 z-10">
             <tr>
               <Th>Producto</Th>
-              <Th>Presentación</Th>
+              <Th className="max-md:hidden">Presentación</Th>
               <Th>Cantidad</Th>
-              <Th>Precio</Th>
-              <Th>Importe</Th>
+              <Th className="max-md:hidden">Precio</Th>
+              <Th className="max-md:hidden">Importe</Th>
               {editable && (
                 <Th>
                   <span className="sr-only">Quitar</span>
@@ -125,9 +154,9 @@ function ReviewBody({
               const removed = quantity === 0
               return (
                 <tr key={detail.id}>
-                  <Td>
+                  <Td className="first:min-w-0 md:first:min-w-[170px]">
                     <span className="flex items-stretch gap-3">
-                      <span className="flex min-h-[72px] w-[72px] shrink-0 items-center justify-center self-stretch overflow-hidden rounded-lg bg-[#faf9f7]">
+                      <span className="flex min-h-[72px] w-[72px] shrink-0 max-md:min-h-12 max-md:w-12 items-center justify-center self-stretch overflow-hidden rounded-lg bg-[#faf9f7]">
                         <ProductImage
                           src={detail.imageUrl}
                           name={detail.productName}
@@ -142,11 +171,15 @@ function ReviewBody({
                           {detail.productName}
                         </strong>
                         <CellNote>{detail.sku}</CellNote>
+                        <CellNote className="md:hidden">
+                          {detail.presentationName} ·{' '}
+                          {formatCents(detail.unitPriceCents)}
+                        </CellNote>
                         {removed && <CellNote>Se quitará del pedido.</CellNote>}
                       </span>
                     </span>
                   </Td>
-                  <Td>{detail.presentationName}</Td>
+                  <Td className="max-md:hidden">{detail.presentationName}</Td>
                   <Td>
                     {editable ? (
                       <FieldInput
@@ -168,8 +201,12 @@ function ReviewBody({
                       <CellNote>Pidió {line.original}</CellNote>
                     )}
                   </Td>
-                  <Td>{formatCents(detail.unitPriceCents)}</Td>
-                  <Td>{formatCents(quantity * detail.unitPriceCents)}</Td>
+                  <Td className="max-md:hidden">
+                    {formatCents(detail.unitPriceCents)}
+                  </Td>
+                  <Td className="max-md:hidden">
+                    {formatCents(quantity * detail.unitPriceCents)}
+                  </Td>
                   {editable && (
                     <Td>
                       {removed ? (
@@ -193,11 +230,20 @@ function ReviewBody({
             })}
             {order.deliveryFeeCents > 0 && (
               <tr>
-                <Td>Envío a domicilio</Td>
-                <Td />
-                <Td>1</Td>
-                <Td>{formatCents(order.deliveryFeeCents)}</Td>
-                <Td>{formatCents(order.deliveryFeeCents)}</Td>
+                <Td className="first:min-w-0">Envío a domicilio</Td>
+                <Td className="max-md:hidden" />
+                <Td>
+                  <span className="max-md:hidden">1</span>
+                  <span className="md:hidden">
+                    {formatCents(order.deliveryFeeCents)}
+                  </span>
+                </Td>
+                <Td className="max-md:hidden">
+                  {formatCents(order.deliveryFeeCents)}
+                </Td>
+                <Td className="max-md:hidden">
+                  {formatCents(order.deliveryFeeCents)}
+                </Td>
                 {editable && <Td />}
               </tr>
             )}
@@ -215,24 +261,19 @@ function ReviewBody({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        {editable && edited && (
+        {editable && (edited || reviewing) && (
           <ActionButton
+            data-review-done
             tone="primary"
             disabled={actions.pending}
-            onClick={save}
+            onClick={() => void finishReview()}
           >
-            Guardar cambios
+            {doneLabel(edited, reviewing && left > 0)}
           </ActionButton>
         )}
-        {editable && !edited && row.stage.kind === 'review' && (
-          <ActionButton
-            tone="primary"
-            disabled={actions.pending}
-            onClick={async () => {
-              if (await actions.setReady(order.id, true)) onClose()
-            }}
-          >
-            Marcar listo
+        {editable && edited && (
+          <ActionButton disabled={actions.pending} onClick={() => void save()}>
+            Solo guardar
           </ActionButton>
         )}
         {editable && !edited && row.stage.kind === 'ready' && (
@@ -249,4 +290,11 @@ function ReviewBody({
       </div>
     </LargeDialog>
   )
+}
+
+function doneLabel(edited: boolean, more: boolean) {
+  if (more) {
+    return edited ? 'Guardar, marcar listo y seguir' : 'Marcar listo y seguir'
+  }
+  return edited ? 'Guardar y marcar listo' : 'Marcar listo'
 }
