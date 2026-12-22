@@ -58,7 +58,7 @@ export function ExcelMenu({ busy, disabled, onDownload }: ExcelMenuProps) {
           id="resultados-excel"
           role="menu"
           aria-label="Descargar Excel"
-          className="absolute top-[calc(100%+6px)] left-0 z-20 w-[230px] rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_24px_#2a1c3622]"
+          className="absolute top-[calc(100%+6px)] left-0 z-20 md:right-0 md:left-auto w-[230px] rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_24px_#2a1c3622]"
         >
           <li role="none">
             <Button

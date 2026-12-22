@@ -1,3 +1,6 @@
+import { CalendarDaysIcon, LayoutDashboardIcon, TruckIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+
 import { cn } from '#/lib/utils/cn'
 import { focusRing } from '#/modules/reports/components/report-buttons'
 import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
@@ -11,10 +14,11 @@ type ReportViewSwitchProps = {
 const views: Array<{
   value: ReportViewSwitchProps['value']
   label: string
+  icon: LucideIcon
 }> = [
-  { value: 'tablero', label: 'Tablero' },
-  { value: 'resultados', label: 'Resultados del mes' },
-  { value: 'repartos', label: 'Repartos' },
+  { value: 'tablero', label: 'Tablero', icon: LayoutDashboardIcon },
+  { value: 'resultados', label: 'Resultados del mes', icon: CalendarDaysIcon },
+  { value: 'repartos', label: 'Repartos', icon: TruckIcon },
 ]
 
 /** "Tablero | Resultados del mes | Repartos": the views of /reportes. */
@@ -23,7 +27,7 @@ export function ReportViewSwitch({ value, onChange }: ReportViewSwitchProps) {
     <div
       role="group"
       aria-label="Vista del reporte"
-      className="mb-4 inline-flex max-w-full overflow-x-auto rounded-[9px] border border-[#e6dfeb] bg-white p-[3px]"
+      className="mb-5 flex max-w-full gap-3 overflow-x-auto overflow-y-hidden border-b border-panel-border [scrollbar-width:none] md:gap-6 [&::-webkit-scrollbar]:hidden"
     >
       {views.map((view) => (
         <button
@@ -37,12 +41,13 @@ export function ReportViewSwitch({ value, onChange }: ReportViewSwitchProps) {
           }
           className={cn(
             focusRing,
-            'min-h-11 rounded-md px-4 py-1.5 text-[13px] whitespace-nowrap text-muted-foreground min-[820px]:min-h-9',
+            'relative flex min-h-11 flex-none items-center gap-1.5 pb-1 text-sm whitespace-nowrap focus-visible:ring-inset md:gap-2 md:px-0.5',
             value === view.value
-              ? 'bg-[#3f1266] font-[650] text-white'
-              : 'hover:bg-muted',
+              ? 'font-[650] text-ink-heading after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-[3px] after:bg-ring'
+              : 'font-[550] text-muted-foreground hover:text-ink-heading',
           )}
         >
+          <view.icon size={17} aria-hidden />
           {view.label}
         </button>
       ))}

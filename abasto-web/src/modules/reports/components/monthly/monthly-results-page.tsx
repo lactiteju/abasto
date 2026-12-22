@@ -9,7 +9,6 @@ import type { MonthlyDownload } from '#/modules/reports/components/monthly/month
 import { MonthlyKpis } from '#/modules/reports/components/monthly/monthly-kpis'
 import { MonthlyProducts } from '#/modules/reports/components/monthly/monthly-products'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
-import { ReportViewSwitch } from '#/modules/reports/components/report-view-switch'
 import { monthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import { monthOf, shiftMonth } from '#/modules/reports/lib/monthly-search'
 import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
@@ -106,8 +105,8 @@ export function MonthlyResultsPage({
 
   return (
     <>
-      <ReportViewSwitch value="resultados" onChange={onSearch} />
       <MonthlyHeader
+        onView={onSearch}
         month={month}
         currentMonth={currentMonth}
         scope={scope}

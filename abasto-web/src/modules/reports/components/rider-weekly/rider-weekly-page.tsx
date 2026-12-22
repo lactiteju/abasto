@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react'
 import { useBusiness } from '#/modules/business/hooks/use-business'
 import { businessDate } from '#/modules/orders/services/clock'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
-import { ReportViewSwitch } from '#/modules/reports/components/report-view-switch'
 import { RiderWeeklyCards } from '#/modules/reports/components/rider-weekly/rider-weekly-cards'
 import { RiderWeeklyDays } from '#/modules/reports/components/rider-weekly/rider-weekly-days'
 import { RiderWeeklyHeader } from '#/modules/reports/components/rider-weekly/rider-weekly-header'
@@ -98,8 +97,8 @@ export function RiderWeeklyPage({
 
   return (
     <>
-      <ReportViewSwitch value="repartos" onChange={onSearch} />
       <RiderWeeklyHeader
+        onView={onSearch}
         weekStart={week}
         currentWeek={currentWeek}
         scope={scope}

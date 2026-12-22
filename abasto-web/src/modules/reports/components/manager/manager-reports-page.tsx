@@ -6,29 +6,28 @@ import { metricsOf } from '#/modules/executive/lib/profitability'
 import { executivePeriodOf } from '#/modules/executive/lib/search'
 import { businessDate } from '#/modules/orders/services/clock'
 import { ManagerBreakdown } from '#/modules/reports/components/manager/manager-breakdown'
-import { WarehouseTodayRail } from '#/modules/reports/components/manager/warehouse-today-rail'
+import { ManagerAttention } from '#/modules/reports/components/manager/manager-attention'
+import {
+  OpenCash,
+  PendingOrders,
+} from '#/modules/reports/components/manager/warehouse-today'
+import { DashboardLayout } from '#/modules/reports/components/dashboard-layout'
+import { ReportsHeader } from '#/modules/reports/components/reports-header'
+import { DailySalesChart } from '#/modules/reports/components/owner/daily-sales-chart'
 import { ControlSummary } from '#/modules/reports/components/owner/control-summary'
 import { downloadRangeExcel } from '#/modules/reports/components/monthly/monthly-excel-download'
 import type { MonthlyExcelKind } from '#/modules/reports/components/monthly/monthly-excel-download'
 import { monthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import { DownloadMenu } from '#/modules/reports/components/owner/download-menu'
-import {
-  ColumnHeading,
-  Panel,
-} from '#/modules/reports/components/owner/owner-panel'
 import { OwnerToolbar } from '#/modules/reports/components/owner/owner-toolbar'
-import { PeriodResult } from '#/modules/reports/components/owner/period-result'
+import { PeriodKpis } from '#/modules/reports/components/owner/period-kpis'
 import { SalesReportDialog } from '#/modules/reports/components/sales-report/sales-report-dialog'
 import { SalesReportSection } from '#/modules/reports/components/sales-report/sales-report-section'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
-import { ReportViewSwitch } from '#/modules/reports/components/report-view-switch'
 import type { MonthlySearch } from '#/modules/reports/lib/monthly-search'
 import { downloadText, salesCsv } from '#/modules/reports/lib/csv'
 import type { ManagerReportsSearch } from '#/modules/reports/lib/manager-search'
-import {
-  dailySeries,
-  relativeChangeBps,
-} from '#/modules/reports/lib/owner-series'
+import { dailySeries } from '#/modules/reports/lib/owner-series'
 import {
   chartDays,
   comparisonNoun,
@@ -62,8 +61,8 @@ type ManagerReportsPageProps = {
 }
 
 /**
- * Reports of one warehouse the manager runs, on one screen: the chosen period
- * on the left, the warehouse right now on a rail at the right.
+ * Reports of one warehouse the manager runs: the chosen period in one flow,
+ * with the warehouse right now beside the chart and the breakdown.
  */
 export function ManagerReportsPage({
   load,
@@ -144,19 +143,23 @@ export function ManagerReportsPage({
       ),
     )
   }
+  const description = [
+    dashboard?.warehouse.name ??
+      (
+        load.warehouses.find((item) => item.id === search.almacen) ??
+        load.warehouses.at(0)
+      )?.name,
+    supplier && `Proveedor ${supplier.name}`,
+    dashboard && periodHeading(preset, dashboard.sales.range),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <>
-      <ReportViewSwitch value="tablero" onChange={onSearch} />
-      <OwnerToolbar
-        title={
-          dashboard ? `Reportes · ${dashboard.warehouse.name}` : 'Reportes'
-        }
-        preset={preset}
-        search={search}
-        warehouses={load.warehouses}
-        managedWarehouseId={dashboard?.warehouse.id ?? search.almacen ?? ''}
-        suppliers={load.suppliers}
-        onChange={onSearch}
+      <ReportsHeader
+        view="tablero"
+        onView={onSearch}
+        description={description}
         actions={
           dashboard && (
             <DownloadMenu
@@ -179,7 +182,16 @@ export function ManagerReportsPage({
             />
           )
         }
-      />
+      >
+        <OwnerToolbar
+          preset={preset}
+          search={search}
+          warehouses={load.warehouses}
+          managedWarehouseId={dashboard?.warehouse.id ?? search.almacen ?? ''}
+          suppliers={load.suppliers}
+          onChange={onSearch}
+        />
+      </ReportsHeader>
       {salesDialog && (
         <SalesReportDialog
           initial={prefillSalesForm(
@@ -209,20 +221,17 @@ export function ManagerReportsPage({
       )}
       {load.error && <ReportEmpty>{load.error}</ReportEmpty>}
       {dashboard && (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1180px]:grid-cols-[minmax(0,1fr)_352px]">
-          <PeriodColumn
-            data={dashboard}
-            preset={preset}
-            supplierFiltered={Boolean(search.proveedor)}
-          />
-          <WarehouseTodayRail data={dashboard} />
-        </div>
+        <Dashboard
+          data={dashboard}
+          preset={preset}
+          supplierFiltered={Boolean(search.proveedor)}
+        />
       )}
     </>
   )
 }
 
-function PeriodColumn({
+function Dashboard({
   data,
   preset,
   supplierFiltered,
@@ -237,46 +246,63 @@ function PeriodColumn({
     sales.summary.costCents,
     sales.summary.orders,
   )
+  const previous = metricsOf(
+    previousSales.summary.revenueCents,
+    previousSales.summary.costCents,
+    previousSales.summary.orders,
+  )
   const days = dailySeries(
     { range: sales.range, rows: sales.byDay },
     { range: previousSales.range, rows: previousSales.byDay },
   )
   const noun = comparisonNoun(preset)
   return (
-    <section
-      aria-labelledby="reportes-periodo"
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
-    >
-      <ColumnHeading
-        id="reportes-periodo"
-        title={periodHeading(preset, sales.range)}
-        note={`comparado con ${noun === 'periodo anterior' ? '' : `${noun}, `}${longRangeLabel(previousSales.range, Number(sales.range.to.slice(0, 4)))}`}
-      />
-      {sales.summary.orders > 0 ? (
-        <>
-          <PeriodResult
-            current={current}
-            revenueChangeBps={relativeChangeBps(
-              current.revenueCents,
-              previousSales.summary.revenueCents,
-            )}
+    <DashboardLayout
+      emptyText={
+        sales.summary.orders > 0
+          ? undefined
+          : `Sin ventas en ${data.warehouse.name} en este periodo.`
+      }
+      kpis={
+        <PeriodKpis current={current} previous={previous} comparedWith={noun} />
+      }
+      chart={
+        days.length > 1 ? (
+          <DailySalesChart
+            bars={chartDays(preset, days, businessDate())}
             comparedWith={noun}
-            bars={
-              days.length > 1 ? chartDays(preset, days, businessDate()) : []
-            }
+            previousLabel={longRangeLabel(
+              previousSales.range,
+              Number(sales.range.to.slice(0, 4)),
+            )}
+            hasPrevious={previous.tickets > 0}
           />
-          <ManagerBreakdown sales={sales} />
+        ) : null
+      }
+      topLabel="Tu almacén hoy"
+      top={
+        <>
+          <OpenCash rows={data.cash.rows} />
+          <ManagerAttention
+            stock={data.stock}
+            warehouseId={data.warehouse.id}
+          />
         </>
-      ) : (
-        <Panel className="px-[22px] py-5 text-sm text-muted-foreground">
-          Sin ventas en {data.warehouse.name} en este periodo.
-        </Panel>
-      )}
-      <ControlSummary
-        cashCuts={data.cash}
-        supplierFiltered={supplierFiltered}
-        oneWarehouse
-      />
-    </section>
+      }
+      control={
+        <ControlSummary
+          cashCuts={data.cash}
+          supplierFiltered={supplierFiltered}
+          oneWarehouse
+        />
+      }
+      breakdown={<ManagerBreakdown sales={sales} />}
+      bottom={
+        <PendingOrders
+          orders={data.pendingOrders}
+          warehouseId={data.warehouse.id}
+        />
+      }
+    />
   )
 }

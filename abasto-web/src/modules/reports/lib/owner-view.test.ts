@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   chartDays,
   comparisonNoun,
+  noPreviousSales,
   periodHeading,
   shareBps,
 } from '#/modules/reports/lib/owner-view'
@@ -56,6 +57,35 @@ describe('chartDays', () => {
     expect(bars[27]).toMatchObject({ label: '28', state: 'future' })
   })
 
+  test('pairs each day with the previous amount on one shared scale', () => {
+    const bars = chartDays(
+      'custom',
+      [
+        { ...point('2026-11-09', 100), previousRevenueCents: 400 },
+        { ...point('2026-11-10', 200), previousRevenueCents: 0 },
+      ],
+      '2026-11-13',
+    )
+    expect(bars[0]).toMatchObject({
+      previousRevenueCents: 400,
+      previousHeightPercent: 100,
+      heightPercent: 25,
+    })
+    expect(bars[1]).toMatchObject({
+      previousRevenueCents: 0,
+      previousHeightPercent: 0,
+      heightPercent: 50,
+    })
+  })
+
+  test('future days have no previous amount', () => {
+    const bars = chartDays('week', days, '2026-11-10')
+    expect(bars[6]).toMatchObject({
+      previousRevenueCents: 0,
+      previousHeightPercent: 0,
+    })
+  })
+
   test('other periods draw only their own days', () => {
     const bars = chartDays('custom', days, '2026-11-13')
     expect(bars.map((bar) => bar.label)).toEqual(['Lun 9', 'Mar 10'])
@@ -81,6 +111,17 @@ describe('periodHeading', () => {
     expect(comparisonNoun('today')).toBe('día anterior')
     expect(comparisonNoun('custom')).toBe('periodo anterior')
   })
+})
+
+test('says in words that the previous period had no sales', () => {
+  expect(noPreviousSales('semana anterior')).toBe(
+    'Sin ventas la semana anterior',
+  )
+  expect(noPreviousSales('mes anterior')).toBe('Sin ventas el mes anterior')
+  expect(noPreviousSales('día anterior')).toBe('Sin ventas el día anterior')
+  expect(noPreviousSales('periodo anterior')).toBe(
+    'Sin ventas en el periodo anterior',
+  )
 })
 
 test('shareBps is the part of a total in basis points, zero without total', () => {
