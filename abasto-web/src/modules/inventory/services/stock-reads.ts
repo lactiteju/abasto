@@ -53,8 +53,10 @@ export type ProductStock = {
   reserved: number
   /** Handed to riders on open assignments (En ruta); still on hand until settled. */
   inRoute: number
-  /** Units in lots past their expiry day; never sold, not in `available`. */
+  /** Units in lots past their expiry day; not in `available`. */
   expired: number
+  /** Expired units nobody holds; only a confirmed counter sale takes them. */
+  expiredAvailable: number
   available: number
   minimum: number
   belowMinimum: boolean
@@ -167,6 +169,9 @@ export async function getWarehouseStock(
       const expired = productRows
         .filter(isExpired)
         .reduce((sum, row) => sum + row.onHand, 0)
+      const expiredAvailable = productRows
+        .filter(isExpired)
+        .reduce((sum, row) => sum + row.onHand - row.reserved, 0)
       const available = productRows
         .filter((row) => !isExpired(row))
         .reduce((sum, row) => sum + row.onHand - row.reserved, 0)
@@ -183,6 +188,7 @@ export async function getWarehouseStock(
         reserved,
         inRoute,
         expired,
+        expiredAvailable,
         available,
         minimum,
         belowMinimum: minimum > 0 && available < minimum,

@@ -144,15 +144,17 @@ export type PickupResult = OrderDetail & { payment: PickupReceipt }
  * Delivers a Reservado order inside the caller's transaction (warehouse stock
  * lock already taken): settles the cash payment, appends one `sale` movement
  * per allocation, lowers `on_hand` and `reserved` together and marks the
- * order Recogido. Shared by the pickup and the sell-now path.
+ * order Recogido. Shared by the pickup and the sell-now path. An order with a
+ * past-expiry lot is refused unless `allowExpired` (a confirmed counter sale).
  */
 export async function deliverInTx(
   tx: Tx,
   order: Order,
   payment: PickupPayment | undefined,
   actorId: string,
+  { allowExpired }: { allowExpired?: boolean } = {},
 ): Promise<PickupReceipt> {
-  if (await hasExpiredLot(tx, order.id)) {
+  if (!allowExpired && (await hasExpiredLot(tx, order.id))) {
     throw new AppError(
       'conflict',
       'Un lote de este pedido ya caducó. Cancélalo y crea un pedido nuevo.',

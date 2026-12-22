@@ -23,10 +23,16 @@ import {
   FieldInput,
   FieldTextarea,
 } from '#/modules/counter/components/form-controls'
+import { ExpiredSaleDialog } from '#/modules/counter/components/expired-sale-dialog'
 import { PaymentStep } from '#/modules/counter/components/payment-step'
 import { ReceiptView } from '#/modules/counter/components/receipt-view'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
 import { useOrderQuote } from '#/modules/counter/hooks/use-order-quote'
+import {
+  expiredLabel,
+  findExpiredUse,
+  withExpiredStock,
+} from '#/modules/counter/lib/expired-stock'
 import {
   draftToOrderInput,
   typeLineQuantity,
@@ -69,7 +75,7 @@ export function NewOrderDialog({
   warehouseId,
   warehouseName,
   customers,
-  sellable,
+  sellable: currentStock,
   reservationHours,
   drawerOpen,
   onClose,
@@ -85,7 +91,12 @@ export function NewOrderDialog({
   const [supplierId, setSupplierId] = useState('')
   const [onlyAdded, setOnlyAdded] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [askingExpired, setAskingExpired] = useState(false)
+  /** The cashier accepted the expired units of the sale being charged. */
+  const [confirmExpired, setConfirmExpired] = useState(false)
   const [receipt, setReceipt] = useState<PickupWithReceipt>()
+  // Expired units can be typed: «Vender» asks before taking them.
+  const sellable = useMemo(() => withExpiredStock(currentStock), [currentStock])
   // The shared searchable picker filters by name and SKU; customers have no SKU.
   const customerItems = useMemo(
     () => customers.map(({ id, name }) => ({ id, name, sku: '' })),
@@ -107,6 +118,7 @@ export function NewOrderDialog({
   )
 
   const shortages = findStockShortages(lines, optionOf)
+  const expiredUse = findExpiredUse(lines, optionOf)
   const lineOf = new Map(lines.map((line) => [line.presentationId, line]))
   const suppliers = useMemo(() => sellableSuppliers(sellable), [sellable])
   const products = useMemo(() => groupSellable(sellable), [sellable])
@@ -172,6 +184,12 @@ export function NewOrderDialog({
     }
   }
 
+  function openPayment(acceptedExpired: boolean) {
+    setConfirmExpired(acceptedExpired)
+    setAskingExpired(false)
+    setPaying(true)
+  }
+
   /** «Vender»: the payment step opens for the quoted total; the sale is made on confirm. */
   function startSale() {
     const parsed = draftToOrderInput({ warehouseId, customerId, notes, lines })
@@ -185,7 +203,8 @@ export function NewOrderDialog({
       )
       return
     }
-    setPaying(true)
+    if (expiredUse.length) setAskingExpired(true)
+    else openPayment(false)
   }
 
   if (receipt) {
@@ -221,6 +240,7 @@ export function NewOrderDialog({
               sale.value,
               payment,
               quote.quote.totalCents,
+              confirmExpired,
             )
             // A refusal may come from a changed price: re-quote so the step
             // shows the current total and change.
@@ -353,6 +373,11 @@ export function NewOrderDialog({
                             <CellNote>
                               {productAvailabilityLabel(product)}
                             </CellNote>
+                            {expiredLabel(product) && (
+                              <p className="mt-1 text-xs font-semibold text-[#a1372e]">
+                                {expiredLabel(product)}
+                              </p>
+                            )}
                             {shortage && (
                               <p
                                 role="alert"
@@ -458,6 +483,11 @@ export function NewOrderDialog({
                   Hay productos sin precio en este almacén; no se pueden vender.
                 </small>
               )}
+              {expiredUse.length > 0 && (
+                <small role="status" className="block text-xs text-[#a1372e]">
+                  Lleva producto vencido: se puede vender, no reservar.
+                </small>
+              )}
               <small className="block text-xs text-[#9c898f]">
                 Cotización con el precio actual del almacén y las condiciones
                 del cliente. El pedido guarda el precio al vender o reservar.
@@ -467,7 +497,9 @@ export function NewOrderDialog({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <ActionButton
-            disabled={actions.pending || shortages.size > 0}
+            disabled={
+              actions.pending || shortages.size > 0 || expiredUse.length > 0
+            }
             onClick={submit}
           >
             {actions.pending ? 'Reservando…' : 'Reservar'}
@@ -486,6 +518,13 @@ export function NewOrderDialog({
           </ActionButton>
         </div>
       </div>
+      {askingExpired && (
+        <ExpiredSaleDialog
+          items={expiredUse}
+          onConfirm={() => openPayment(true)}
+          onClose={() => setAskingExpired(false)}
+        />
+      )}
     </CounterDialog>
   )
 }

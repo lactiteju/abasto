@@ -27,6 +27,8 @@ export type SellableOption = {
   available: number
   /** Base units of the product still available, shared by all its presentations. */
   availableBase: number
+  /** Past-expiry base units, apart from `availableBase`; absent when none. */
+  expiredBase?: number
   productName: string
   sku: string
   /** Catalog photo; null when the product has none. */
@@ -41,6 +43,7 @@ export type SellableOption = {
 type StockInfo = {
   productId: string
   available: number
+  expiredAvailable?: number
   unit: string
   imageUrl?: string | null
   supplierId?: string | null
@@ -72,6 +75,9 @@ export function buildSellable(
               (availableOf.get(price.productId) ?? 0) / price.factor,
             ),
             availableBase: availableOf.get(price.productId) ?? 0,
+            ...(product?.expiredAvailable
+              ? { expiredBase: product.expiredAvailable }
+              : {}),
             productName: price.productName,
             sku: price.sku,
             imageUrl: product?.imageUrl ?? null,
@@ -97,6 +103,8 @@ export type SellableProduct = {
   unit: string
   /** Base units still available, shared by every presentation. */
   availableBase: number
+  /** Past-expiry base units; absent when none. */
+  expiredBase?: number
   /** Biggest priced presentation of more than one piece; null when there is none. */
   box: SellableOption | null
   /** Priced presentation of exactly one piece; null when there is none. */
@@ -119,6 +127,7 @@ export function groupSellable(
       codes: [],
       unit: option.unit,
       availableBase: option.availableBase,
+      ...(option.expiredBase ? { expiredBase: option.expiredBase } : {}),
       box: null,
       piece: null,
     }
@@ -212,14 +221,20 @@ export function availabilityLabel(option: SellableOption): string {
     : `Disponible: ${inPresentations} (${countLabel(option.availableBase, option.unit)})`
 }
 
-/** Availability of a product row: whole boxes and loose pieces, plus the pieces behind them. */
-export function productAvailabilityLabel(product: SellableProduct): string {
-  const pieces = countLabel(product.availableBase, product.unit)
-  if (!product.box || product.availableBase === 0)
-    return `Disponible: ${pieces}`
-  const boxes = Math.floor(product.availableBase / product.box.factor)
-  const loose = product.availableBase % product.box.factor
+/** Availability of a product row. */
+export const productAvailabilityLabel = (product: SellableProduct): string =>
+  `Disponible: ${unitsLabel(product, product.availableBase)}`
+
+/** Base units as whole boxes and loose pieces, plus the pieces behind them. */
+export function unitsLabel(
+  product: Pick<SellableProduct, 'box' | 'unit'>,
+  base: number,
+): string {
+  const pieces = countLabel(base, product.unit)
+  if (!product.box || base === 0) return pieces
+  const boxes = Math.floor(base / product.box.factor)
+  const loose = base % product.box.factor
   const parts = [countLabel(boxes, product.box.presentationName)]
   if (loose) parts.push(countLabel(loose, product.unit))
-  return `Disponible: ${parts.join(' y ')} (${pieces})`
+  return `${parts.join(' y ')} (${pieces})`
 }

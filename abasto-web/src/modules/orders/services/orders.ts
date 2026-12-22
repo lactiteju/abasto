@@ -80,11 +80,16 @@ export async function notifyPlaced(tx: Tx, orderId: string) {
  * id: warehouse stock lock first, then lots, customer rules and prices. Lines
  * must be validated and the actor authorized by the caller. A `delivery`
  * adds its fee to the total and marks the order as a delivery order (which
- * never expires like a pickup apartado).
+ * never expires like a pickup apartado). `includeExpired` lets past-expiry
+ * lots cover what current ones cannot (confirmed sale only).
  */
 export async function placeOrderInTx(
   tx: Tx,
-  origin: { createdBy: string; source: OrderSource },
+  origin: {
+    createdBy: string
+    source: OrderSource
+    includeExpired?: boolean
+  },
   input: CreateOrderInput,
   delivery?: { feeCents: number },
 ): Promise<string> {
@@ -103,7 +108,9 @@ export async function placeOrderInTx(
   if (origin.source === 'store') {
     await requirePublished(tx, input.lines)
   }
-  const quotes = await quoteLines(tx, input, input.lines)
+  const quotes = await quoteLines(tx, input, input.lines, {
+    includeExpired: origin.includeExpired,
+  })
   const allocations = await reserveAllocations(tx, quotes)
   const createdAt = now()
   const hours = await readReservationHours(tx)

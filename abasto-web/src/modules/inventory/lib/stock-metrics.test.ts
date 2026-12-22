@@ -30,6 +30,7 @@ function row(
     reserved: 0,
     available: onHand,
     expired: 0,
+    expiredAvailable: 0,
     minimum,
     belowMinimum: minimum > 0 && onHand < minimum,
     lots: expiries.map((expiresOn, index) => ({

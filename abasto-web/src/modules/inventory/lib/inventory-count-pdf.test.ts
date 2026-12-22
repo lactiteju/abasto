@@ -17,6 +17,7 @@ const row = (over: Partial<ProductStock>): ProductStock => ({
   reserved: 0,
   inRoute: 0,
   expired: 0,
+  expiredAvailable: 0,
   available: 1,
   minimum: 0,
   belowMinimum: false,
