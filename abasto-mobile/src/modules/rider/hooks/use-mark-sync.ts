@@ -1,10 +1,11 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RiderToday } from '@abasto/store-contracts';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { applyConfirmed } from '../lib/confirm-mark';
-import { nextRelease, type QueuedMark } from '../lib/mark-queue';
+import type { QueuedMark } from '../lib/mark-queue';
+import { createUndoClock } from '../lib/undo-clock';
 import { flushMarkQueue, useMarkQueue } from '../services/mark-queue';
 
 const RETRY_MS = 20_000;
@@ -15,6 +16,7 @@ export function useMarkSync() {
   const queryClient = useQueryClient();
   const queue = useMarkQueue(state => state.queue);
   const waiting = queue.length;
+  const [undoClock] = useState(createUndoClock);
 
   const flush = useCallback(async () => {
     const settled = await flushMarkQueue(async (mark: QueuedMark) => {
@@ -36,11 +38,11 @@ export function useMarkSync() {
   }, [flush]);
 
   useEffect(() => {
-    const delay = nextRelease(queue, Date.now());
-    if (delay === null) return;
-    const timer = setTimeout(() => { useMarkQueue.getState().releaseDue(); void flush(); }, delay);
+    const next = undoClock.next(queue, Date.now());
+    if (!next) return;
+    const timer = setTimeout(() => { useMarkQueue.getState().releaseMarks(next.ids); void flush(); }, next.delay);
     return () => clearTimeout(timer);
-  }, [queue, flush]);
+  }, [queue, flush, undoClock]);
 
   useEffect(() => {
     if (!waiting) return;

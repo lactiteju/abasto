@@ -14,9 +14,10 @@ export type TrackingState = { position: OwnPosition | null; permission: 'unknown
  * active and started on this phone (`off` stops sharing; `ask` and an unknown
  * state ask for nothing and leave a running task alone). Native: foreground watch for the dot and a background task (with the
  * Android foreground-service notification) for the upload. Web: no background
- * tracking, the foreground watch uploads too.
+ * tracking, the foreground watch uploads too. Another `outingId` starts again: the
+ * task stops by itself when the server closes the previous one.
  */
-export function useOutingTracking(outing: StartState | null): TrackingState {
+export function useOutingTracking(outing: StartState | null, outingId: string): TrackingState {
   const [state, setState] = useState<TrackingState>({ position: null, permission: 'unknown' });
   const [attempt, setAttempt] = useState(0);
   const denied = state.permission === 'denied';
@@ -58,7 +59,7 @@ export function useOutingTracking(outing: StartState | null): TrackingState {
       cancelled = true;
       subscription?.remove();
     };
-  }, [outing, attempt]);
+  }, [outing, outingId, attempt]);
 
   return state;
 }

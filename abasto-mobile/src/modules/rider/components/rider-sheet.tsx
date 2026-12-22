@@ -57,5 +57,5 @@ export function RiderSheet({ status, outing, current, start, openRoute, riderNam
   const next = nextItem(outing);
   return <StopCard key={current.key} item={current} isNext={current.key === next?.key} pendingSync={pendingKeys.has(current.key)}
     onDeliver={() => setMode('deliver')} onFail={() => setMode('fail')} onVisit={() => onMark(visitedMark(current.id), current)}
-    onGoNext={next && next.key !== current.key ? onGoNext : undefined} />;
+    onLeave={next?.key !== current.key ? onGoNext : undefined} leaveLabel={next ? 'Ir a la siguiente' : 'Ver resumen de la ruta'} />;
 }

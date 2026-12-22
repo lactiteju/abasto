@@ -13,9 +13,13 @@ export function useSession() {
 /** Ends the session and forgets everything cached for this customer or rider. */
 export async function signOut() {
   await unregisterPushDevice();
-  await authClient.signOut();
-  useCartStore.getState().reset();
-  await endRiderSession();
-  clearStoredRole();
-  clearQueryCache();
+  try {
+    await authClient.signOut();
+  } finally {
+    // Without signal the local session ends and then this throws: the next account must still find nothing.
+    useCartStore.getState().reset();
+    await endRiderSession();
+    clearStoredRole();
+    clearQueryCache();
+  }
 }

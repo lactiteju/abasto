@@ -70,7 +70,8 @@ const release = ({ sendAfter: _sendAfter, ...mark }: QueuedMark) => mark as Queu
 /** Ends every window (the app is leaving the foreground, or sending begins). */
 export const releaseHolds = (queue: readonly QueuedMark[]) => queue.map(release);
 
-export const releaseDue = (queue: readonly QueuedMark[], now: number) => queue.map(mark => (isHeld(mark, now) ? mark : release(mark)));
+/** Ends the window of these marks only. */
+export const releaseMarks = (queue: readonly QueuedMark[], ids: readonly string[]) => queue.map(mark => (ids.includes(mark.markId) ? release(mark) : mark));
 
 /** Removes a mark only while it is still held: once sending may have begun there is no undo. */
 export const undoMark = (queue: readonly QueuedMark[], markId: string, now: number) =>
@@ -78,12 +79,6 @@ export const undoMark = (queue: readonly QueuedMark[], markId: string, now: numb
 
 /** The mark the undo bar talks about: the latest one whose window has not been closed. */
 export const latestUndoable = (queue: readonly QueuedMark[]) => [...queue].reverse().find(mark => mark.sendAfter !== undefined) ?? null;
-
-/** Milliseconds until the first window ends; null when no mark has one. */
-export function nextRelease(queue: readonly QueuedMark[], now: number): number | null {
-  const waits = queue.filter(mark => mark.sendAfter !== undefined).map(mark => (isHeld(mark, now) ? mark.sendAfter! - now : 0));
-  return waits.length ? Math.min(...waits) : null;
-}
 
 export function undoText(mark: QueuedMark): string {
   const stop = mark.stop ? `Parada ${mark.stop.number}` : 'Parada';

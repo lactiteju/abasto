@@ -17,7 +17,7 @@ export function OrderActions({ order }: { order: StoreOrder }) {
   // The cancel window (cutoff before delivery) is judged at `now`, renewed when the deadline passes.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const delay = cancelTimerDelay(order, now);
+    const delay = cancelTimerDelay(order, now, Date.now());
     if (delay === null) return;
     const timer = setTimeout(() => setNow(Date.now()), delay);
     return () => clearTimeout(timer);

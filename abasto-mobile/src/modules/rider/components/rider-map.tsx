@@ -2,7 +2,7 @@ import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef } from '@mapl
 import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusCamera } from '../hooks/use-focus-camera';
-import { boundsOf, type RiderMapProps } from '../lib/map-data';
+import { boundsOf, LEG_MAX_ZOOM, legBounds, type RiderMapProps } from '../lib/map-data';
 import { mapStyle } from '@/lib/map-style';
 
 /** Native map (MapLibre React Native). The web build uses `rider-map.web.tsx` with maplibre-gl. */
@@ -17,12 +17,12 @@ export default function RiderMap({ view, position, fitNonce, focusKey, onPinPres
   }, [fitNonce, view.pins.length, padding === null]);
 
   useFocusCamera(focusKey, padding, free => {
-    const pin = view.pins.find(candidate => candidate.key === focusKey);
-    if (pin) camera.current?.easeTo({ center: pin.coordinate, zoom: 16, padding: free, duration: 500 });
+    const leg = legBounds(view, focusKey, position);
+    if (leg) camera.current?.fitBounds(leg, { padding: free, duration: 500 });
   });
 
-  return <Map style={{ flex: 1 }} mapStyle={mapStyle as never} compass={false} logo={false} attributionPosition={{ top: 8, right: 8 }}>
-    <Camera ref={camera} initialViewState={{ center: view.warehouse ?? [-103.35, 19.25], zoom: 12 }} />
+  return <Map style={{ flex: 1 }} mapStyle={mapStyle as never} compass={false} logo={false} attributionPosition={{ top: padding?.top ?? 116, right: 8 }}>
+    <Camera ref={camera} maxZoom={LEG_MAX_ZOOM + 2} initialViewState={{ center: view.warehouse ?? [-103.35, 19.25], zoom: 12 }} />
     <GeoJSONSource id="paths" data={view.paths as never}>
       <Layer id="paths-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.9 }} />
       <Layer id="paths-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': ['get', 'color'], 'line-width': 5 }} />

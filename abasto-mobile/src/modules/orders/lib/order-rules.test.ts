@@ -73,10 +73,13 @@ describe('cancel window', () => {
     expect(cancelDeadline(order(), 0)).toBeNull();
   });
   it('waits until the deadline, capped to the setTimeout limit', () => {
-    expect(cancelTimerDelay(open, until - 5_000)).toBe(5_000);
-    expect(cancelTimerDelay(open, until - 3_000_000_000)).toBe(2_147_483_647);
-    expect(cancelTimerDelay(open, until)).toBeNull();
-    expect(cancelTimerDelay(order(), 0)).toBeNull();
+    expect(cancelTimerDelay(open, until - 5_000, until - 5_000)).toBe(5_000);
+    // The order changed with the screen open: the wait counts from now, not from when it was judged.
+    expect(cancelTimerDelay(open, until - 3_600_000, until - 1_000)).toBe(1_000);
+    expect(cancelTimerDelay(open, until - 3_600_000, until + 1_000)).toBe(0);
+    expect(cancelTimerDelay(open, until - 3_000_000_000, until - 3_000_000_000)).toBe(2_147_483_647);
+    expect(cancelTimerDelay(open, until, until)).toBeNull();
+    expect(cancelTimerDelay(order(), 0, 0)).toBeNull();
   });
 });
 

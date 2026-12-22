@@ -49,7 +49,7 @@ export default function RiderHomePage() {
   useEffect(() => {
     if (state === 'started') remember(ids);
   }, [state, ids, remember]);
-  const tracking = useOutingTracking(state);
+  const tracking = useOutingTracking(state, ids.join());
 
   const [salesOpen, setSalesOpen] = useState(false);
   const [selling, setSelling] = useState(false);
@@ -121,7 +121,7 @@ export default function RiderHomePage() {
       {salesOpen && !selling && <SalesList pending={salesQueue} onSell={() => setSelling(true)} onClose={() => setSalesOpen(false)} />}
       {listOpen && <StopsList items={outing.items} selectedKey={current?.key ?? null} pendingKeys={pendingKeys} riderName={rider?.riderName ?? ''}
         onSelect={item => { select(item.key); setListOpen(false); }} unsent={unsent} activeOuting={outing.active} onClose={() => setListOpen(false)}
-        onSignOut={() => { if (!unsent) void signOut(); }} onOpenSales={canSell ? () => { setListOpen(false); setSalesOpen(true); } : undefined} />}
+        onSignOut={() => { if (!unsent) void signOut().catch(() => {}); }} onOpenSales={canSell ? () => { setListOpen(false); setSalesOpen(true); } : undefined} />}
     </View>
   </SafeAreaView>;
 }

@@ -54,6 +54,17 @@ export function boundsOf(points: readonly Coordinate[]): [number, number, number
   return [west, south, east, north];
 }
 
+/** Closest zoom when framing a leg: two points a few meters apart still show the streets around. */
+export const LEG_MAX_ZOOM = 16;
+
+/** Frames the way to a pin: from the rider, or the warehouse while the position is unknown. Null when the pin is gone. */
+export function legBounds(view: MapView, pinKey: string | null, position: OwnPosition | null) {
+  const pin = view.pins.find(candidate => candidate.key === pinKey);
+  if (!pin) return null;
+  const origin: Coordinate | null = position ? [position.longitude, position.latitude] : view.warehouse;
+  return boundsOf(origin ? [origin, pin.coordinate] : [pin.coordinate]);
+}
+
 export type OwnPosition = { latitude: number; longitude: number; accuracy: number | null };
 
 export type RiderMapProps = {

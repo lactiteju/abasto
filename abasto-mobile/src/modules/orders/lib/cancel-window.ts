@@ -12,8 +12,11 @@ export const canCancel = (order: StoreOrder, now: number) =>
 export const cancelDeadline = (order: StoreOrder, now: number) =>
   order.delivery && canCancel(order, now) ? order.delivery.cancelableUntil : null;
 
-/** Time to wait before the cancel window has to be judged again; null when nothing expires. */
-export function cancelTimerDelay(order: StoreOrder, now: number): number | null {
-  const deadline = cancelDeadline(order, now);
-  return deadline === null ? null : Math.min(new Date(deadline).getTime() - now, maxDelay);
+/**
+ * Time to wait from `now` before the window, last judged at `judgedAt`, has to be
+ * judged again; null when nothing expires. Zero when it closed in between.
+ */
+export function cancelTimerDelay(order: StoreOrder, judgedAt: number, now: number): number | null {
+  const deadline = cancelDeadline(order, judgedAt);
+  return deadline === null ? null : Math.min(Math.max(new Date(deadline).getTime() - now, 0), maxDelay);
 }

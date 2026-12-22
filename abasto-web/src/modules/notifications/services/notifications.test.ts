@@ -106,7 +106,7 @@ describe('order events', () => {
     expect(await flushPushOutbox(sender)).toBe(1)
     expect(sent).toHaveLength(1)
     expect(sent[0].to).toBe(token)
-    expect(sent[0].title).toBe('Apartado confirmado')
+    expect(sent[0].title).toBe('Pedido confirmado')
     expect(sent[0].body).toContain('$30.00')
     expect(sent[0].data).toEqual({ orderId: order.id })
     expect((await outbox())[0].sentAt).not.toBeNull()
@@ -181,7 +181,7 @@ describe('time-driven events', () => {
 
     useClock(() => new Date('2026-12-11T15:30:00Z')) // 2.5h left
     expect(await sweepOrderPushes(3)).toMatchObject({ reminded: 1, sent: 1 })
-    expect(sent[0].title).toBe('Tu apartado está por vencer')
+    expect(sent[0].title).toBe('Tu pedido está por vencer')
     expect(sent[0].body).toContain('3 horas')
 
     useClock(() => new Date('2026-12-11T16:30:00Z'))
@@ -199,7 +199,7 @@ describe('time-driven events', () => {
     useClock(() => new Date('2026-12-11T18:30:00Z'))
     const result = await sweepOrderPushes(3)
     expect(result.expired).toBe(1)
-    expect(sent.map((m) => m.title)).toEqual(['Apartado vencido'])
+    expect(sent.map((m) => m.title)).toEqual(['Pedido vencido'])
     const [row] = await db.select().from(orders).where(eq(orders.id, order.id))
     expect(row.status).toBe('Vencido')
     // Already expired: nothing more on the next sweep.

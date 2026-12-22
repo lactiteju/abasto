@@ -25,7 +25,7 @@ function EmptyCart() {
   return <View className="items-center gap-3 px-6 py-12">
     <View className="h-20 w-20 items-center justify-center rounded-full bg-surface-container"><CartIcon name="cart" size={36} color={palette.primary} /></View>
     <Text variant="display" className="text-[18px] font-bold text-text-carbon">Tu carrito está vacío</Text>
-    <Text className="text-center text-[13px] text-text-muted">Agrega productos del catálogo para apartarlos.</Text>
+    <Text className="text-center text-[13px] text-text-muted">Agrega productos del catálogo para pedirlos.</Text>
     <Pressable accessibilityLabel="Ir al catálogo" onPress={() => router.push('/abarrotes')} className="mt-1 h-12 items-center justify-center rounded-full bg-primary px-8"><Text className="font-bold text-white">Ir al catálogo</Text></Pressable>
   </View>;
 }

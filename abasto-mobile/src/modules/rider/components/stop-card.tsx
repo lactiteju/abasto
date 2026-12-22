@@ -16,12 +16,13 @@ type Props = {
   onDeliver: () => void;
   onFail: () => void;
   onVisit: () => void;
-  /** Present when another stop is the next one. */
-  onGoNext?: () => void;
+  /** Present when this is not the next stop: goes to it, or to the summary when none is left. */
+  onLeave?: () => void;
+  leaveLabel: string;
 };
 
 /** One stop: who and where, what to collect and hand over, how to get there and the marking actions. */
-export function StopCard({ item, isNext, pendingSync, onDeliver, onFail, onVisit, onGoNext }: Props) {
+export function StopCard({ item, isNext, pendingSync, onDeliver, onFail, onVisit, onLeave, leaveLabel }: Props) {
   const done = isDone(item);
   const change = item.totalCents !== null ? changeDue(item.cashTenderedCents, item.totalCents) : null;
 
@@ -29,7 +30,7 @@ export function StopCard({ item, isNext, pendingSync, onDeliver, onFail, onVisit
     !done && item.kind === 'stop' && <ActionButton key="deliver" label="Entregado" tone="green" onPress={onDeliver} />,
     !done && item.kind === 'stop' && <ActionButton key="fail" label="No se pudo entregar" tone="light" onPress={onFail} />,
     !done && item.kind === 'point' && <ActionButton key="visit" label="Visitado" tone="green" onPress={onVisit} />,
-    onGoNext && <ActionButton key="next" label="Ir a la siguiente" tone="light" onPress={onGoNext} />,
+    onLeave && <ActionButton key="next" label={leaveLabel} tone="light" onPress={onLeave} />,
   ].filter(Boolean);
 
   return <SheetBody footer={actions.length ? actions : undefined}><View className="gap-3">

@@ -54,7 +54,7 @@ export default function LoginPage() {
         <View className="items-center gap-2">
           <Image source={wordmark} resizeMode="contain" style={{ width: 72, height: 72 }} />
           <Text variant="display" className="text-[24px] font-bold text-text-carbon">Abarroteros</Text>
-          <Text className="max-w-[280px] text-center text-[14px] text-text-muted">Inicia sesión para apartar tu pedido y recogerlo en el almacén.</Text>
+          <Text className="max-w-[280px] text-center text-[14px] text-text-muted">Inicia sesión para hacer tu pedido y recogerlo en el almacén.</Text>
         </View>
         <Card>
           <View className="gap-3">

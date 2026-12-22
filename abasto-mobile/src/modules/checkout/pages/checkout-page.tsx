@@ -22,6 +22,7 @@ import { useWarehouses } from '@/modules/catalog/hooks/use-warehouses';
 import { useAppConfig } from '@/hooks/use-app-config';
 import { useDeliveryForm } from '../hooks/use-delivery-form';
 import { PaymentCard } from '../components/payment-card';
+import { parseCash } from '../lib/cash';
 import { usePlaceOrder } from '../hooks/use-place-order';
 
 type Cart = ReturnType<typeof useCart>;
@@ -45,18 +46,18 @@ export default function CheckoutPage() {
   const grandCents = totalCents === null ? null : totalCents + (feeCents ?? 0);
   const total = grandCents === null ? '…' : money(grandCents);
   const empty = !cart.isPending && cart.lines.length === 0;
-  const amount = Number(cash);
-  const tenderedCents = amount > 0 ? Math.round(amount * 100) : undefined;
+  const typedCents = parseCash(cash);
+  const tenderedCents = typedCents || undefined;
   const deliveryBlock = delivering ? form.request(tenderedCents) : null;
   const cashShort = delivering && tenderedCents !== undefined && grandCents !== null && tenderedCents < grandCents;
   const deliveryNotReady = delivering && (feeCents === null || !deliveryBlock || cashShort);
-  const blocked = cart.isPending || empty || cart.hasUnavailable || totalCents === null || !!cart.error || placeOrder.isPending || !!deliveryNotReady;
+  const blocked = cart.isPending || empty || cart.hasUnavailable || totalCents === null || !!cart.error || placeOrder.isPending || typedCents === null || !!deliveryNotReady;
 
   function confirm() {
     if (blocked || !cart.warehouse) return;
     const onSuccess = (order: { id: string }) => router.replace({ pathname: '/pedidos-confirmados', params: { orderId: order.id } });
     if (delivering && deliveryBlock) { placeOrder.mutate({ ...cart.request, fulfillment: 'delivery', delivery: deliveryBlock }, { onSuccess }); return; }
-    placeOrder.mutate({ ...cart.request, notes: amount > 0 ? `Paga con $${amount.toFixed(2)}` : undefined }, { onSuccess });
+    placeOrder.mutate({ ...cart.request, notes: tenderedCents ? `Paga con $${(tenderedCents / 100).toFixed(2)}` : undefined }, { onSuccess });
   }
 
   return <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}><View className="mx-auto w-full max-w-[640px] flex-1"><CheckoutHeader customerName={me.data?.customerName ?? ''} cartCount={cartCount} /><ScrollView showsVerticalScrollIndicator={false}><CheckoutStepper delivering={delivering} /><View className="gap-4 px-4 pb-32 pt-4"><Pickup cart={cart} delivering={delivering} /><FulfillmentCard warehouseName={cart.warehouse?.name} canDeliver={features.delivery} mode={delivering ? 'delivery' : 'pickup'} onMode={setMode} form={form} />
@@ -64,5 +65,5 @@ export default function CheckoutPage() {
       : cart.error ? <StateMessage kind="error" message="No se pudo cargar tu pedido." onRetry={cart.refetch} />
       : empty ? <StateMessage kind="empty" message="Tu carrito está vacío en este almacén." />
       : <><PaymentCard totalCents={grandCents} cash={cash} onCash={setCash} delivering={delivering} /><OrderSummary cart={cart} feeCents={delivering ? feeCents ?? 0 : null} /></>}
-  </View></ScrollView><View className="bg-white px-4 pb-2 pt-3 shadow-lg"><View className="mb-2 flex-row items-center justify-between px-1"><View className="flex-row items-center gap-1"><Icon name="lock" size={16} color={palette.stockGreen} /><Text className="text-[11px] font-semibold text-text-muted">Compra 100% Protegida</Text></View><View className="flex-row items-center gap-1"><Text className="text-[11px] text-text-muted">Total:</Text><Text variant="display" className="text-[18px] font-extrabold text-primary">{total}</Text></View></View>{cart.hasUnavailable && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">Hay productos no disponibles en este almacén. Quítalos del carrito para continuar.</Text>}{delivering && !deliveryNotReady ? null : delivering && <Text className="mb-2 px-1 text-[12px] font-semibold text-text-muted">{cashShort ? 'El efectivo con el que pagarás no cubre el total.' : form.hint}</Text>}{placeOrder.isError && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">{errorMessage(placeOrder.error)}</Text>}<Button className={`gap-2 rounded-xl py-3.5 shadow-lg ${blocked ? 'opacity-50' : ''}`} accessibilityLabel="Confirmar y colocar pedido" disabled={blocked} onPress={confirm}><Icon name="done" color="white" size={22} /><Text variant="display" className="text-[18px] font-bold text-white">{placeOrder.isPending ? 'Enviando…' : delivering ? 'Confirmar pedido a domicilio' : 'Confirmar pedido'}</Text></Button></View></View></SafeAreaView>;
+  </View></ScrollView><View className="bg-white px-4 pb-2 pt-3 shadow-lg"><View className="mb-2 flex-row items-center justify-between px-1"><View className="flex-row items-center gap-1"><Icon name="lock" size={16} color={palette.stockGreen} /><Text className="text-[11px] font-semibold text-text-muted">Compra 100% Protegida</Text></View><View className="flex-row items-center gap-1"><Text className="text-[11px] text-text-muted">Total:</Text><Text variant="display" className="text-[18px] font-extrabold text-primary">{total}</Text></View></View>{cart.hasUnavailable && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">Hay productos no disponibles en este almacén. Quítalos del carrito para continuar.</Text>}{delivering && !deliveryNotReady ? null : delivering && <Text className="mb-2 px-1 text-[12px] font-semibold text-text-muted">{cashShort ? 'El efectivo con el que pagarás no cubre el total.' : form.hint}</Text>}{typedCents === null && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">Revisa el monto con el que pagarás.</Text>}{placeOrder.isError && <Text accessibilityRole="alert" className="mb-2 px-1 text-[12px] font-semibold text-error">{errorMessage(placeOrder.error)}</Text>}<Button className={`gap-2 rounded-xl py-3.5 shadow-lg ${blocked ? 'opacity-50' : ''}`} accessibilityLabel="Confirmar y colocar pedido" disabled={blocked} onPress={confirm}><Icon name="done" color="white" size={22} /><Text variant="display" className="text-[18px] font-bold text-white">{placeOrder.isPending ? 'Enviando…' : delivering ? 'Confirmar pedido a domicilio' : 'Confirmar pedido'}</Text></Button></View></View></SafeAreaView>;
 }

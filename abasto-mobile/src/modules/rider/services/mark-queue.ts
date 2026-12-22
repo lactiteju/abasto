@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { ApiRequestError } from '@/lib/api/client';
 import { mmkvStorage } from '@/lib/storage';
-import { classifyFailure, enqueue, isHeld, refusedMessage, releaseDue, releaseHolds, undoMark, type QueuedMark, type SendOutcome } from '../lib/mark-queue';
+import { classifyFailure, enqueue, isHeld, refusedMessage, releaseHolds, releaseMarks, undoMark, type QueuedMark, type SendOutcome } from '../lib/mark-queue';
 import type { RefusedMark } from '../lib/notice';
 import { sendPointVisit, sendStopMark } from './rider-api';
 
@@ -15,7 +15,8 @@ type QueueState = {
   undo: (markId: string) => void;
   /** Closes every undo window. */
   release: () => void;
-  releaseDue: () => void;
+  /** Closes the undo window of these marks. */
+  releaseMarks: (ids: readonly string[]) => void;
   dismissRejected: (id: string) => void;
   reset: () => void;
 };
@@ -27,7 +28,7 @@ export const useMarkQueue = create<QueueState>()(persist(
     add: mark => set(state => ({ queue: enqueue(state.queue, mark) })),
     undo: markId => set(state => ({ queue: undoMark(state.queue, markId, Date.now()) })),
     release: () => set(state => ({ queue: releaseHolds(state.queue) })),
-    releaseDue: () => set(state => ({ queue: releaseDue(state.queue, Date.now()) })),
+    releaseMarks: ids => set(state => ({ queue: releaseMarks(state.queue, ids) })),
     dismissRejected: id => set(state => ({ rejected: state.rejected.filter(entry => entry.id !== id) })),
     reset: () => set({ queue: [], rejected: [] }),
   }),

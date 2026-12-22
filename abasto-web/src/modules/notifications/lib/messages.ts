@@ -3,20 +3,20 @@ import { formatCents } from '#/modules/inventory/lib/cents'
 
 export const messages = {
   orderPlaced: (totalCents: number, expiresLabel: string | null) => ({
-    title: 'Apartado confirmado',
+    title: 'Pedido confirmado',
     body: expiresLabel
-      ? `Tu pedido por ${formatCents(totalCents)} está apartado hasta ${expiresLabel}.`
+      ? `Tu pedido por ${formatCents(totalCents)} te espera hasta ${expiresLabel}.`
       : `Tu pedido por ${formatCents(totalCents)} quedó confirmado.`,
   }),
   orderExpiring: (hoursLeft: number) => ({
-    title: 'Tu apartado está por vencer',
+    title: 'Tu pedido está por vencer',
     body:
       hoursLeft <= 1
         ? 'Te queda menos de una hora para recoger tu pedido.'
         : `Te quedan unas ${hoursLeft} horas para recoger tu pedido.`,
   }),
   orderExpired: () => ({
-    title: 'Apartado vencido',
+    title: 'Pedido vencido',
     body: 'Tu pedido venció y se liberó el producto.',
   }),
   orderPickedUp: (totalCents: number) => ({

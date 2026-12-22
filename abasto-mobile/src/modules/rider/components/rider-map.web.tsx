@@ -2,7 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import { useFocusCamera } from '../hooks/use-focus-camera';
-import { boundsOf, type MapPin, type RiderMapProps } from '../lib/map-data';
+import { boundsOf, LEG_MAX_ZOOM, legBounds, type MapPin, type RiderMapProps } from '../lib/map-data';
 import { mapStyle } from '@/lib/map-style';
 
 // Metro cannot bundle the worker: it is copied to /public by scripts/copy-maplibre-worker.js.
@@ -101,9 +101,8 @@ export default function RiderMap({ view, position, fitNonce, focusKey, onPinPres
   }, [fitNonce, view.pins.length, loaded, padding === null]);
 
   useFocusCamera(focusKey, padding, free => {
-    const pin = view.pins.find(candidate => candidate.key === focusKey);
-    // An offset, not `padding`: maplibre-gl keeps the padding and would add it to every later fitBounds.
-    if (pin) map.current?.easeTo({ center: pin.coordinate, zoom: 16, offset: [0, (free.top - free.bottom) / 2], duration: 500 });
+    const leg = legBounds(view, focusKey, position);
+    if (leg) map.current?.fitBounds([[leg[0], leg[1]], [leg[2], leg[3]]], { padding: free, duration: 500, maxZoom: LEG_MAX_ZOOM });
   });
 
   return <>

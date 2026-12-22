@@ -4,12 +4,13 @@ import { applyConfirmed } from './confirm-mark';
 import { connectionLine } from './connection';
 import { mapPadding } from './map-padding';
 import {
-  deliveredMark, enqueue, failedMark, isHeld, latestUndoable, nextRelease, releaseDue, releaseHolds, undoMark, UNDO_WINDOW_MS, undoable, undoText, visitedMark,
+  deliveredMark, enqueue, failedMark, isHeld, latestUndoable, releaseHolds, releaseMarks, undoMark, UNDO_WINDOW_MS, undoable, undoText, visitedMark,
 } from './mark-queue';
 import { urgentNotice } from './notice';
 import { applyPending, buildOuting } from './outing';
-import { buildMapView } from './map-data';
+import { buildMapView, legBounds } from './map-data';
 import { durationText, outingIds, startState, startSummary } from './start';
+import { createUndoClock } from './undo-clock';
 import { endSummary } from './summary';
 
 const stop = (id: string, position: number) => ({
@@ -61,16 +62,33 @@ describe('undo window', () => {
     expect(undoMark(queue, 'm2', 3000).map(m => m.markId)).toEqual(['m1']);
     expect(undoMark(queue, 'm1', 7000)).toEqual(queue);
     expect(latestUndoable(queue)?.markId).toBe('m2');
-    expect(nextRelease(queue, 3000)).toBe(4000);
-    expect(nextRelease(queue, 7500)).toBe(0);
-    expect(releaseDue(queue, 7500).map(m => m.sendAfter)).toEqual([undefined, 8000]);
+    expect(releaseMarks(queue, [queue[0]!.markId]).map(m => m.sendAfter)).toEqual([undefined, 8000]);
     expect(releaseHolds(queue).map(m => [m.markId, m.sendAfter])).toEqual([['m1', undefined], ['m2', undefined]]);
-    expect(nextRelease(releaseHolds(queue), 0)).toBeNull();
   });
   it('says what was marked', () => {
     expect(undoText(mark)).toBe('Parada 3 entregada');
     expect(undoText(failedMark('b', 'No quiso', null))).toBe('Parada no entregada');
     expect(undoText(undoable(visitedMark('p'), { number: 1, name: 'Uno' }))).toBe('Parada 1 visitada');
+  });
+});
+
+describe('undo clock', () => {
+  it('closes each window in turn, never later than six seconds, wherever the phone clock goes', () => {
+    let elapsed = 0;
+    const clock = createUndoClock(() => elapsed);
+    const first = undoable(deliveredMark('a', 100, new Date(0), 'm1'), { number: 1, name: 'A' }, 10_000);
+    const second = undoable(deliveredMark('b', 100, new Date(0), 'm2'), { number: 2, name: 'B' }, 9_000);
+    expect(clock.next([first], 10_000)).toEqual({ ids: ['m1'], delay: 6_000 });
+    elapsed = 3_000;
+    // The phone's clock went back 3 s and another mark arrived.
+    expect(clock.next([first, second], 9_000)).toEqual({ ids: ['m1'], delay: 3_000 });
+    elapsed = 6_000;
+    expect(clock.next([second], 12_000)).toEqual({ ids: ['m2'], delay: 3_000 });
+    expect(clock.next([], 12_000)).toBeNull();
+  });
+  it('releases at once a mark whose window ended while the app was closed', () => {
+    const old = undoable(deliveredMark('a', 100, new Date(0), 'm1'), { number: 1, name: 'A' }, 0);
+    expect(createUndoClock(() => 0).next([old], 60_000)).toEqual({ ids: ['m1'], delay: 0 });
   });
 });
 
@@ -97,6 +115,17 @@ describe('start gate', () => {
   });
   it('summarises stops, distance, time and cash', () => {
     expect(startSummary(today, buildOuting(today))).toEqual({ stops: 4, distanceKm: 7, durationMin: 30, cashCents: 30000 });
+  });
+});
+
+describe('leg to a stop', () => {
+  const view = { paths: { type: 'FeatureCollection' as const, features: [] }, framing: [], warehouse: [-100.2, 18.8] as [number, number],
+    pins: [{ key: 'stop:a', label: '1', color: '#000', status: 'Pendiente' as const, selected: true, coordinate: [-100, 19] as [number, number] }] };
+  it('goes from the rider, else the warehouse, to the pin', () => {
+    expect(legBounds(view, 'stop:a', { latitude: 19.1, longitude: -100.1, accuracy: null })).toEqual([-100.1, 19, -100, 19.1]);
+    expect(legBounds(view, 'stop:a', null)).toEqual([-100.2, 18.8, -100, 19]);
+    expect(legBounds({ ...view, warehouse: null }, 'stop:a', null)).toEqual([-100, 19, -100, 19]);
+    expect(legBounds(view, 'stop:gone', null)).toBeNull();
   });
 });
 
