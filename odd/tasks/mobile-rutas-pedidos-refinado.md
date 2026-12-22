@@ -33,11 +33,17 @@ Common: keep the current palette, `BrandText`, `rounded-2xl border border-border
 - S18 remove dead support texts that do nothing: "Mesa de Ayuda Tendero (24/7)" and "Llamar a Soporte Inmediato" with its hours.
 
 ## Tasks
-- [ ] T1 (S1) Contract and API fields with tests. inline.
-- [ ] T2 (S2-S11) Rider route. delegated (context backstop).
-- [ ] T3 (S12-S18) Customer orders and checkout. delegated (context backstop).
-- [ ] T4 Independent verification and browser check at 390 and 360 px. delegated + inline.
+- [x] T1 (S1) Contract and API fields with tests. inline. 6ea1e3f
+- [x] T2 (S2-S11) Rider route. delegated (context backstop). da2b502, 3b2a347
+- [x] T3 (S12-S18) Customer orders and checkout. delegated (context backstop). 8d9982a, 3b2a347
+- [x] T4 Independent verification and browser check at 390 and 360 px. delegated + inline.
 
 ## Log
 - L1 (user, verbatim): "Quiero que dejes super refinado el apartado de rutas y pedidos por parte de la app, que me recomiendas para mejorar la experiencia visual y evitar friccion y confusion por parte del usuario, que por cierto la app main esta en produccion"
 - L2 (user, choices): "Todo, con productos por parada (recomendado)"; "Implementarlo directo (recomendado)".
+- L3 (user, verbatim): "Me desconcierta que es una linea recta y no un camino [Image #1]". The line came from the fake routing provider used in the browser check. With OSRM the path follows the road. S11 changed: focusing a stop frames the way from the rider (or the warehouse) to it, instead of only the pin.
+- Evidence: web riders+store+deliveries 497 pass, notifications 16 pass; mobile jest 129 pass, tsc and eslint clean. Browser at 390 and 360 px on a throwaway copy of the dev database: start, undo, offline mark and resend, end, sign out, reorder twice, out of range to pickup, place, cancel, cash formats.
+- Verifier found 7 defects on 8d9982a; all fixed in 3b2a347 and rechecked. Native review of 3b2a347 approved (risk, resilience, reliability). 6ea1e3f..3b2a347 as a whole exceeds the native context budget, so da2b502 and 8d9982a have the verifier only.
+- Open, low: background sharing may stay off if the server closes an outing and the same or a new one becomes active while a late answer arrives, until the screen remounts; on native a leg to a very close stop may zoom to 18 instead of 16; a late first GPS fix does not re-frame the leg; when a session ends by itself, unsent marks and sales stay on the phone.
+- Not checked: real devices (permissions, background tracking, push, native map).
+- Release order: web/API first, then a new APK (no OTA channel configured). Production needs `OSRM_URL` for road paths.
