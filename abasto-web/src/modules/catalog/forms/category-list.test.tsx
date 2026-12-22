@@ -52,7 +52,8 @@ describe('CategoryIconPicker', () => {
       <CategoryIconPicker value="dairy" onChange={noop} />,
     )
     expect(html).toContain('role="radiogroup"')
-    expect(html).toContain('aria-label="Frutas y verduras"')
+    expect(html).toContain('aria-label="Leche saborizada"')
+    expect(html).not.toContain('aria-label="Limpieza"')
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1)
   })
 })

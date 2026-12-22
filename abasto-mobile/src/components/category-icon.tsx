@@ -28,6 +28,15 @@ const icons: Record<CategoryIconKey, SymbolName> = {
   hygiene: { ios: 'hands.sparkles.fill', android: 'soap', web: 'soap' },
   baby: { ios: 'figure.and.child.holdinghands', android: 'child_care', web: 'child_care' },
   pets: { ios: 'pawprint.fill', android: 'pets', web: 'pets' },
+  uhtMilk: { ios: 'waterbottle.fill', android: 'water_full', web: 'water_full' },
+  flavoredMilk: { ios: 'takeoutbag.and.cup.and.straw.fill', android: 'local_drink', web: 'local_drink' },
+  cream: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' },
+  powderedMilk: { ios: 'cylinder.fill', android: 'water_full', web: 'water_full' },
+  drinkableYogurt: { ios: 'waterbottle', android: 'water_bottle', web: 'water_bottle' },
+  freshCheese: { ios: 'triangle.fill', android: 'lunch_dining', web: 'lunch_dining' },
+  butter: { ios: 'square.fill', android: 'bakery_dining', web: 'bakery_dining' },
+  iceCream: { ios: 'snowflake', android: 'icecream', web: 'icecream' },
+  dessert: { ios: 'birthday.cake.fill', android: 'cake', web: 'cake' },
   other: { ios: 'square.grid.2x2.fill', android: 'category', web: 'category' },
 };
 

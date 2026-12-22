@@ -33,7 +33,7 @@ export function CategoryList({
     <div className="grid gap-2.5">
       <ol className="divide-y divide-[#efe8e0] rounded-[10px] border border-[#efe8e0]">
         {categories.map((category, index) => {
-          const { Icon, label } = categoryIconOf(category.icon)
+          const { src, label } = categoryIconOf(category.icon)
           const { id, name, productCount } = category
           return (
             <li
@@ -41,11 +41,7 @@ export function CategoryList({
               className="flex flex-wrap items-center justify-end gap-2 px-3.5 py-2.5"
             >
               <div className="flex min-w-40 flex-1 items-center gap-3">
-                <Icon
-                  className="size-5 shrink-0"
-                  role="img"
-                  aria-label={label}
-                />
+                <img src={src} alt={label} className="size-9 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <strong className="block truncate text-sm">{name}</strong>
                   <span className="block text-xs text-ink-faint">

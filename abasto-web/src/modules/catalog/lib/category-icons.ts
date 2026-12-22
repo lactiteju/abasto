@@ -1,61 +1,34 @@
-import {
-  AppleIcon,
-  BabyIcon,
-  BeefIcon,
-  BeerIcon,
-  CandyIcon,
-  CanIcon,
-  CitrusIcon,
-  CoffeeIcon,
-  CroissantIcon,
-  CupSodaIcon,
-  DessertIcon,
-  EggIcon,
-  GlassWaterIcon,
-  MilkIcon,
-  PackageIcon,
-  PawPrintIcon,
-  PopcornIcon,
-  ShoppingBasketIcon,
-  ShowerHeadIcon,
-  SnowflakeIcon,
-  SprayCanIcon,
-  TriangleIcon,
-  IceCreamBowlIcon,
-} from 'lucide-react'
 import type { CategoryIcon } from '@abasto/store-contracts'
-import type { LucideIcon } from 'lucide-react'
 
-export const categoryIconOptions: Record<
-  CategoryIcon,
-  { label: string; Icon: LucideIcon }
-> = {
-  groceries: { label: 'Abarrotes', Icon: ShoppingBasketIcon },
-  dairy: { label: 'Lácteos', Icon: DessertIcon },
-  milk: { label: 'Leche', Icon: MilkIcon },
-  yogurt: { label: 'Yogur', Icon: IceCreamBowlIcon },
-  cheese: { label: 'Queso', Icon: TriangleIcon },
-  eggs: { label: 'Huevo', Icon: EggIcon },
-  beverages: { label: 'Bebidas', Icon: CupSodaIcon },
-  water: { label: 'Agua', Icon: GlassWaterIcon },
-  juice: { label: 'Jugos', Icon: CitrusIcon },
-  coffee: { label: 'Café', Icon: CoffeeIcon },
-  beer: { label: 'Cerveza', Icon: BeerIcon },
-  snacks: { label: 'Botanas', Icon: PopcornIcon },
-  sweets: { label: 'Dulces', Icon: CandyIcon },
-  bakery: { label: 'Panadería', Icon: CroissantIcon },
-  meat: { label: 'Carnes', Icon: BeefIcon },
-  frozen: { label: 'Congelados', Icon: SnowflakeIcon },
-  produce: { label: 'Frutas y verduras', Icon: AppleIcon },
-  canned: { label: 'Enlatados', Icon: CanIcon },
-  cleaning: { label: 'Limpieza', Icon: SprayCanIcon },
-  hygiene: { label: 'Higiene', Icon: ShowerHeadIcon },
-  baby: { label: 'Bebé', Icon: BabyIcon },
-  pets: { label: 'Mascotas', Icon: PawPrintIcon },
-  other: { label: 'Otros', Icon: PackageIcon },
+/**
+ * Icons offered for a category, in picker order. The business sells dairy, so the
+ * other keys of the contract stay valid for stored rows but are not offered.
+ * The artwork of each one is `public/category-icons/<key>.svg`.
+ */
+const labels = {
+  dairy: 'Lácteos',
+  milk: 'Leche',
+  uhtMilk: 'Leche UHT',
+  flavoredMilk: 'Leche saborizada',
+  powderedMilk: 'Leche en polvo',
+  cream: 'Crema',
+  yogurt: 'Yogur batido',
+  drinkableYogurt: 'Yogur bebible',
+  cheese: 'Queso',
+  freshCheese: 'Queso fresco',
+  butter: 'Mantequilla',
+  iceCream: 'Helado',
+  dessert: 'Postres',
+  beverages: 'Bebidas',
+  other: 'Otros',
+} satisfies Partial<Record<CategoryIcon, string>>
+
+type OfferedIcon = keyof typeof labels
+
+export const offeredCategoryIcons = Object.keys(labels) as Array<OfferedIcon>
+
+/** Label and image of a stored icon key; one that is not offered gets the generic one. */
+export function categoryIconOf(icon: string): { label: string; src: string } {
+  const key = offeredCategoryIcons.find((entry) => entry === icon) ?? 'other'
+  return { label: labels[key], src: `/category-icons/${key}.svg` }
 }
-
-export const categoryIconOf = (icon: string) =>
-  icon in categoryIconOptions
-    ? categoryIconOptions[icon as CategoryIcon]
-    : categoryIconOptions.other

@@ -1,7 +1,9 @@
-import { categoryIcons } from '@abasto/store-contracts'
 import { Radio, RadioGroup } from '@ui-sdk/react/radio'
 
-import { categoryIconOptions } from '#/modules/catalog/lib/category-icons'
+import {
+  categoryIconOf,
+  offeredCategoryIcons,
+} from '#/modules/catalog/lib/category-icons'
 
 export function CategoryIconPicker({
   value,
@@ -15,19 +17,19 @@ export function CategoryIconPicker({
       aria-label="Icono de la categoría"
       value={value}
       onValueChange={(icon) => icon && onChange(icon)}
-      className="grid grid-cols-5 gap-2 md:grid-cols-6"
+      className="grid grid-cols-5 gap-3"
     >
-      {categoryIcons.map((key) => {
-        const { label, Icon } = categoryIconOptions[key]
+      {offeredCategoryIcons.map((key) => {
+        const { label, src } = categoryIconOf(key)
         return (
           <Radio
             key={key}
             value={key}
             aria-label={label}
             title={label}
-            className="flex aspect-square cursor-pointer items-center justify-center rounded-[10px] border border-[#8f8389] text-[#513f45] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#3b2251] data-checked:border-[#3b2251] data-checked:bg-[#3b2251] data-checked:text-white"
+            className="aspect-square cursor-pointer rounded-[24%] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#3b2251] data-checked:ring-3 data-checked:ring-[#3b2251] data-checked:ring-offset-2"
           >
-            <Icon className="size-5" aria-hidden />
+            <img src={src} alt="" className="size-full" />
           </Radio>
         )
       })}

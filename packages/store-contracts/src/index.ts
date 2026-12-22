@@ -669,6 +669,7 @@ export type RiderSales = z.infer<typeof riderSalesSchema>;
 export const categoryIcons = [
   'groceries', 'dairy', 'milk', 'yogurt', 'cheese', 'eggs', 'beverages', 'water', 'juice', 'coffee', 'beer', 'snacks', 'sweets',
   'bakery', 'meat', 'frozen', 'produce', 'canned', 'cleaning', 'hygiene', 'baby', 'pets', 'other',
+  'uhtMilk', 'flavoredMilk', 'cream', 'powderedMilk', 'drinkableYogurt', 'freshCheese', 'butter', 'iceCream', 'dessert',
 ] as const
 export type CategoryIcon = (typeof categoryIcons)[number]
 
