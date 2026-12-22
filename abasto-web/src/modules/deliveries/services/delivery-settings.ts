@@ -1,7 +1,8 @@
 /**
  * Home delivery is dormant: the owner turns it on (one flag) and describes, per
  * warehouse, where it is and the distance rings with their fixed fees. With the
- * flag off every delivery path refuses with the same message.
+ * flag off delivery paths refuse with the same message, except listing a rider's
+ * open runs and settling what they already delivered.
  */
 import { asc, eq } from 'drizzle-orm'
 import { db } from '#/db'
@@ -74,7 +75,7 @@ export async function setDeliveryCutoff(actor: Actor, cutoff: string) {
     })
 }
 
-/** Every delivery path starts here: refuses while the flag is off. */
+/** Start of the delivery paths that need the flag: refuses while it is off. */
 export async function requireDeliveryEnabled(executor: Executor = db) {
   if (!(await readDeliveryEnabled(executor))) {
     throw new AppError('conflict', deliveryOffMessage)

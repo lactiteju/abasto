@@ -170,3 +170,18 @@ describe('outing map', () => {
     expect(view.cars[0].color).toBe('#2f6b5a')
   })
 })
+
+test('a finished future run goes below older open ones', () => {
+  const list = outingList({
+    today,
+    sales: [],
+    deliveries: [
+      run('future-done', '2026-12-23', [stop('Entregado', true)]),
+      run('past-unsettled', '2026-12-19', [stop('Entregado')]),
+    ],
+  })
+  expect(list.map(({ id, open }) => [id, open])).toEqual([
+    ['past-unsettled', true],
+    ['future-done', false],
+  ])
+})

@@ -101,3 +101,20 @@ describe('registerRider', () => {
     }
   })
 })
+
+test('registrations racing for a username leave one rider and one user', async () => {
+  const fx = await setupRiders()
+  const before = await state(fx)
+  const results = await Promise.allSettled(
+    ['Uno', 'Dos'].map((name) =>
+      registerRider(fx.owner, { ...form(fx), name }),
+    ),
+  )
+  expect(results.map(({ status }) => status).sort()).toEqual([
+    'fulfilled',
+    'rejected',
+  ])
+  const after = await state(fx)
+  expect(after.riders).toHaveLength(before.riders.length + 1)
+  expect(after.users).toHaveLength(before.users.length + 1)
+})

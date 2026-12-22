@@ -2,12 +2,17 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
+import type { Actor } from '#/modules/access/lib/policy'
 import { signIn } from '#/modules/access/lib/testing'
+import { cashMovements } from '#/modules/cash/db/schema'
 import {
   closeCashSession,
   openCashSession,
 } from '#/modules/cash/services/cash-sessions'
-import { orderDeliveries } from '#/modules/deliveries/db/schema'
+import {
+  deliveryPlanStops,
+  orderDeliveries,
+} from '#/modules/deliveries/db/schema'
 import { placeDeliveryOrder } from '#/modules/deliveries/services/deliveries'
 import { assignOrdersToRider } from '#/modules/deliveries/services/delivery-assignment'
 import { setDeliveryReady } from '#/modules/deliveries/services/delivery-ready'
@@ -22,6 +27,7 @@ import {
 } from '#/modules/deliveries/services/stop-marks'
 import {
   errorOf,
+  orderState,
   receive,
   setupOrders,
   useClock,
@@ -260,4 +266,49 @@ test('money already delivered can be settled with home delivery turned off', asy
       riderId: fx.luis.id,
     }),
   ).toEqual({ settled: 1, remaining: 0 })
+})
+
+test('settling with home delivery off refuses cleanly and posts once', async () => {
+  const fx = await setup()
+  await closeDrawer(fx)
+  await fx.deliver()
+  await setDeliveryEnabled(fx.owner, false)
+  const target = { warehouseId: fx.a.id, riderId: fx.luis.id }
+  const state = async () => ({
+    ...(await orderState()),
+    cash: await db.select().from(cashMovements),
+    stops: await db.select().from(deliveryPlanStops),
+  })
+  const refused = async (
+    actor: Actor,
+    input: typeof target,
+    code: 'conflict' | 'forbidden' | 'not_found',
+  ) => {
+    const before = await state()
+    const error = await errorOf(() => settleRiderDeliveries(actor, input))
+    expect(error.code).toBe(code)
+    expect(await state()).toEqual(before)
+  }
+  await refused(fx.staffA, target, 'conflict')
+  await openCashSession(fx.staffA, { warehouseId: fx.a.id, openingCents: 0 })
+  await refused(fx.managerB, target, 'forbidden')
+  for (const role of ['customer', 'rider'] as const) {
+    const actor = { userId: 'x', role, assignments: new Map() }
+    await refused(actor, target, 'forbidden')
+  }
+  await refused(fx.staffA, { ...target, riderId: 'x' }, 'not_found')
+  await refused(fx.staffA, { ...target, warehouseId: 'x' }, 'not_found')
+
+  await Promise.allSettled([
+    settleRiderDeliveries(fx.staffA, target),
+    settleRiderDeliveries(fx.owner, target),
+  ])
+  const after = await state()
+  expect(after.cash.map((m) => m.amountCents)).toEqual([3500])
+  expect(after.lots.map((lot) => lot.onHand)).toEqual([99])
+  expect(await settleRiderDeliveries(fx.staffA, target)).toEqual({
+    settled: 0,
+    remaining: 0,
+  })
+  expect(await state()).toEqual(after)
 })

@@ -32,3 +32,4 @@ The working tree has unrelated uncommitted work (README, package.json, `modules/
 - L3 (user): "Por ahora solo permite que el dueno registre, de lo demas implementa". Supersedes the 20–21 dic placement decisions in `rutas.md` and `entregas.md`.
 - L4 (verification): independent verifier on 5b5f45e found D1 (settling refused with home delivery off), D2 (finished future run shown «Programada») and D3 (leftover «ruta» copy); all fixed test-first in the follow-up commit. Browser check done on Tejupilco and Arcelia as owner and manager. Full suite: 3 failures that already exist on 1f79e48 (getWarehouseStock, receiveSupplierOrder, owner dashboard). Native review: full range over budget; the user declined it for the T1 commit.
 - L5: road-calculation messages shared with deliveries (`route-planning.ts`) keep «ruta»; load note PDF unchanged.
+- L6 (verification): second independent run on dc44ce4 (fix, plus S2 again) found no blockers; its three regression tests were added.
