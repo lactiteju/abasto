@@ -21,7 +21,7 @@ Branch: feature/rutas. High risk item 1 (migration that backfills stored data) a
 - [x] T1 (S6,S7,S9) Contract in packages/store-contracts. inline.
 - [x] T2 (S4-S9,S12) Web: table, migration, services, endpoints, staff sync, seeds, detail dialog. delegated (context backstop).
 - [x] T3 (S10,S11) Mobile: section, form, map picker. delegated (context backstop, parallel with T2).
-- [ ] T4 Migrate the local dev database, check end to end in the browser, independent verification and review.
+- [x] T4 Migrate the local dev database, check end to end in the browser, independent verification and review.
 
 ## Log
 - L1 (user, verbatim): "Pues si, un usuario puede tener varias sucursales, pone direccion y apunta en el mapa la direcccion donde esta. Puede modoficar la foto exterior, nombre direccion y estas cosas, tambien que almacen tiene cerca."
@@ -34,3 +34,4 @@ Branch: feature/rutas. High risk item 1 (migration that backfills stored data) a
 - Independent verification: 11 of 12 specs met; two defects fixed afterwards: a line break in a registration address became a false branch (now one line on approval and in the staff form, with tests), and "Fijar aquí" could save the previous center while the map moved (now disabled until it stops, checked in the browser).
 - After the fixes: customers+store+registrations+db 221 pass; mobile jest 55 pass; tsc clean on both.
 - Advisory kept: the 20-branch limit does not apply to the staff textarea.
+- Native review: too large as a whole; the data slice was offered and the user declined it. Staff dialog seen in the browser.
