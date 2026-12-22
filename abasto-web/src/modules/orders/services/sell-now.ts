@@ -14,7 +14,11 @@ import type { CreateOrderInput } from '#/modules/orders/services/orders'
 import type { PickupPayment } from '#/modules/orders/services/pickup-gate'
 
 /** A counter sale: the order plus the total the cashier saw when charging. */
-export type SellInput = CreateOrderInput & { expectedTotalCents: number }
+export type SellInput = CreateOrderInput & {
+  expectedTotalCents: number
+  /** The cashier accepted selling past-expiry units; without it they are refused. */
+  confirmExpired?: boolean
+}
 
 /**
  * Counter sale in one step: creates the order for the customer (same pricing,
@@ -35,11 +39,15 @@ export async function sellNow(
 ): Promise<PickupResult> {
   authorize(actor, 'warehouse.operate', input.warehouseId)
   validateLines(input.lines)
-  const { expectedTotalCents, ...order } = input
+  const { expectedTotalCents, confirmExpired, ...order } = input
   return db.transaction(async (tx) => {
     const orderId = await placeOrderInTx(
       tx,
-      { createdBy: actor.userId, source: 'counter' },
+      {
+        createdBy: actor.userId,
+        source: 'counter',
+        includeExpired: confirmExpired,
+      },
       order,
     )
     const placed = (
@@ -51,7 +59,9 @@ export async function sellNow(
         `El total cambió a ${formatCents(placed.totalCents)}. Revisa el cobro.`,
       )
     }
-    const receipt = await deliverInTx(tx, placed, payment, actor.userId)
+    const receipt = await deliverInTx(tx, placed, payment, actor.userId, {
+      allowExpired: confirmExpired,
+    })
     return { ...(await readOrder(tx, orderId)), payment: receipt }
   })
 }

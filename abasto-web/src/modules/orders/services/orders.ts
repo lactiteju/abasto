@@ -65,11 +65,16 @@ export async function reserveOrder(
 /**
  * Creates the Reservado order inside the caller's transaction and returns its
  * id: warehouse stock lock first, then lots, customer rules and prices. Lines
- * must be validated and the actor authorized by the caller.
+ * must be validated and the actor authorized by the caller. `includeExpired`
+ * lets past-expiry lots cover what current ones cannot (confirmed sale only).
  */
 export async function placeOrderInTx(
   tx: Tx,
-  origin: { createdBy: string; source: OrderSource },
+  origin: {
+    createdBy: string
+    source: OrderSource
+    includeExpired?: boolean
+  },
   input: CreateOrderInput,
 ): Promise<string> {
   await requireWarehouse(tx, input.warehouseId)
@@ -87,7 +92,9 @@ export async function placeOrderInTx(
   if (origin.source === 'store') {
     await requirePublished(tx, input.lines)
   }
-  const quotes = await quoteLines(tx, input, input.lines)
+  const quotes = await quoteLines(tx, input, input.lines, {
+    includeExpired: origin.includeExpired,
+  })
   const allocations = await reserveAllocations(tx, quotes)
   const createdAt = now()
   const hours = await readReservationHours(tx)

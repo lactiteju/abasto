@@ -67,6 +67,7 @@ export async function quoteLines(
   tx: Tx,
   input: { warehouseId: string; customerId: string },
   lines: Array<OrderLineInput>,
+  { includeExpired }: { includeExpired?: boolean } = {},
 ): Promise<Array<LineQuote>> {
   const found = await tx
     .select({
@@ -98,7 +99,7 @@ export async function quoteLines(
       tx,
       input.warehouseId,
       found.map((row) => row.productId),
-      { lock: true },
+      { lock: true, includeExpired },
     ),
   )
   const quotes: Array<LineQuote> = []

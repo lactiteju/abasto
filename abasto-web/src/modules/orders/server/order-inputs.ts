@@ -48,5 +48,7 @@ export const quoteOrderInput = createOrderInput.omit({ notes: true })
  */
 export const sellOrderInput = createOrderInput.extend({
   expectedTotalCents: z.number().int(),
+  /** The cashier accepted selling past-expiry units. */
+  confirmExpired: z.boolean().optional(),
   payment: pickupOrderInput.shape.payment,
 })

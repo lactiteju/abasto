@@ -61,13 +61,14 @@ export function useOrderActions() {
       order: OrderInput,
       payment: PickupPayment,
       expectedTotalCents: number,
+      confirmExpired: boolean,
     ): Promise<
       { ok: true; data: PickupWithReceipt } | { ok: false; message: string }
     > => {
       try {
         const data = unwrap(
           await counterSellFn({
-            data: { ...order, expectedTotalCents, payment },
+            data: { ...order, expectedTotalCents, confirmExpired, payment },
           }),
         )
         await router.invalidate()

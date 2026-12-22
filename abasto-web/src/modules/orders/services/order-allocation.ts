@@ -11,6 +11,10 @@ export type SellableLot = Pick<
   'id' | 'productId' | 'receivedAt' | 'onHand' | 'reserved'
 >
 
+/** Whether a lot is past its expiry day; one expiring today is not. */
+const isExpired = (lot: Pick<Lot, 'expiresOn'>, today: string) =>
+  lot.expiresOn !== null && lot.expiresOn < today
+
 /** Oldest received first; ties by id so the order is total. */
 export function byFifo(
   a: { receivedAt: Date; id: string },
@@ -25,15 +29,18 @@ export function byFifo(
 /**
  * Lots of the products with available units that may still be sold, FIFO.
  * With `lock`, rows are locked in id order (the order every order operation
- * uses, so concurrent orders cannot deadlock).
+ * uses, so concurrent orders cannot deadlock). Past-expiry lots are left out
+ * unless `includeExpired` (a confirmed counter sale); then they go last, so
+ * they only cover what the current lots cannot.
  */
 export async function readSellableLots(
   executor: Tx | typeof db,
   warehouseId: string,
   productIds: Array<string>,
-  { lock }: { lock: boolean },
+  { lock, includeExpired }: { lock: boolean; includeExpired?: boolean },
 ): Promise<Array<SellableLot>> {
   if (!productIds.length) return []
+  const today = businessDate()
   const query = executor
     .select({
       id: lots.id,
@@ -41,6 +48,7 @@ export async function readSellableLots(
       receivedAt: lots.receivedAt,
       onHand: lots.onHand,
       reserved: lots.reserved,
+      expiresOn: lots.expiresOn,
     })
     .from(lots)
     .where(
@@ -48,13 +56,17 @@ export async function readSellableLots(
         eq(lots.warehouseId, warehouseId),
         inArray(lots.productId, [...new Set(productIds)]),
         gt(lots.onHand, lots.reserved),
-        // Past-expiry lots are never sold; a lot expiring today still is.
-        or(isNull(lots.expiresOn), gte(lots.expiresOn, businessDate())),
+        includeExpired
+          ? undefined
+          : or(isNull(lots.expiresOn), gte(lots.expiresOn, today)),
       ),
     )
     .orderBy(asc(lots.id))
   const rows = lock ? await query.for('update') : await query
-  return rows.sort(byFifo)
+  return rows.sort(
+    (a, b) =>
+      Number(isExpired(a, today)) - Number(isExpired(b, today)) || byFifo(a, b),
+  )
 }
 
 export type LinePlan = {
