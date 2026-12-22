@@ -148,12 +148,14 @@ export async function deliverInTx(
 }
 
 /**
- * Reservado → Recogido (whole order), paid in cash, in one transaction.
+ * Reservado → Recogido (whole order), paid in cash, in one transaction. An
+ * order with past-expiry units needs `confirmExpired`.
  */
 export async function pickupOrder(
   actor: Actor,
   orderId: string,
   payment: PickupPayment | undefined,
+  { confirmExpired }: { confirmExpired?: boolean } = {},
 ): Promise<PickupResult> {
   let receipt: PickupReceipt | undefined
   const detail = await transition(
@@ -162,7 +164,9 @@ export async function pickupOrder(
     ['Reservado'],
     'Solo se puede entregar un pedido reservado.',
     async (tx, order) => {
-      receipt = await deliverInTx(tx, order, payment, actor.userId)
+      receipt = await deliverInTx(tx, order, payment, actor.userId, {
+        allowExpired: confirmExpired,
+      })
     },
   )
   return { ...detail, payment: receipt! }

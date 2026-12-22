@@ -12,9 +12,15 @@ import {
   Td,
   Th,
 } from '#/modules/counter/components/data-table'
+import { ExpiredSaleDialog } from '#/modules/counter/components/expired-sale-dialog'
 import { FieldInput } from '#/modules/counter/components/form-controls'
 import { useOrderActions } from '#/modules/counter/hooks/use-order-actions'
 import { useOrderQuote } from '#/modules/counter/hooks/use-order-quote'
+import {
+  expiredLabel,
+  findExpiredEditUse,
+  withExpiredStock,
+} from '#/modules/counter/lib/expired-stock'
 import {
   parseQuantity,
   typeLineQuantity,
@@ -45,6 +51,7 @@ import {
   sellableSuppliers,
 } from '#/modules/counter/lib/sellable'
 import type { SellableOption } from '#/modules/counter/lib/sellable'
+import { businessDate } from '#/lib/utils/format'
 import { normalize } from '#/modules/inventory/lib/format'
 import { formatCents } from '#/modules/pricing/lib/money'
 import type { OrderDetail } from '#/modules/orders/services/order-reads'
@@ -59,15 +66,18 @@ type OrderAddProductsProps = {
 /**
  * Edit mode of a reserved order: change the boxes or pieces of each line
  * (lower, raise or remove it) and search other products to add. Saving
- * releases or reserves the difference in one step.
+ * releases or reserves the difference in one step. Past-expiry units can be
+ * typed too: saving asks before taking them.
  */
 export function OrderAddProducts({
   order,
-  sellable,
+  sellable: currentStock,
   onSaved,
   onCancel,
 }: OrderAddProductsProps) {
   const actions = useOrderActions()
+  const sellable = useMemo(() => withExpiredStock(currentStock), [currentStock])
+  const [askingExpired, setAskingExpired] = useState(false)
   const [edits, setEdits] = useState(() => initialEdits(order.lines))
   const [lines, setLines] = useState<Array<DraftLine>>([])
   const [query, setQuery] = useState('')
@@ -98,6 +108,13 @@ export function OrderAddProducts({
     ]),
   )
   const shortages = findStockShortages(lines, adjusted)
+  const expiredUse = findExpiredEditUse(
+    order.lines,
+    edits,
+    lines,
+    new Map(sellable.map((option) => [option.presentationId, option])),
+    businessDate(),
+  )
   const availableOf = new Map(
     sellable.map((option) => [option.productId, option.availableBase]),
   )
@@ -194,16 +211,22 @@ export function OrderAddProducts({
     )
   }
 
-  async function save() {
+  async function save(confirmExpired: boolean) {
+    setAskingExpired(false)
     const parsed = draftToEdit(edits, lines)
     if (!parsed.ok) {
       toast.error(parsed.message)
+      return
+    }
+    if (expiredUse.length && !confirmExpired) {
+      setAskingExpired(true)
       return
     }
     const result = await actions.editOrder(
       order.id,
       parsed.value.changes,
       parsed.value.add,
+      confirmExpired,
     )
     if (result) onSaved(result.data)
   }
@@ -386,6 +409,11 @@ export function OrderAddProducts({
                       {product.supplierName && ` · ${product.supplierName}`}
                     </CellNote>
                     <CellNote>{productAvailabilityLabel(product)}</CellNote>
+                    {expiredLabel(product) && (
+                      <p className="mt-1 text-xs font-semibold text-[#a1372e]">
+                        {expiredLabel(product)}
+                      </p>
+                    )}
                     {shortage && (
                       <p role="alert" className="mt-1 text-xs text-[#a1372e]">
                         {stockShortageMessage(shortage)}
@@ -433,7 +461,7 @@ export function OrderAddProducts({
             shortages.size > 0 ||
             edits.some((e) => !isRemoved(e) && raisedShort(e.productId))
           }
-          onClick={save}
+          onClick={() => save(false)}
         >
           {actions.pending ? 'Guardando…' : 'Guardar cambios'}
         </ActionButton>
@@ -441,6 +469,16 @@ export function OrderAddProducts({
           Descartar cambios
         </ActionButton>
       </div>
+      {askingExpired && (
+        <ExpiredSaleDialog
+          items={expiredUse}
+          title="¿Agregar producto vencido?"
+          description="Lo vigente no alcanza. El pedido tomaría producto con la caducidad pasada:"
+          confirmLabel="Guardar con vencido"
+          onConfirm={() => save(true)}
+          onClose={() => setAskingExpired(false)}
+        />
+      )}
     </section>
   )
 }

@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,25 +15,33 @@ import { countLabel } from '#/modules/counter/lib/sellable'
 
 type ExpiredSaleDialogProps = {
   items: ReadonlyArray<ExpiredUse>
+  title?: string
+  description?: string
+  confirmLabel?: string
   onConfirm: () => void
   onClose: () => void
 }
 
-/** Asks before a sale takes units past their expiry day. */
+/** Asks before a sale (or an order edit or delivery) takes units past their expiry day. */
 export function ExpiredSaleDialog({
   items,
+  title = '¿Vender producto vencido?',
+  description = 'Lo vigente no alcanza. Esta venta incluye producto con la caducidad pasada:',
+  confirmLabel = 'Vender vencido',
   onConfirm,
   onClose,
 }: ExpiredSaleDialogProps) {
+  // Confirming closes the dialog too: only a close without it is a «Volver».
+  const confirmed = useRef(false)
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog
+      open
+      onOpenChange={(open) => !open && !confirmed.current && onClose()}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>¿Vender producto vencido?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Lo vigente no alcanza. Esta venta incluye producto con la caducidad
-            pasada:
-          </AlertDialogDescription>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <ul className="list-disc pl-5 text-sm">
           {items.map((item) => (
@@ -42,8 +52,13 @@ export function ExpiredSaleDialog({
         </ul>
         <AlertDialogFooter>
           <AlertDialogCancel>Volver</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>
-            Vender vencido
+          <AlertDialogAction
+            onClick={() => {
+              confirmed.current = true
+              onConfirm()
+            }}
+          >
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

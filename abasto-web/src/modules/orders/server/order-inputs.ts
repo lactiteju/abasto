@@ -25,10 +25,14 @@ export const editOrderInput = orderIdInput.extend({
     z.object({ presentationId: id, quantity: z.number().int() }),
   ),
   add: z.array(z.object({ presentationId: id, quantity: z.number().int() })),
+  /** The cashier accepted reserving past-expiry units. */
+  confirmExpired: z.boolean().optional(),
 })
 
 /** Payment is optional here so the service answers with its own message. */
 export const pickupOrderInput = orderIdInput.extend({
+  /** The cashier accepted delivering past-expiry units. */
+  confirmExpired: z.boolean().optional(),
   payment: z
     .object({
       terms: z.literal('contado'),

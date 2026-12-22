@@ -5,15 +5,17 @@ import type { Actor } from '#/modules/access/lib/policy'
 import { presentations } from '#/modules/catalog/db/schema'
 import { lots } from '#/modules/inventory/db/schema'
 import { fitsInt4 } from '#/modules/inventory/services/stock-ledger'
-import type { Tx } from '#/modules/inventory/services/stock-ledger'
+import type { Lot, Tx } from '#/modules/inventory/services/stock-ledger'
 import {
   orderAllocations,
   orderLines,
   orders,
 } from '#/modules/orders/db/schema'
+import { businessDate } from '#/modules/orders/services/clock'
 import { transition } from '#/modules/orders/services/order-actions'
 import {
   byFifo,
+  isExpired,
   reserveAllocations,
 } from '#/modules/orders/services/order-allocation'
 import {
@@ -41,6 +43,8 @@ export type EditOrderInput = {
   changes: Array<{ presentationId: string; quantity: number }>
   /** Units to ADD of other products (a new line priced like a new order). */
   add: Array<OrderLineInput>
+  /** The cashier accepted reserving past-expiry units; without it they are refused. */
+  confirmExpired?: boolean
 }
 
 const tooLarge = () =>
@@ -50,8 +54,13 @@ const operate = (actor: Actor) => (head: { warehouseId: string }) =>
   authorize(actor, 'warehouse.operate', head.warehouseId)
 
 /** Prices and reserves the units to add (raising a line or opening one). Callers recompute the total. */
-async function addUnits(tx: Tx, order: Order, lines: Array<OrderLineInput>) {
-  const quotes = await quoteLines(tx, order, lines)
+async function addUnits(
+  tx: Tx,
+  order: Order,
+  lines: Array<OrderLineInput>,
+  { includeExpired }: { includeExpired?: boolean } = {},
+) {
+  const quotes = await quoteLines(tx, order, lines, { includeExpired })
   const allocations = await reserveAllocations(tx, quotes)
   const existing = await tx
     .select()
@@ -180,14 +189,15 @@ function validateEdit(input: EditOrderInput) {
 type OrderLine = typeof orderLines.$inferSelect
 
 /**
- * Takes `units` base units out of the line's allocations, newest lot first
- * (the reverse of how they were reserved), and returns what each lot gives back.
+ * Takes `units` base units out of the line's allocations, past-expiry lots
+ * first and then the newest (the reverse of how they were reserved), and adds
+ * to `perLot` what each lot gives back.
  */
 async function releaseFromLine(
   tx: Tx,
   line: OrderLine,
   units: number,
-  lotOf: ReadonlyMap<string, { receivedAt: Date; id: string }>,
+  lotOf: ReadonlyMap<string, Lot>,
   perLot: Map<string, number>,
 ) {
   const held = await tx
@@ -195,7 +205,15 @@ async function releaseFromLine(
     .from(orderAllocations)
     .where(eq(orderAllocations.orderLineId, line.id))
     .orderBy(asc(orderAllocations.id))
-  held.sort((a, b) => byFifo(lotOf.get(b.lotId)!, lotOf.get(a.lotId)!))
+  const today = businessDate()
+  held.sort((a, b) => {
+    const lotA = lotOf.get(a.lotId)!
+    const lotB = lotOf.get(b.lotId)!
+    return (
+      Number(isExpired(lotB, today)) - Number(isExpired(lotA, today)) ||
+      byFifo(lotB, lotA)
+    )
+  })
   let remaining = units
   for (const allocation of held) {
     if (!remaining) break
@@ -220,7 +238,8 @@ async function releaseFromLine(
  * can be lowered (the reserved units go back to their lots, newest lot first),
  * removed (quantity 0) or raised, and other products added. Raised lines keep
  * their frozen unit price; new lines are quoted like a new order. The last
- * line cannot be removed. Any rejection leaves the order and lots untouched.
+ * line cannot be removed. Past-expiry lots only cover what current ones cannot,
+ * and only with `confirmExpired`. Any rejection leaves the order and lots untouched.
  */
 export async function editReservedOrder(
   actor: Actor,
@@ -321,7 +340,11 @@ export async function editReservedOrder(
         }
       }
       await releaseLots(tx, perLot)
-      if (grown.length) await addUnits(tx, order, grown)
+      if (grown.length) {
+        await addUnits(tx, order, grown, {
+          includeExpired: input.confirmExpired,
+        })
+      }
       await recomputeTotal(tx, order.id)
     },
   )

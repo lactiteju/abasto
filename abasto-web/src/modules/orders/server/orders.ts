@@ -62,8 +62,11 @@ export const pickupOrderFn = createServerFn({ method: 'POST' })
   .validator((data: unknown) => data)
   .handler(({ data }) =>
     runWithActor((actor) => {
-      const { orderId, payment } = parseInput(pickupOrderInput, data)
-      return pickupOrder(actor, orderId, payment)
+      const { orderId, payment, confirmExpired } = parseInput(
+        pickupOrderInput,
+        data,
+      )
+      return pickupOrder(actor, orderId, payment, { confirmExpired })
     }),
   )
 
