@@ -239,6 +239,16 @@ describe('getRiderToday and stop marks', () => {
       status: 'Pendiente',
       phone: '5512345678',
     })
+    // Each stop lists only its own order's products.
+    for (const stop of today.runs[0].stops) {
+      expect(stop.lines).toEqual([
+        {
+          productName: 'Leche entera 1L',
+          presentationName: 'Pieza',
+          quantity: 1,
+        },
+      ])
+    }
     expect(today.active).toBe(true)
     const other = await getRiderToday(fx.martaSession)
     expect(other.runs).toHaveLength(0)

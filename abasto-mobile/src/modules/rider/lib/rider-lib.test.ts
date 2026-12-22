@@ -8,7 +8,7 @@ import { applyPending, buildOuting, nextItem, progress } from './outing';
 
 const stop = (id: string, position: number, status: 'Pendiente' | 'Entregado' = 'Pendiente') => ({
   id, position, status, orderId: `o-${id}`, customerName: `Cliente ${id}`, address: 'Calle 1', references: '', phone: '555 123',
-  latitude: 19.1, longitude: -103.2, totalCents: 19750, cashTenderedCents: 50000, cashReportedCents: null, reason: null, markedAt: null,
+  latitude: 19.1, longitude: -103.2, totalCents: 19750, cashTenderedCents: 50000, cashReportedCents: null, reason: null, markedAt: null, lines: [],
 });
 
 const today = (overrides: Partial<RiderToday> = {}): RiderToday => ({

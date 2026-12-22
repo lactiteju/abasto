@@ -261,6 +261,9 @@ describe('endpoints', () => {
       await (await getOrders(fx.get('/orders'))).json(),
     )
     expect(list.map((o) => o.id)).toEqual([order.id])
+    expect(list[0].lines.map((l) => l.presentationId)).toEqual(
+      cart.lines.map((l) => l.presentationId),
+    )
 
     const again = catalogSchema.parse(
       await (

@@ -103,6 +103,7 @@ export type StoreOrder = {
     id: string
     productName: string
     imageUrl: string | null
+    presentationId: string
     presentationName: string
     quantity: number
     unitPriceCents: number
@@ -444,6 +445,7 @@ function toStoreOrder(detail: OrderDetail, head: OrderHead): StoreOrder {
         id: line.id,
         productName: line.productName,
         imageUrl: line.imageUrl,
+        presentationId: line.presentationId,
         presentationName: line.presentationName,
         quantity: line.quantity,
         unitPriceCents: line.unitPriceCents,

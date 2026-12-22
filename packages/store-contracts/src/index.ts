@@ -257,6 +257,8 @@ export const orderSchema = z.object({
       productName: z.string(),
       /** Product photo; null without one or when the server predates the field. */
       imageUrl: z.string().nullable().default(null),
+      /** What to add to the cart to order this again; null when the server predates the field. */
+      presentationId: id.nullable().default(null),
       presentationName: z.string(),
       quantity: z.number(),
       unitPriceCents: z.number(),
@@ -428,6 +430,13 @@ export const riderStopStatusSchema = z.enum([
 ]);
 export type RiderStopStatus = z.infer<typeof riderStopStatusSchema>;
 
+export const riderStopLineSchema = z.object({
+  productName: z.string(),
+  presentationName: z.string(),
+  quantity: z.number().int(),
+});
+export type RiderStopLine = z.infer<typeof riderStopLineSchema>;
+
 export const riderStopSchema = z.object({
   id,
   /** 0-based visiting order in the run. */
@@ -447,6 +456,8 @@ export const riderStopSchema = z.object({
   cashReportedCents: z.number().int().nullable(),
   reason: z.string().nullable(),
   markedAt: z.string().nullable(),
+  /** Products to hand over; empty when the server predates the field. */
+  lines: z.array(riderStopLineSchema).default([]),
 });
 export type RiderStop = z.infer<typeof riderStopSchema>;
 

@@ -8,7 +8,7 @@
  * A rider only ever reads and marks their own rows. Stop marks reuse the
  * stop-mark services with the rider actor (they never post cash).
  */
-import { and, asc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { AppError } from '#/lib/errors'
 import { customers } from '#/modules/customers/db/schema'
@@ -28,7 +28,8 @@ import type {
   MarkFailedInput,
   StopMarkResult,
 } from '#/modules/deliveries/services/stop-marks'
-import { orders } from '#/modules/orders/db/schema'
+import { presentations, products } from '#/modules/catalog/db/schema'
+import { orderLines, orders } from '#/modules/orders/db/schema'
 import { businessDate, now } from '#/modules/orders/services/clock'
 import {
   riderAssignments,
@@ -77,6 +78,12 @@ export type RouteOuting = {
   warehouse: WarehousePin
 }
 
+export type StopLine = {
+  productName: string
+  presentationName: string
+  quantity: number
+}
+
 export type StopView = {
   id: string
   position: number
@@ -93,6 +100,8 @@ export type StopView = {
   cashReportedCents: number | null
   reason: string | null
   markedAt: Date | null
+  /** Products to hand over at the stop. */
+  lines: Array<StopLine>
 }
 
 export type RunOuting = {
@@ -204,6 +213,32 @@ async function readRouteOuting(
   }
 }
 
+/** Products of each order, by product name and larger presentations first. */
+async function readStopLines(
+  orderIds: ReadonlyArray<string>,
+): Promise<Map<string, Array<StopLine>>> {
+  const byOrder = new Map<string, Array<StopLine>>()
+  if (!orderIds.length) return byOrder
+  const rows = await db
+    .select({
+      orderId: orderLines.orderId,
+      productName: products.name,
+      presentationName: presentations.name,
+      quantity: orderLines.quantity,
+    })
+    .from(orderLines)
+    .innerJoin(products, eq(products.id, orderLines.productId))
+    .innerJoin(presentations, eq(presentations.id, orderLines.presentationId))
+    .where(inArray(orderLines.orderId, [...orderIds]))
+    .orderBy(asc(products.name), desc(presentations.factor), asc(orderLines.id))
+  for (const { orderId, ...line } of rows) {
+    const lines = byOrder.get(orderId)
+    if (lines) lines.push(line)
+    else byOrder.set(orderId, [line])
+  }
+  return byOrder
+}
+
 async function readRuns(
   rider: SignedRider,
   today: string,
@@ -262,12 +297,16 @@ async function readRuns(
       ),
     )
     .orderBy(asc(deliveryPlanStops.position))
+  const lines = await readStopLines(stops.map((stop) => stop.orderId))
   const runs = heads.map((head) => ({
     ...head,
     warehouse,
     stops: stops
       .filter((stop) => stop.runId === head.runId)
-      .map(({ runId: _runId, ...stop }) => stop),
+      .map(({ runId: _runId, ...stop }) => ({
+        ...stop,
+        lines: lines.get(stop.orderId) ?? [],
+      })),
   }))
   // Today's runs always show (even finished); older ones only while open.
   return runs.filter(
