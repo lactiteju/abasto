@@ -159,6 +159,7 @@ Better Auth stores users and sessions in Postgres (`src/db/auth-schema.ts`). Pub
 `db:seed` also leaves home delivery ready to try end to end: delivery on (cutoff 20:00), Tejupilco (18.906, -100.152) and Arcelia with coordinates and distance rings, customers with store login and a delivery pin around Tejupilco, Luvianos, Temascaltepec, Amatepec and San Simón, riders `rosa`/`juan` (Tejupilco) and `pedro` (Arcelia) with app login and a habitual route, and a few pending delivery orders. The command prints every login (web console, customer app, rider app); all use `SEED_PASSWORD`. Set `OSRM_URL` (for example `http://127.0.0.1:55500`) to also compute the routes' paths; without it they are skipped with a note.
 
 - `bun run db:seed:delivery [Warehouse]` adds only this demo to a database that already has data (idempotent, never deletes or overwrites; `Centro` uses the Tejupilco profile).
+- `bun run db:seed:orders [Warehouse...]` adds a batch of 12 orders per warehouse (default Arcelia and Tejupilco) covering every state of Ventas: reserved, about to expire, expired, paid, cancelled, and deliveries without rider, late, assigned, on the way and delivered. Every run adds more; it only works on a local database and opens the drawer when it is closed.
 - `bun run dev:advance-delivery [Warehouse]` moves later delivery plans and orders to today so the rider app shows them.
 - `bun run e2e:entregas` runs the automated flow against a running dev server (`BASE_URL`, default `http://localhost:3200`). Manual guide: `docs/e2e-entregas.md`.
 
