@@ -11,9 +11,9 @@ import { OutingSelect } from '#/modules/outings/components/outing-select'
 import {
   deliveryStatus,
   outingKindLabel,
+  runCashLabel,
 } from '#/modules/outings/lib/outing-view'
 import type { DeliveryOuting } from '#/modules/outings/services/delivery-outings'
-import { formatCents } from '#/modules/pricing/lib/money'
 
 type Props = {
   run: DeliveryOuting
@@ -53,8 +53,7 @@ export function DeliveryOutingRow({
           {run.stops.length} {run.stops.length === 1 ? 'pedido' : 'pedidos'}
         </strong>
         <small className="block text-[#907e84]">
-          Efectivo reportado {formatCents(summary.reportedCents)} de{' '}
-          {formatCents(summary.expectedCents)}
+          {runCashLabel(run.stops)}
         </small>
       </ListCell>
       <ListCell>{progressLabel(run)}</ListCell>

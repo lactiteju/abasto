@@ -4,10 +4,12 @@ import type { ReactNode } from 'react'
 import { cn } from '#/lib/utils/cn'
 import { runSignal } from '#/modules/deliveries/lib/live-view'
 import { progressLabel } from '#/modules/deliveries/lib/plan-view'
-import { runSummary } from '#/modules/deliveries/lib/stop-marks'
-import { SALE_COLOR, outingKindLabel } from '#/modules/outings/lib/outing-view'
+import {
+  SALE_COLOR,
+  outingKindLabel,
+  runCashLabel,
+} from '#/modules/outings/lib/outing-view'
 import type { DeliveryOuting } from '#/modules/outings/services/delivery-outings'
-import { formatCents } from '#/modules/pricing/lib/money'
 import { visitProgress } from '#/modules/riders/lib/live-routes'
 import type { LiveRoute } from '#/modules/riders/services/rider-live'
 import { ColorDot } from '#/modules/routes/components/route-color-picker'
@@ -83,7 +85,6 @@ export function OutingCards({
         ),
       )}
       {runs.map((run) => {
-        const summary = runSummary(run.stops)
         const path =
           run.distanceKm !== null && run.durationMin !== null
             ? `${formatKm(run.distanceKm)} · ${formatMinutes(run.durationMin)} · `
@@ -91,7 +92,7 @@ export function OutingCards({
         return card(
           run,
           progressLabel(run),
-          `${outingKindLabel.entrega} · ${path}Efectivo reportado ${formatCents(summary.reportedCents)} de ${formatCents(summary.expectedCents)}`,
+          `${outingKindLabel.entrega} · ${path}${runCashLabel(run.stops)}`,
         )
       })}
     </div>

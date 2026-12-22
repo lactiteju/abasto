@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { ArchiveIcon, RouteIcon, SaveIcon, SparklesIcon } from 'lucide-react'
 
 import { ActionButton } from '#/modules/inventory/components/action-button'
+import { DiscardChangesDialog } from '#/modules/routes/components/discard-changes-dialog'
 import { RouteDetailsForm } from '#/modules/routes/components/route-details-form'
 import { RoutePointsList } from '#/modules/routes/components/route-points-list'
 import { useRouteActions } from '#/modules/routes/hooks/use-route-actions'
@@ -37,6 +39,7 @@ export function RouteItemBody({
   onArchived,
 }: RouteItemBodyProps) {
   const actions = useRouteActions(warehouseId)
+  const [confirming, setConfirming] = useState(false)
   const pending = actions.pending
   const hasPath = route.geometry !== null
   const empty = draft.length === 0
@@ -49,11 +52,6 @@ export function RouteItemBody({
         : 'Trazo sin calcular'
 
   async function archive() {
-    if (
-      dirty &&
-      !window.confirm('Tienes cambios sin guardar. ¿Archivar igual?')
-    )
-      return
     if (await actions.setActive(route.id, false)) onArchived()
   }
 
@@ -127,11 +125,21 @@ export function RouteItemBody({
         </div>
       </details>
       <div>
-        <ActionButton disabled={pending} onClick={() => void archive()}>
+        <ActionButton
+          disabled={pending}
+          onClick={() => (dirty ? setConfirming(true) : void archive())}
+        >
           <ArchiveIcon size={18} />
           Archivar recorrido
         </ActionButton>
       </div>
+      {confirming && (
+        <DiscardChangesDialog
+          confirmLabel="Archivar sin guardar"
+          onConfirm={() => void archive()}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </div>
   )
 }

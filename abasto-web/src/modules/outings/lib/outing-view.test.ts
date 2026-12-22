@@ -4,6 +4,7 @@ import {
   outingKindLabel,
   outingList,
   outingMap,
+  runCashLabel,
 } from '#/modules/outings/lib/outing-view'
 import type { DeliveryOuting } from '#/modules/outings/services/delivery-outings'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
@@ -184,4 +185,15 @@ test('a finished future run goes below older open ones', () => {
     ['past-unsettled', true],
     ['future-done', false],
   ])
+})
+
+test('cash of a run: what is left to collect, then what the rider reported', () => {
+  const pending = stop('Pendiente')
+  const delivered = { ...stop('Entregado'), cashReportedCents: 90 }
+  expect(runCashLabel([pending, pending])).toBe('$2.00 por cobrar')
+  expect(runCashLabel([delivered, pending])).toBe(
+    'Efectivo reportado $0.90 de $1.00 · $1.00 por cobrar',
+  )
+  expect(runCashLabel([delivered])).toBe('Efectivo reportado $0.90 de $1.00')
+  expect(runCashLabel([stop('No entregado')])).toBe('Sin efectivo por cobrar')
 })

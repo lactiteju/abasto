@@ -5,6 +5,7 @@ import { monitorPoints } from '#/modules/deliveries/lib/plan-view'
 import { runSummary } from '#/modules/deliveries/lib/stop-marks'
 import { businessDate } from '#/modules/orders/services/clock'
 import type { DeliveryOuting } from '#/modules/outings/services/delivery-outings'
+import { formatCents } from '#/modules/pricing/lib/money'
 import { routePins } from '#/modules/riders/lib/live-routes'
 import { runStatus } from '#/modules/riders/lib/rider-directory-view'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
@@ -25,6 +26,21 @@ export function deliveryStatus(
   today: string,
 ): { label: string; tone: StatusTone } {
   return runStatus({ date: run.date, summary: runSummary(run.stops) }, today)
+}
+
+/** Cash of a delivery run: what is left to collect, and what the rider reported. */
+export function runCashLabel(stops: DeliveryOuting['stops']) {
+  const { delivered, reportedCents, expectedCents } = runSummary(stops)
+  const left = stops
+    .filter(({ status }) => status === 'Pendiente')
+    .reduce((sum, { totalCents }) => sum + totalCents, 0)
+  const parts = [
+    delivered
+      ? `Efectivo reportado ${formatCents(reportedCents)} de ${formatCents(expectedCents)}`
+      : null,
+    left ? `${formatCents(left)} por cobrar` : null,
+  ].filter(Boolean)
+  return parts.join(' · ') || 'Sin efectivo por cobrar'
 }
 
 type Base = { id: string; date: string; open: boolean }

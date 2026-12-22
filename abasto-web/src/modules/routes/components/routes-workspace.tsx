@@ -2,6 +2,7 @@ import { Suspense, lazy, useMemo, useState } from 'react'
 
 import { useMountedAfterHydration } from '#/components/layout/use-mounted-after-hydration'
 import { ArchivedRoutes } from '#/modules/routes/components/archived-routes'
+import { DiscardChangesDialog } from '#/modules/routes/components/discard-changes-dialog'
 import { NewRouteForm } from '#/modules/routes/components/new-route-form'
 import { MapPlaceholder } from '#/modules/routes/components/route-map-preview'
 import { RouteItemBody } from '#/modules/routes/components/route-item-body'
@@ -32,6 +33,9 @@ type RoutesWorkspaceProps = {
   onSelect: (routeId: string | undefined) => void
 }
 
+/** Where the user was going when unsaved points stopped them. */
+type Leaving = { label: string; run: () => void }
+
 /** Map-first Rutas view: all routes on one map, panel with an accordion. */
 export function RoutesWorkspace({
   warehouse,
@@ -43,6 +47,7 @@ export function RoutesWorkspace({
   const browser = useMountedAfterHydration()
   const actions = useRouteActions(warehouse.id)
   const [creating, setCreating] = useState(false)
+  const [leaving, setLeaving] = useState<Leaving>()
   const [hovered, setHovered] = useState<number | null>(null)
   const active = useMemo(() => routes.filter((route) => route.active), [routes])
   const archived = routes.filter((route) => !route.active)
@@ -71,26 +76,18 @@ export function RoutesWorkspace({
   /** Selecting another route (or collapsing) asks before dropping edits. */
   const requestSelect = (id: string | undefined) => {
     if (id === selected?.id) return
-    if (
-      dirty &&
-      !window.confirm(
-        'Tienes cambios sin guardar. ¿Cambiar de recorrido sin guardarlos?',
-      )
-    )
-      return
-    setCreating(false)
-    onSelect(id)
+    const run = () => {
+      setCreating(false)
+      onSelect(id)
+    }
+    if (dirty) setLeaving({ label: 'Salir sin guardar', run })
+    else run()
   }
 
   const startNew = () => {
-    if (
-      dirty &&
-      !window.confirm(
-        'Tienes cambios sin guardar. ¿Crear otro recorrido sin guardarlos?',
-      )
-    )
-      return
-    setCreating(true)
+    const run = () => setCreating(true)
+    if (dirty) setLeaving({ label: 'Crear otro sin guardar', run })
+    else run()
   }
 
   return (
@@ -165,6 +162,13 @@ export function RoutesWorkspace({
           }
         />
       </div>
+      {leaving && (
+        <DiscardChangesDialog
+          confirmLabel={leaving.label}
+          onConfirm={leaving.run}
+          onClose={() => setLeaving(undefined)}
+        />
+      )}
     </div>
   )
 }

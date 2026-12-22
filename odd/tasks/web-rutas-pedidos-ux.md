@@ -19,9 +19,9 @@ User request, verbatim: "Mejoremos el flujo de rutas y pedidos en la app web, es
 
 ## Tasks
 
-- [x] T1 Server: S1–S4 and the two new row fields · worker · commit:
-- [x] T2 UI: S1, S5–S8 · inline · commit:
-- [ ] T3 Browser check on desktop and phone, suite, docs · inline · commit:
+- [x] T1 Server: S1–S4 and the two new row fields · worker · commit: 26c1ba2
+- [x] T2 UI: S1, S5–S8 · inline · commit: 4ce1ccc
+- [x] T3 Browser check on desktop and phone, suite, docs · inline · commit:
 
 ## Log
 
@@ -29,3 +29,4 @@ User request, verbatim: "Mejoremos el flujo de rutas y pedidos en la app web, es
 - L2 (screenshots before): Pedidos opens on an empty day; marking ready needs one dialog per order; checkboxes disabled without a reason; delivered mixed with pending; no code, search or counts; on the phone only the customer column fits; Salidas empty with 8 orders waiting.
 - L3 (browser, local database restored afterwards): Pasar a hoy (7 orders), review in a row with Enter, remove a line, bulk «listo», assign 8 to one rider with OSRM, Ver en mapa, Ventas → Rutas; also at 390px. Found and fixed there: the success toast covered «Asignar a repartidor»; the quantity was cut off in the review dialog on the phone.
 - L4: moving an order also deletes its pending stop in a leftover draft plan, otherwise it could not be assigned on the new day.
+- L5 (user): "continua". Added to the same flow: Recorridos asks before dropping unsaved points with the app's dialog instead of `window.confirm`, and an outing shows what is left to collect instead of «$0.00 de $0.00».
