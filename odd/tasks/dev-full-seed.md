@@ -21,10 +21,11 @@ Un solo comando que reinicia una base de desarrollo y la deja lista para probar 
 
 - T1 Fotos por URL (S3) — worker — 6209a6e
 - T2 Seed completa, comando, pruebas y README (S1, S2, S4) — worker — 8c585f5
-- T3 Aplicar a la base de staging y verificar — padre — pendiente
+- T3 Aplicar a la base de staging y verificar — padre — hecho (22 dic)
 
 ## Log
 
 - L1 (usuario, 22 dic 2026): «Crea una seed para dev con todo lo nuevo que hemos agregado a la app para que se adapte chido y podamos probar, aqui tambien quiero que apliques la seed aunque reinicies la db [URL de la base de dev omitida], mete todo lo necesario para probar la app mobile y lo nuevo de la web.»
 - L2 (usuario): «O busca las urls de los productos en internet y ay»
 - L3 Evidencia: staging respondió «El almacenamiento de imágenes no está configurado.» al subir una foto. Respaldo previo en `abasto-web/.backups/` (sin versionar).
+- L4 Aplicada en staging el 22 dic (10 min 20 s): accesos del dueño, donpepe, juan, rosa y carlos con 200; salidas, solicitudes, incidencias y ventas comprobadas. Pantallas no revisadas a ojo. Revisión nativa de `origin/main..dev`: `lens_context_budget_exceeded`.
