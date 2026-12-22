@@ -31,7 +31,7 @@ export function RoutePointsList({
     )
   }
   return (
-    <ol className="grid gap-2" aria-label="Puntos de la ruta">
+    <ol className="grid gap-2" aria-label="Puntos del recorrido">
       {points.map((point, index) => (
         <li
           key={point.key}

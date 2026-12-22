@@ -35,14 +35,14 @@ export function RoutesSection({
   if (query.isPending) {
     return (
       <p role="status" className="text-sm text-ink-muted">
-        Cargando rutas…
+        Cargando recorridos…
       </p>
     )
   }
   if (query.isError) {
     return (
       <p role="alert" className="text-sm text-[#a3173f]">
-        No pudimos cargar las rutas. Intenta de nuevo.
+        No pudimos cargar los recorridos. Intenta de nuevo.
       </p>
     )
   }
@@ -50,7 +50,7 @@ export function RoutesSection({
   if (!warehouse) return null
   const { latitude, longitude } = warehouse
   return (
-    <section aria-label="Rutas">
+    <section aria-label="Recorridos">
       {latitude === null || longitude === null ? (
         <WarehouseLocationPicker
           warehouseId={warehouse.id}

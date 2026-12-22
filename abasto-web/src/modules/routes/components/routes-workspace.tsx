@@ -74,7 +74,7 @@ export function RoutesWorkspace({
     if (
       dirty &&
       !window.confirm(
-        'Tienes cambios sin guardar. ¿Cambiar de ruta sin guardarlos?',
+        'Tienes cambios sin guardar. ¿Cambiar de recorrido sin guardarlos?',
       )
     )
       return
@@ -86,7 +86,7 @@ export function RoutesWorkspace({
     if (
       dirty &&
       !window.confirm(
-        'Tienes cambios sin guardar. ¿Crear otra ruta sin guardarlos?',
+        'Tienes cambios sin guardar. ¿Crear otro recorrido sin guardarlos?',
       )
     )
       return

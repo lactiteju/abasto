@@ -32,7 +32,7 @@ export function RouteColorPicker({
   value,
   onChange,
   disabled = false,
-  label = 'Color de la ruta',
+  label = 'Color del recorrido',
 }: RouteColorPickerProps) {
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">

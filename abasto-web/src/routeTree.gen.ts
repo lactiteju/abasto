@@ -19,8 +19,10 @@ import { Route as EntregasRouteImport } from './routes/entregas'
 import { Route as InventarioRouteImport } from './routes/inventario'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MostradorRouteImport } from './routes/mostrador'
+import { Route as RepartidoresRouteImport } from './routes/repartidores'
 import { Route as RepartosRouteImport } from './routes/repartos'
 import { Route as ReportesRouteImport } from './routes/reportes'
+import { Route as RutasRouteImport } from './routes/rutas'
 import { Route as TiendaRouteImport } from './routes/tienda'
 import { Route as TiendaIndexRouteImport } from './routes/tienda/index'
 import { Route as TiendaEntrarRouteImport } from './routes/tienda/entrar'
@@ -107,6 +109,11 @@ const MostradorRoute = MostradorRouteImport.update({
   path: '/mostrador',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RepartidoresRoute = RepartidoresRouteImport.update({
+  id: '/repartidores',
+  path: '/repartidores',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RepartosRoute = RepartosRouteImport.update({
   id: '/repartos',
   path: '/repartos',
@@ -115,6 +122,11 @@ const RepartosRoute = RepartosRouteImport.update({
 const ReportesRoute = ReportesRouteImport.update({
   id: '/reportes',
   path: '/reportes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RutasRoute = RutasRouteImport.update({
+  id: '/rutas',
+  path: '/rutas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TiendaRoute = TiendaRouteImport.update({
@@ -316,8 +328,10 @@ export interface FileRoutesByFullPath {
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mostrador': typeof MostradorRoute
+  '/repartidores': typeof RepartidoresRoute
   '/repartos': typeof RepartosRoute
   '/reportes': typeof ReportesRoute
+  '/rutas': typeof RutasRoute
   '/tienda': typeof TiendaRouteWithChildren
   '/tienda/entrar': typeof TiendaEntrarRoute
   '/tienda/pedidos': typeof TiendaPedidosRoute
@@ -365,8 +379,10 @@ export interface FileRoutesByTo {
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mostrador': typeof MostradorRoute
+  '/repartidores': typeof RepartidoresRoute
   '/repartos': typeof RepartosRoute
   '/reportes': typeof ReportesRoute
+  '/rutas': typeof RutasRoute
   '/tienda/entrar': typeof TiendaEntrarRoute
   '/tienda/pedidos': typeof TiendaPedidosRoute
   '/tienda': typeof TiendaIndexRoute
@@ -414,8 +430,10 @@ export interface FileRoutesById {
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mostrador': typeof MostradorRoute
+  '/repartidores': typeof RepartidoresRoute
   '/repartos': typeof RepartosRoute
   '/reportes': typeof ReportesRoute
+  '/rutas': typeof RutasRoute
   '/tienda': typeof TiendaRouteWithChildren
   '/tienda/entrar': typeof TiendaEntrarRoute
   '/tienda/pedidos': typeof TiendaPedidosRoute
@@ -465,8 +483,10 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/login'
     | '/mostrador'
+    | '/repartidores'
     | '/repartos'
     | '/reportes'
+    | '/rutas'
     | '/tienda'
     | '/tienda/entrar'
     | '/tienda/pedidos'
@@ -514,8 +534,10 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/login'
     | '/mostrador'
+    | '/repartidores'
     | '/repartos'
     | '/reportes'
+    | '/rutas'
     | '/tienda/entrar'
     | '/tienda/pedidos'
     | '/tienda'
@@ -562,8 +584,10 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/login'
     | '/mostrador'
+    | '/repartidores'
     | '/repartos'
     | '/reportes'
+    | '/rutas'
     | '/tienda'
     | '/tienda/entrar'
     | '/tienda/pedidos'
@@ -612,8 +636,10 @@ export interface RootRouteChildren {
   InventarioRoute: typeof InventarioRoute
   LoginRoute: typeof LoginRoute
   MostradorRoute: typeof MostradorRoute
+  RepartidoresRoute: typeof RepartidoresRoute
   RepartosRoute: typeof RepartosRoute
   ReportesRoute: typeof ReportesRoute
+  RutasRoute: typeof RutasRoute
   TiendaRoute: typeof TiendaRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiMobileV1BranchesRoute: typeof ApiMobileV1BranchesRouteWithChildren
@@ -713,6 +739,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MostradorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/repartidores': {
+      id: '/repartidores'
+      path: '/repartidores'
+      fullPath: '/repartidores'
+      preLoaderRoute: typeof RepartidoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/repartos': {
       id: '/repartos'
       path: '/repartos'
@@ -725,6 +758,13 @@ declare module '@tanstack/react-router' {
       path: '/reportes'
       fullPath: '/reportes'
       preLoaderRoute: typeof ReportesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rutas': {
+      id: '/rutas'
+      path: '/rutas'
+      fullPath: '/rutas'
+      preLoaderRoute: typeof RutasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tienda': {
@@ -1071,8 +1111,10 @@ const rootRouteChildren: RootRouteChildren = {
   InventarioRoute: InventarioRoute,
   LoginRoute: LoginRoute,
   MostradorRoute: MostradorRoute,
+  RepartidoresRoute: RepartidoresRoute,
   RepartosRoute: RepartosRoute,
   ReportesRoute: ReportesRoute,
+  RutasRoute: RutasRoute,
   TiendaRoute: TiendaRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiMobileV1BranchesRoute: ApiMobileV1BranchesRouteWithChildren,

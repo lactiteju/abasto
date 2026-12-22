@@ -129,7 +129,7 @@ export function RouteItemBody({
       <div>
         <ActionButton disabled={pending} onClick={() => void archive()}>
           <ArchiveIcon size={18} />
-          Archivar ruta
+          Archivar recorrido
         </ActionButton>
       </div>
     </div>

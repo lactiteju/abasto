@@ -19,7 +19,7 @@ type RoutesPanelProps = {
   selectedId: string | undefined
   /** Called with the toggled route id, or undefined to collapse. */
   onSelect: (routeId: string | undefined) => void
-  /** Header slot: "Nueva ruta" button or the inline form. */
+  /** Header slot: "Nuevo recorrido" button or the inline form. */
   creating: boolean
   onNew: () => void
   newForm: ReactNode
@@ -50,7 +50,7 @@ export function RoutesPanel({
       ) : (
         <ActionButton tone="primary" onClick={onNew}>
           <PlusIcon size={19} />
-          Nueva ruta
+          Nuevo recorrido
         </ActionButton>
       )}
       {routes.length ? (
@@ -99,8 +99,9 @@ export function RoutesPanel({
         !creating && (
           <div className="rounded-[12px] border border-dashed border-[#e6dfeb] bg-white p-5 text-sm text-ink-muted">
             <RouteIcon size={20} aria-hidden="true" className="mb-2" />
-            Aún no hay rutas. Crea la primera y marca en el mapa los lugares por
-            donde pasa el repartidor; calculamos el recorrido más rápido.
+            Aún no hay recorridos. Crea el primero y marca en el mapa los
+            lugares por donde pasa el repartidor; calculamos el trazo más
+            rápido.
           </div>
         )
       )}

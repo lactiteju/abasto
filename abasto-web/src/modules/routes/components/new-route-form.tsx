@@ -16,7 +16,7 @@ type NewRouteFormProps = {
   onCreated: (routeId: string) => void
 }
 
-/** Inline "Nueva ruta" form in the panel; no dialog, no separate page. */
+/** Inline "Nuevo recorrido" form in the panel; no dialog, no separate page. */
 export function NewRouteForm({
   warehouseId,
   riders,
@@ -33,7 +33,7 @@ export function NewRouteForm({
   const [error, setError] = useState<string | null>(null)
 
   async function submit() {
-    if (!value.name.trim()) return setError('Escribe el nombre de la ruta.')
+    if (!value.name.trim()) return setError('Escribe el nombre del recorrido.')
     setError(null)
     const result = await actions.create({
       warehouseId,
@@ -46,7 +46,7 @@ export function NewRouteForm({
 
   return (
     <form
-      aria-label="Nueva ruta"
+      aria-label="Nuevo recorrido"
       className="grid gap-3 rounded-[12px] border border-[#e6dfeb] bg-white p-3.5"
       onSubmit={(event) => {
         event.preventDefault()
@@ -66,7 +66,7 @@ export function NewRouteForm({
       {error && <FormError>{error}</FormError>}
       <div className="flex flex-wrap gap-2.5">
         <ActionButton tone="primary" type="submit" disabled={actions.pending}>
-          Crear ruta
+          Crear recorrido
         </ActionButton>
         <ActionButton type="button" onClick={onCancel}>
           Cancelar

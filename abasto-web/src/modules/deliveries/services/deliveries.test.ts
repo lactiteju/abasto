@@ -541,7 +541,7 @@ describe('cancel and refused shortcuts', () => {
     const orderId = await fx.place(2)
     expect(
       (await errorOf(pickupOrder(fx.staffA, orderId, payCash))).message,
-    ).toContain('Repartos a domicilio')
+    ).toContain('Rutas › Pedidos')
     expect(
       (
         await errorOf(

@@ -203,7 +203,7 @@ export async function pickupOrder(
       if (order.fulfillment === 'delivery') {
         throw new AppError(
           'conflict',
-          'Un pedido a domicilio se entrega desde Repartos a domicilio.',
+          'Un pedido a domicilio se entrega desde Rutas › Pedidos.',
         )
       }
       receipt = await deliverInTx(tx, order, payment, actor.userId)

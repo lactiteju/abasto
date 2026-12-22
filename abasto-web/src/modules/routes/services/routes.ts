@@ -18,14 +18,14 @@ export type PointInput = { latitude: number; longitude: number; label?: string }
 export const MAX_POINTS = 100
 
 export const routeNotFound = () =>
-  new AppError('not_found', 'No encontramos esa ruta.')
+  new AppError('not_found', 'No encontramos ese recorrido.')
 
 const duplicateName = () =>
-  new AppError('conflict', 'Ya hay una ruta con ese nombre en el almacén.')
+  new AppError('conflict', 'Ya hay un recorrido con ese nombre en el almacén.')
 
 function cleanName(name: string) {
   const clean = name.trim()
-  if (!clean) throw new AppError('invalid', 'Escribe el nombre de la ruta.')
+  if (!clean) throw new AppError('invalid', 'Escribe el nombre del recorrido.')
   return clean
 }
 
@@ -211,7 +211,10 @@ export async function getRoute(
 
 function cleanPoints(points: PointInput[]) {
   if (points.length > MAX_POINTS)
-    throw new AppError('invalid', `Una ruta admite hasta ${MAX_POINTS} puntos.`)
+    throw new AppError(
+      'invalid',
+      `Un recorrido admite hasta ${MAX_POINTS} puntos.`,
+    )
   return points.map((point) => {
     const { latitude, longitude } = point
     if (

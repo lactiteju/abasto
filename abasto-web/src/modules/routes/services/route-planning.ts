@@ -81,7 +81,7 @@ async function currentPoints(tx: Tx, routeId: string) {
 }
 
 const needPoints = () =>
-  new AppError('invalid', 'Agrega al menos un punto a la ruta.')
+  new AppError('invalid', 'Agrega al menos un punto al recorrido.')
 
 /**
  * Lets the provider pick the fastest round-trip order from the warehouse,

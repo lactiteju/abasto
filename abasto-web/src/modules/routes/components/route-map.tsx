@@ -330,8 +330,8 @@ export function RouteMap({
       role="application"
       aria-label={
         editable
-          ? 'Mapa de la ruta. Haz clic para agregar un punto.'
-          : 'Mapa de la ruta'
+          ? 'Mapa del recorrido. Haz clic para agregar un punto.'
+          : 'Mapa del recorrido'
       }
       className={cn(
         'h-[360px] w-full overflow-hidden rounded-[12px] border border-[#eee7e0] bg-[#f6efe6]',

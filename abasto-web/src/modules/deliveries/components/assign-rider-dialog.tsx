@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { LargeDialog } from '#/components/large-dialog'
@@ -16,7 +17,7 @@ type Props = {
     customerName: string
     totalCents: number
   }>
-  /** Free riders only: those with an open load in Repartos are left out. */
+  /** Free riders only: those with an open sale outing are left out. */
   riders: ReadonlyArray<{ id: string; name: string }>
   onClose: () => void
 }
@@ -72,7 +73,7 @@ export function AssignRiderDialog({
         <p role="status" className="text-sm text-[#a1372e]">
           {riders.length
             ? 'Los repartidores libres ya iniciaron su recorrido de este día: ya no se les pueden agregar pedidos.'
-            : 'No hay repartidores libres: los que tienen un reparto en ruta se liquidan primero en Repartos.'}
+            : 'No hay repartidores libres: los que tienen una venta en ruta se liquidan primero en Rutas › Salidas.'}
         </p>
       )}
       {started.size > 0 && available.length > 0 && (
@@ -83,9 +84,13 @@ export function AssignRiderDialog({
       )}
       <p className="text-xs text-[#9c898f]">
         ¿Llevará producto extra para vender en el camino? Asígnale la carga en{' '}
-        <a href="/repartos" className="font-[650] text-ink-link">
-          Repartos
-        </a>{' '}
+        <Link
+          to="/rutas"
+          search={{ almacen: warehouseId }}
+          className="font-[650] text-ink-link"
+        >
+          Rutas › Salidas
+        </Link>{' '}
         después de asignar.
       </p>
       <div className="flex flex-wrap gap-3">

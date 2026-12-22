@@ -31,7 +31,7 @@ export function RouteDetailsForm({
     value.riderId !== initial.riderId
 
   async function submit() {
-    if (!value.name.trim()) return setError('Escribe el nombre de la ruta.')
+    if (!value.name.trim()) return setError('Escribe el nombre del recorrido.')
     setError(null)
     await actions.update({
       routeId: route.id,
@@ -43,7 +43,7 @@ export function RouteDetailsForm({
 
   return (
     <form
-      aria-label={`Datos de la ruta ${route.name}`}
+      aria-label={`Datos del recorrido ${route.name}`}
       className="grid gap-3"
       onSubmit={(event) => {
         event.preventDefault()

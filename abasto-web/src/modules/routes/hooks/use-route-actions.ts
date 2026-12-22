@@ -61,17 +61,17 @@ export function useRouteActions(warehouseId: string) {
       name: string
       color: string
       defaultRiderId: string | null
-    }) => run(() => createRouteFn({ data: input }), 'Ruta creada.'),
+    }) => run(() => createRouteFn({ data: input }), 'Recorrido creado.'),
     update: (input: {
       routeId: string
       name: string
       color: string
       defaultRiderId: string | null
-    }) => run(() => updateRouteFn({ data: input }), 'Ruta actualizada.'),
+    }) => run(() => updateRouteFn({ data: input }), 'Recorrido actualizado.'),
     setActive: (routeId: string, active: boolean) =>
       run(
         () => setRouteActiveFn({ data: { routeId, active } }),
-        active ? 'Ruta restaurada.' : 'Ruta archivada.',
+        active ? 'Recorrido restaurado.' : 'Recorrido archivado.',
       ),
     setLocation: (latitude: number, longitude: number) =>
       run(
@@ -91,22 +91,22 @@ export function useRouteActions(warehouseId: string) {
       run(async () => {
         const saved = await saveRoutePointsFn({ data: { routeId, points } })
         return saved.ok ? optimizeRouteFn({ data: { routeId } }) : saved
-      }, 'Ruta guardada, optimizada y trazada.'),
+      }, 'Recorrido guardado, optimizado y trazado.'),
     /** Saves the points, then recomputes the path in the user's order. */
     saveAndRecompute: (routeId: string, points: PointsInput) =>
       run(async () => {
         const saved = await saveRoutePointsFn({ data: { routeId, points } })
         return saved.ok ? recomputeRouteFn({ data: { routeId } }) : saved
-      }, 'Ruta guardada y recalculada en este orden.'),
+      }, 'Recorrido guardado y recalculado en este orden.'),
     optimize: (routeId: string) =>
       run(
         () => optimizeRouteFn({ data: { routeId } }),
-        'Ruta optimizada y trazada.',
+        'Recorrido optimizado y trazado.',
       ),
     recompute: (routeId: string) =>
       run(
         () => recomputeRouteFn({ data: { routeId } }),
-        'Ruta recalculada en este orden.',
+        'Recorrido recalculado en este orden.',
       ),
   }
 }
