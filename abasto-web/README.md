@@ -163,6 +163,32 @@ Better Auth stores users and sessions in Postgres (`src/db/auth-schema.ts`). Pub
 - `bun run dev:advance-delivery [Warehouse]` moves later delivery plans and orders to today so the rider app shows them.
 - `bun run e2e:entregas` runs the automated flow against a running dev server (`BASE_URL`, default `http://localhost:3200`). Manual guide: `docs/e2e-entregas.md`.
 
+### Full development seed (web and mobile apps)
+
+`bun run db:seed:dev` loads `db:seed`, a batch of `db:seed:orders` for Tejupilco and Arcelia and a live demo: branches, outings, a rider selling on the road, registration requests, incidents and order history. Photos are public https URLs, so S3 is not needed to see them (uploading still needs it).
+
+```sh
+DATABASE_URL=... OSRM_URL=http://127.0.0.1:55500 bun run db:seed:dev
+DATABASE_URL=... bun run db:seed:dev --reset <database name>
+```
+
+- Without `--reset` it fails, changing nothing, on a database with data. `--reset` needs the exact database name and deletes everything except the owner accounts (and the business identity); migrations are untouched.
+- It refuses `NODE_ENV=production` and any database whose name does not end in `dev` or `_test` (or is not `abasto` on localhost).
+- Without a reachable `OSRM_URL` it still finishes, but route paths and rider outings are skipped with a note.
+- Every login gets `SEED_PASSWORD` (default `abasto-2026`); the command prints them. An existing owner keeps their password.
+
+| Login | Where | What to try |
+| --- | --- | --- |
+| `dueno@abasto.local` (or your owner) | Web | Entregas (yesterday settled, today on the road, tomorrow to review), live map, registration requests, incidents, rider loads and settlement |
+| `laura@abasto.local` / `miguel@abasto.local` | Web | The same, limited to Tejupilco / Arcelia |
+| `donpepe` | Customer app | Three branches, featured products, «volver a pedir», incidents |
+| `luvianos`, `lospinos` | Customer app | Branches and, for `luvianos`, a resolved incident |
+| `lupita` | Customer app | A customer approved from a registration request |
+| `juan` | Rider app | Outing in progress: cash pending, stops to mark |
+| `rosa` | Rider app | Outing of today not started; yesterday's is settled |
+| `pedro` | Rider app | Arcelia outing not started |
+| `carlos` | Rider app | Route sales: load, visited points, declared sales |
+
 ### Production seed
 
 `bun run db:seed:prod` loads the real starting data from the versioned snapshot in `src/db/seed/prod/*.json` (exported from dev): 2 warehouses (Tejupilco, Arcelia), 2 suppliers (LALA, Alpura), the 73 active products with their 144 presentations and supplier costs, the 8 real customers, the business identity, and the owner. No sale prices, stock, purchases, sales, cash or store accounts.
