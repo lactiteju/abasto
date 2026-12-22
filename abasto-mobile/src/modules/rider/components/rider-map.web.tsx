@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
+import { useFocusCamera } from '../hooks/use-focus-camera';
 import { boundsOf, type MapPin, type RiderMapProps } from '../lib/map-data';
 import { mapStyle } from '@/lib/map-style';
 
@@ -8,19 +9,22 @@ import { mapStyle } from '@/lib/map-style';
 maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
 
 const PATHS = 'paths';
-const FIT_PADDING = { top: 120, right: 40, bottom: 300, left: 40 };
 
 function pinElement(pin: MapPin, onPress: (pinKey: string) => void) {
   const size = pin.selected ? 40 : 32;
+  // The button is the 44px touch area; the circle inside keeps the pin's look.
   const element = document.createElement('button');
   element.type = 'button';
   element.setAttribute('aria-label', `Parada ${pin.label}`);
-  element.textContent = pin.label;
-  Object.assign(element.style, {
-    width: `${size}px`, height: `${size}px`, borderRadius: '50%', background: pin.color, color: '#fff',
-    border: `${pin.selected ? 4 : 3}px solid #fff`, font: `800 ${pin.selected ? 17 : 14}px Inter, sans-serif`,
-    boxShadow: '0 1px 4px rgba(0,0,0,.4)', cursor: 'pointer', padding: '0',
+  Object.assign(element.style, { width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: '0', padding: '0', cursor: 'pointer' });
+  const circle = document.createElement('span');
+  circle.textContent = pin.label;
+  Object.assign(circle.style, {
+    width: `${size}px`, height: `${size}px`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    borderRadius: '50%', background: pin.color, color: '#fff', border: `${pin.selected ? 4 : 3}px solid #fff`,
+    font: `800 ${pin.selected ? 17 : 14}px Inter, sans-serif`, boxShadow: '0 1px 4px rgba(0,0,0,.4)',
   });
+  element.appendChild(circle);
   element.addEventListener('click', event => { event.stopPropagation(); onPress(pin.key); });
   return element;
 }
@@ -37,7 +41,7 @@ function dotElement(kind: 'warehouse' | 'me') {
 }
 
 /** Web map (maplibre-gl) with the same data and style as the native one. Lets the Expo web build be QA'd. */
-export default function RiderMap({ view, position, fitNonce, focusKey, onPinPress }: RiderMapProps) {
+export default function RiderMap({ view, position, fitNonce, focusKey, onPinPress, padding }: RiderMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
@@ -91,20 +95,20 @@ export default function RiderMap({ view, position, fitNonce, focusKey, onPinPres
   useEffect(() => {
     const instance = map.current;
     const bounds = boundsOf([...view.framing, ...(position ? [[position.longitude, position.latitude] as [number, number]] : [])]);
-    if (!instance || !bounds) return;
-    instance.fitBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { padding: FIT_PADDING, duration: 600, maxZoom: 17 });
+    if (!instance || !bounds || !padding) return;
+    instance.fitBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { padding, duration: 600, maxZoom: 17 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-frame only when asked (fitNonce) or when the outing first arrives
-  }, [fitNonce, view.pins.length, loaded]);
+  }, [fitNonce, view.pins.length, loaded, padding === null]);
 
-  useEffect(() => {
+  useFocusCamera(focusKey, padding, free => {
     const pin = view.pins.find(candidate => candidate.key === focusKey);
-    if (pin) map.current?.easeTo({ center: pin.coordinate, zoom: 16, duration: 500 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new focus key moves the camera
-  }, [focusKey]);
+    // An offset, not `padding`: maplibre-gl keeps the padding and would add it to every later fitBounds.
+    if (pin) map.current?.easeTo({ center: pin.coordinate, zoom: 16, offset: [0, (free.top - free.bottom) / 2], duration: 500 });
+  });
 
   return <>
     {/* The header floats over the map's top edge: keep the attribution below it. */}
-    <style>{'.maplibregl-ctrl-top-right{top:116px}'}</style>
+    <style>{`.maplibregl-ctrl-top-right{top:${padding?.top ?? 116}px}`}</style>
     <div ref={container} style={{ position: 'absolute', inset: 0 }} />
   </>;
 }

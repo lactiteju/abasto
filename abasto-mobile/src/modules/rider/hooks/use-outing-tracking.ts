@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import type { OwnPosition } from '../lib/map-data';
+import type { StartState } from '../lib/start';
 import { toFix } from '../lib/location-buffer';
 import { recordFixes } from '../services/location-uploader';
 import { startBackgroundTracking, stopBackgroundTracking } from '../services/location-task';
@@ -10,18 +11,29 @@ export type TrackingState = { position: OwnPosition | null; permission: 'unknown
 
 /**
  * Own position for the map plus location sharing, only while the outing is
- * active. Native: foreground watch for the dot and a background task (with the
+ * active and started on this phone (`off` stops sharing; `ask` and an unknown
+ * state ask for nothing and leave a running task alone). Native: foreground watch for the dot and a background task (with the
  * Android foreground-service notification) for the upload. Web: no background
  * tracking, the foreground watch uploads too.
  */
-export function useOutingTracking(active: boolean): TrackingState {
+export function useOutingTracking(outing: StartState | null): TrackingState {
   const [state, setState] = useState<TrackingState>({ position: null, permission: 'unknown' });
+  const [attempt, setAttempt] = useState(0);
+  const denied = state.permission === 'denied';
+
+  // Back from the settings with the permission granted: start again. Only reads the permission, never prompts.
+  useEffect(() => {
+    if (!denied) return;
+    const subscription = AppState.addEventListener('change', next => {
+      if (next !== 'active') return;
+      void Location.getForegroundPermissionsAsync().then(result => { if (result.granted) setAttempt(value => value + 1); }).catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [denied]);
 
   useEffect(() => {
-    if (!active) {
-      void stopBackgroundTracking().catch(() => {});
-      return;
-    }
+    if (outing === 'off') void stopBackgroundTracking().catch(() => {});
+    if (outing !== 'started') return;
     let cancelled = false;
     let subscription: Location.LocationSubscription | null = null;
     void (async () => {
@@ -46,7 +58,7 @@ export function useOutingTracking(active: boolean): TrackingState {
       cancelled = true;
       subscription?.remove();
     };
-  }, [active]);
+  }, [outing, attempt]);
 
   return state;
 }

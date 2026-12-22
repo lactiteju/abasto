@@ -1,3 +1,4 @@
+import type { MapPadding } from './map-padding';
 import type { ItemStatus, Outing } from './outing';
 
 export type Coordinate = [longitude: number, latitude: number];
@@ -35,6 +36,8 @@ export function buildMapView(outing: Outing, selectedKey: string | null): MapVie
     key: item.key, label: String(item.number), color: statusColor[item.status], status: item.status,
     coordinate: [item.longitude, item.latitude], selected: item.key === selectedKey,
   }));
+  // Later pins draw on top: the selected one must not hide under another at the same place.
+  pins.sort((a, b) => Number(a.selected) - Number(b.selected));
   const warehouse: Coordinate | null = outing.warehouse ? [outing.warehouse.longitude, outing.warehouse.latitude] : null;
   const framing = [...pins.map(pin => pin.coordinate), ...(warehouse ? [warehouse] : []), ...features.flatMap(feature => feature.geometry.coordinates)];
   return { paths: { type: 'FeatureCollection', features }, pins, warehouse, framing };
@@ -61,4 +64,6 @@ export type RiderMapProps = {
   /** Centers on this pin when it changes. */
   focusKey: string | null;
   onPinPress: (pinKey: string) => void;
+  /** Room taken by the header and the sheet; null until both are measured. */
+  padding: MapPadding | null;
 };

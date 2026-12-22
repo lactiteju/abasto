@@ -2,12 +2,14 @@ import '../global.css';
 
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
+import { useEffect } from 'react';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { persistMaxAge, queryClient, queryPersister } from '@/lib/query-client';
 import { usePushDevice } from '@/modules/notifications/hooks/use-push-device';
 import { useNotificationTaps } from '@/modules/notifications/hooks/use-notification-taps';
 import { useSession } from '@/modules/auth/hooks/use-session';
 import { useRiderRole } from '@/modules/rider/hooks/use-rider-role';
+import { stopRiderTracking } from '@/modules/rider/services/end-session';
 import '@/modules/rider/services/location-task';
 
 function Routes() {
@@ -17,6 +19,10 @@ function Routes() {
   const isCustomer = isSignedIn && !isRider;
   usePushDevice(isCustomer);
   useNotificationTaps(!isPending && !isRider);
+  // A session can end by itself (401): location sharing must not outlive it.
+  useEffect(() => {
+    if (!isPending && !isSignedIn) void stopRiderTracking();
+  }, [isPending, isSignedIn]);
   if (isPending || rolePending) return null;
   return <Stack screenOptions={{ headerShown: false }}>
     <Stack.Protected guard={!isSignedIn}>

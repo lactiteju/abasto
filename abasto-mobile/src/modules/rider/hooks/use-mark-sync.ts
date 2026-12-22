@@ -1,27 +1,46 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
+import type { RiderToday } from '@abasto/store-contracts';
 import { useCallback, useEffect } from 'react';
 import { AppState } from 'react-native';
+import { applyConfirmed } from '../lib/confirm-mark';
+import { nextRelease, type QueuedMark } from '../lib/mark-queue';
 import { flushMarkQueue, useMarkQueue } from '../services/mark-queue';
 
 const RETRY_MS = 20_000;
+const todayKey = ['rider', 'today'];
 
-/** Sends queued marks when signal returns, when the app comes back, and on a timer while any wait. */
+/** Sends queued marks when signal returns, when the app comes back, when an undo window ends, and on a timer while any wait. */
 export function useMarkSync() {
   const queryClient = useQueryClient();
-  const waiting = useMarkQueue(state => state.queue.length);
+  const queue = useMarkQueue(state => state.queue);
+  const waiting = queue.length;
 
   const flush = useCallback(async () => {
-    const confirmed = await flushMarkQueue();
-    if (confirmed) await queryClient.invalidateQueries({ queryKey: ['rider', 'today'] });
+    const settled = await flushMarkQueue(async (mark: QueuedMark) => {
+      // A fetch already in flight may carry the old state: cancel it before writing.
+      await queryClient.cancelQueries({ queryKey: todayKey });
+      queryClient.setQueryData<RiderToday>(todayKey, today => today && applyConfirmed(today, mark), { updatedAt: queryClient.getQueryState(todayKey)?.dataUpdatedAt });
+    });
+    if (settled) await queryClient.invalidateQueries({ queryKey: todayKey });
   }, [queryClient]);
 
   useEffect(() => {
     void flush();
     const unsubscribeNet = NetInfo.addEventListener(state => { if (state.isConnected) void flush(); });
-    const appState = AppState.addEventListener('change', next => { if (next === 'active') void flush(); });
+    const appState = AppState.addEventListener('change', next => {
+      if (next === 'background') useMarkQueue.getState().release();
+      if (next !== 'inactive') void flush();
+    });
     return () => { unsubscribeNet(); appState.remove(); };
   }, [flush]);
+
+  useEffect(() => {
+    const delay = nextRelease(queue, Date.now());
+    if (delay === null) return;
+    const timer = setTimeout(() => { useMarkQueue.getState().releaseDue(); void flush(); }, delay);
+    return () => clearTimeout(timer);
+  }, [queue, flush]);
 
   useEffect(() => {
     if (!waiting) return;

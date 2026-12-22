@@ -2,7 +2,7 @@ import { authClient } from '@/lib/auth-client';
 import { clearQueryCache } from '@/lib/query-client';
 import { unregisterPushDevice } from '@/modules/notifications/hooks/use-push-device';
 import { clearStoredRole } from '@/modules/rider/hooks/use-rider-role';
-import { useMarkQueue } from '@/modules/rider/services/mark-queue';
+import { endRiderSession } from '@/modules/rider/services/end-session';
 import { useCartStore } from '@/shared/cart-store';
 
 export function useSession() {
@@ -15,7 +15,7 @@ export async function signOut() {
   await unregisterPushDevice();
   await authClient.signOut();
   useCartStore.getState().reset();
-  useMarkQueue.getState().reset();
+  await endRiderSession();
   clearStoredRole();
   clearQueryCache();
 }

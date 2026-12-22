@@ -21,7 +21,7 @@ export const useSaleQueue = create<QueueState>()(persist(
     queue: [],
     rejected: [],
     add: sale => set(state => ({ queue: state.queue.some(entry => entry.saleId === sale.saleId) ? state.queue : [...state.queue, sale] })),
-    dismissRejected: () => set({ rejected: [] }),
+    dismissRejected: () => set(state => ({ rejected: state.rejected.slice(1) })),
     reset: () => set({ queue: [], rejected: [] }),
   }),
   { name: 'rider-sale-queue', storage: createJSONStorage(() => mmkvStorage), partialize: state => ({ queue: state.queue }) },

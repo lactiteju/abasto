@@ -3,6 +3,7 @@ import { BrandText as Text } from '@/components/ui/brand-text';
 import { statusColor } from '../lib/map-data';
 import { formatMoney } from '../lib/money';
 import type { OutingItem } from '../lib/outing';
+import { SignOutRow } from './sign-out-row';
 
 type Props = {
   items: OutingItem[];
@@ -12,14 +13,15 @@ type Props = {
   onClose: () => void;
   onSignOut: () => void;
   riderName: string;
-  /** Marks still waiting to be sent: signing out now would lose them. */
-  signOutBlocked: boolean;
+  /** Marks and sales still waiting to be sent: signing out now would lose them. */
+  unsent: number;
+  activeOuting: boolean;
   /** Model A only: opens today's sales. */
   onOpenSales?: () => void;
 };
 
 /** Full list of stops/points of the outing; tapping one makes it the card on the map. */
-export function StopsList({ items, selectedKey, pendingKeys, onSelect, onClose, onSignOut, riderName, signOutBlocked, onOpenSales }: Props) {
+export function StopsList({ items, selectedKey, pendingKeys, onSelect, onClose, onSignOut, riderName, unsent, activeOuting, onOpenSales }: Props) {
   return <View accessibilityLabel="Lista de paradas" style={{ zIndex: 20 }} className="absolute inset-0 bg-surface">
     <View className="flex-row items-center justify-between border-b border-border-warm px-4 py-3">
       <View>
@@ -46,10 +48,7 @@ export function StopsList({ items, selectedKey, pendingKeys, onSelect, onClose, 
       </Pressable>)}
       {!items.length && <Text className="py-8 text-center text-[15px] text-text-muted">No hay paradas para hoy.</Text>}
       {onOpenSales && <Pressable accessibilityRole="button" accessibilityLabel="Ventas de hoy" onPress={onOpenSales} className="mt-2 min-h-[52px] items-center justify-center rounded-xl bg-stock-green"><Text className="text-[15px] font-bold text-white">Ventas de hoy</Text></Pressable>}
-      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar sesión" onPress={onSignOut} className={`mt-4 min-h-[52px] items-center justify-center rounded-xl border-2 border-border-warm bg-white ${signOutBlocked ? 'opacity-50' : ''}`}>
-        <Text className="text-[15px] font-bold text-text-carbon">Cerrar sesión</Text>
-      </Pressable>
-      {signOutBlocked && <Text accessibilityRole="alert" className="text-center text-[13px] font-semibold text-error">Tienes marcas pendientes de enviar. Espera a tener señal antes de cerrar sesión.</Text>}
+      <SignOutRow unsent={unsent} activeOuting={activeOuting} onSignOut={onSignOut} />
     </ScrollView>
   </View>;
 }

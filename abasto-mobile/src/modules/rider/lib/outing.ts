@@ -1,5 +1,7 @@
 import type { RiderFailReason, RiderToday } from '@abasto/store-contracts';
 
+export type OutingLine = RiderToday['runs'][number]['stops'][number]['lines'][number];
+
 export type ItemStatus = 'Pendiente' | 'Entregado' | 'No entregado' | 'Visitado';
 
 /** One thing to visit: a delivery stop (model B) or a route point (model A). */
@@ -19,6 +21,9 @@ export type OutingItem = {
   status: ItemStatus;
   totalCents: number | null;
   cashTenderedCents: number | null;
+  cashReportedCents: number | null;
+  /** Products to hand over; empty for points. */
+  lines: readonly OutingLine[];
   reason: string | null;
   color: string;
 };
@@ -55,7 +60,10 @@ export function buildOuting(today: RiderToday): Outing {
         key: `stop:${stop.id}`, kind: 'stop', id: stop.id, number: items.length + 1,
         title: stop.customerName, address: stop.address, references: stop.references, phone: stop.phone,
         latitude: stop.latitude, longitude: stop.longitude, status: stop.status,
-        totalCents: stop.totalCents, cashTenderedCents: stop.cashTenderedCents, reason: stop.reason, color: run.color,
+        totalCents: stop.totalCents, cashTenderedCents: stop.cashTenderedCents,
+        cashReportedCents: stop.cashReportedCents,
+        // A cache persisted by an older build has no lines and is not parsed again.
+        lines: stop.lines ?? [], reason: stop.reason, color: run.color,
       });
     }
   }
@@ -70,7 +78,8 @@ export function buildOuting(today: RiderToday): Outing {
         key: `point:${point.id}`, kind: 'point', id: point.id, number: items.length + 1,
         title: point.label || `Punto ${items.length + 1}`, address: '', references: '', phone: '',
         latitude: point.latitude, longitude: point.longitude, status: point.visited ? 'Visitado' : 'Pendiente',
-        totalCents: null, cashTenderedCents: null, reason: null, color,
+        totalCents: null, cashTenderedCents: null,
+        cashReportedCents: null, lines: [], reason: null, color,
       });
     }
   }
@@ -87,7 +96,7 @@ export function applyPending(outing: Outing, pending: readonly PendingMark[]): O
       const mark = byKey.get(item.key);
       if (!mark || item.status !== 'Pendiente') return item;
       if (mark.kind === 'point') return { ...item, status: 'Visitado' };
-      return mark.status === 'Entregado' ? { ...item, status: 'Entregado' } : { ...item, status: 'No entregado', reason: mark.reason };
+      return mark.status === 'Entregado' ? { ...item, status: 'Entregado', cashReportedCents: mark.cashReportedCents } : { ...item, status: 'No entregado', reason: mark.reason };
     }),
   };
 }
