@@ -55,7 +55,7 @@ const sections: Array<[prefix: string, view: () => ReactNode]> = [
     ),
   ],
   [
-    '/repartos',
+    '/rutas',
     () => (
       <>
         <SkeletonHeading />
@@ -65,11 +65,11 @@ const sections: Array<[prefix: string, view: () => ReactNode]> = [
     ),
   ],
   [
-    '/entregas',
+    '/repartidores',
     () => (
       <>
         <SkeletonHeading />
-        <SkeletonPanels count={2} />
+        <SkeletonTable rows={6} columns={6} />
       </>
     ),
   ],

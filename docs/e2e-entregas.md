@@ -52,13 +52,13 @@ anterior a la entrega. La app muestra la fecha al confirmar.
 1. **Cliente pide** (app de clientes, p. ej. `sanchez`): elige Tejupilco, productos,
    «A domicilio», su ubicación → ve envío y fecha → confirma. El pedido queda
    _Reservado_ y _Pendiente_.
-2. **Staff revisa** (consola, dueño o `laura`, módulo **Entregas** → pestaña
+2. **Staff revisa** (consola, dueño o `laura`, módulo **Rutas** → pestaña
    _Pedidos_, fecha de entrega): abre los productos del pedido, baja la cantidad
    o quita lo que no hay, y pulsa **Marcar listo**.
 3. **Asigna repartidor**: selecciona pedidos listos → **Asignar a repartidor**
    (`rosa` o `juan`; deben estar libres, sin reparto en ruta). Se calcula la ruta
-   óptima con OSRM y los pedidos pasan a _Asignado_ (el repartidor los ve al salir). La pestaña _Mapa_ muestra
-   las rutas por color.
+   óptima con OSRM y los pedidos pasan a _Asignado_ (el repartidor los ve al salir). La pestaña _Salidas_ las lista
+   y muestra su mapa por color.
 4. **Para probar «hoy»**: la app del repartidor solo muestra las salidas de hoy,
    pero lo normal es entregar mañana. Mueve las entregas de días posteriores a hoy:
 
@@ -73,7 +73,7 @@ anterior a la entrega. La app muestra la fecha al confirmar.
    parada («Paga con $X → cambio $Y», Llamar, Navegar) → **Entregado** (efectivo
    precargado con el total) o **No entregado** con motivo. Sin señal, las marcas
    quedan en cola («Pendiente de enviar»). El repartidor no mueve caja ni stock.
-6. **Staff liquida** (Entregas → _Pedidos_, o Repartos): **Liquidar entregas** del
+6. **Staff liquida** (Rutas → _Pedidos_ o _Salidas_): **Liquidar entregas** del
    repartidor cuando regresa; la caja del almacén debe estar abierta. Aquí se
    registra el efectivo en caja y sale el stock; el pedido pasa a _Recogido_.
 7. **Revisa**: Caja (movimiento de venta por el total), inventario (existencias
@@ -82,7 +82,7 @@ anterior a la entrega. La app muestra la fecha al confirmar.
 
 ## 3. Ruta habitual con venta en el camino (modelo A)
 
-1. Consola → **Repartos** → asigna a `juan` (o `rosa`) su **ruta habitual**
+1. Consola → **Rutas** → **Nueva salida** → _Venta en ruta_: asigna a `juan` (o `rosa`) su **recorrido habitual**
    (_Ruta Poniente y Sur_ / _Ruta Norte y Oriente_) con una **carga** de
    productos (también: `RIDER=juan bun src/modules/riders/scripts/seed-rider-sales-demo.ts`).
    Un repartidor con carga libre en ruta no puede recibir pedidos a domicilio
@@ -90,7 +90,7 @@ anterior a la entrega. La app muestra la fecha al confirmar.
 2. App de repartidor: mapa con el trayecto, marca puntos **Visitado** y usa
    **Vender** (cliente o «Público general», productos de la carga, efectivo y
    cambio). Todo con cola sin señal.
-3. En Repartos aparece «En ruta ahora» con la posición del repartidor y las ventas
+3. En Rutas → _Salidas_ aparece en el mapa la posición del repartidor y las ventas
    declaradas; al volver, **Liquidar** precarga lo regresado y el dinero entregado.
 
 ## 4. Prueba automática
