@@ -460,13 +460,13 @@ const openStops = (scope: SQL | undefined) =>
 /**
  * Posts every delivered, unsettled stop of one rider in a warehouse (all their
  * days): the «Liquidar entregas» step when the rider is back. Staff only; needs
- * the drawer open.
+ * the drawer open. Works with home delivery turned off: that money is already
+ * out with the rider.
  */
 export async function settleRiderDeliveries(
   actor: Actor,
   input: { warehouseId: string; riderId: string },
 ): Promise<{ settled: number; remaining: number }> {
-  await requireDeliveryEnabled()
   if (!isUuid(input.warehouseId) || !isUuid(input.riderId)) {
     throw new AppError('not_found', 'No encontramos al repartidor.')
   }

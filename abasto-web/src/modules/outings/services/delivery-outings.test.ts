@@ -3,7 +3,10 @@ import { eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { resetDatabase } from '#/db/testing'
 import { signIn } from '#/modules/access/lib/testing'
-import { closeCashSession } from '#/modules/cash/services/cash-sessions'
+import {
+  closeCashSession,
+  openCashSession,
+} from '#/modules/cash/services/cash-sessions'
 import { orderDeliveries } from '#/modules/deliveries/db/schema'
 import { placeDeliveryOrder } from '#/modules/deliveries/services/deliveries'
 import { assignOrdersToRider } from '#/modules/deliveries/services/delivery-assignment'
@@ -207,8 +210,6 @@ describe('delivery outings', () => {
     await closeDrawer(fx)
     await fx.deliver()
     await fx.fail()
-    const { openCashSession } =
-      await import('#/modules/cash/services/cash-sessions')
     await openCashSession(fx.staffA, {
       warehouseId: fx.a.id,
       openingCents: 0,
@@ -245,4 +246,18 @@ describe('delivery outings', () => {
       await listDeliveryOutings(fx.owner, { warehouseId: fx.b.id }),
     ).toEqual([])
   })
+})
+
+test('money already delivered can be settled with home delivery turned off', async () => {
+  const fx = await setup()
+  await closeDrawer(fx)
+  await fx.deliver()
+  await openCashSession(fx.staffA, { warehouseId: fx.a.id, openingCents: 0 })
+  await setDeliveryEnabled(fx.owner, false)
+  expect(
+    await settleRiderDeliveries(fx.staffA, {
+      warehouseId: fx.a.id,
+      riderId: fx.luis.id,
+    }),
+  ).toEqual({ settled: 1, remaining: 0 })
 })

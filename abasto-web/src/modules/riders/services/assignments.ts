@@ -202,7 +202,7 @@ async function checkAssignmentRoute(
 ): Promise<string | null> {
   if (routeId == null) return null
   const invalid = () =>
-    new AppError('invalid', 'Elige una ruta activa de este almacén.')
+    new AppError('invalid', 'Elige un recorrido activo de este almacén.')
   if (!isUuid(routeId)) throw invalid()
   const route = (
     await tx.select().from(routes).where(eq(routes.id, routeId))

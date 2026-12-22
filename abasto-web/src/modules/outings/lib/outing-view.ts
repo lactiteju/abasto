@@ -6,6 +6,7 @@ import { runSummary } from '#/modules/deliveries/lib/stop-marks'
 import { businessDate } from '#/modules/orders/services/clock'
 import type { DeliveryOuting } from '#/modules/outings/services/delivery-outings'
 import { routePins } from '#/modules/riders/lib/live-routes'
+import { runStatus } from '#/modules/riders/lib/rider-directory-view'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
 import type { LiveRoute } from '#/modules/riders/services/rider-live'
 
@@ -23,11 +24,7 @@ export function deliveryStatus(
   run: Pick<DeliveryOuting, 'date' | 'stops'>,
   today: string,
 ): { label: string; tone: StatusTone } {
-  if (run.date > today) return { label: 'Programada', tone: 'gray' }
-  const { pending, unsettled } = runSummary(run.stops)
-  if (pending) return { label: 'En ruta', tone: 'blue' }
-  if (unsettled) return { label: 'Por liquidar', tone: 'amber' }
-  return { label: 'Terminada', tone: 'green' }
+  return runStatus({ date: run.date, summary: runSummary(run.stops) }, today)
 }
 
 type Base = { id: string; date: string; open: boolean }

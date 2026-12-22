@@ -63,9 +63,9 @@ export function runStatus(
   if (run.summary.pending > 0) {
     return run.date > today
       ? { label: 'Programada', tone: 'gray' }
-      : { label: 'En reparto', tone: 'blue' }
+      : { label: 'En ruta', tone: 'blue' }
   }
   return run.summary.unsettled > 0
-    ? { label: 'Por liquidar', tone: 'blue' }
+    ? { label: 'Por liquidar', tone: 'amber' }
     : { label: 'Terminada', tone: 'green' }
 }

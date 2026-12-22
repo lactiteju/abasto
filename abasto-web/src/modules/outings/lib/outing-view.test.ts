@@ -67,6 +67,8 @@ const sale = (
 describe('delivery status', () => {
   test.each([
     ['2026-12-22', [stop('Pendiente')], 'Programada', 'gray'],
+    ['2026-12-22', [stop('Entregado')], 'Por liquidar', 'amber'],
+    ['2026-12-22', [stop('Entregado', true)], 'Terminada', 'green'],
     [today, [stop('Pendiente'), stop('Entregado')], 'En ruta', 'blue'],
     ['2026-12-19', [stop('Pendiente')], 'En ruta', 'blue'],
     [today, [stop('Entregado'), stop('No entregado')], 'Por liquidar', 'amber'],

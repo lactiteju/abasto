@@ -11,7 +11,6 @@ import {
   whenLabel,
 } from '#/modules/riders/lib/assignment-view'
 import type { RowAction } from '#/modules/riders/lib/next-assignment'
-import { routeLabel } from '#/modules/riders/lib/route-label'
 import type { AssignmentDetail } from '#/modules/riders/services/assignment-reads'
 
 type Props = {
@@ -50,7 +49,7 @@ export function SaleOutingRow({
         />
         <small className="block text-[#907e84]">
           {outingKindLabel.venta}
-          {assignment.routeName && ` · ${routeLabel(assignment.routeName)}`}
+          {assignment.routeName && ` · ${assignment.routeName}`}
         </small>
       </ListCell>
       <ListCell>

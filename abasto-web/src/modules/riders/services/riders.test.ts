@@ -144,3 +144,12 @@ describe('riders catalog', () => {
     ).toBe('not_found')
   })
 })
+
+test('an omitted phone is kept', async () => {
+  const fx = await setupRiders()
+  const riderId = fx.rider.id
+  await updateRider(fx.owner, { riderId, name: 'Luis', phone: '5512345678' })
+  expect(
+    await updateRider(fx.owner, { riderId, name: 'Luis B' }),
+  ).toMatchObject({ name: 'Luis B', phone: '5512345678' })
+})

@@ -20,13 +20,15 @@ The working tree has unrelated uncommitted work (README, package.json, `modules/
 
 ## Tasks
 
-- [ ] T1 Repartidores: phone column, registration, list, file, page (S2, S3, S4) · worker · commit:
-- [ ] T2 Rutas: outings read, page with three tabs, live map (S5–S9, S11) · worker · commit:
-- [ ] T3 Navigation, redirects, skeletons, docs copy (S1, S10) · inline · commit:
-- [ ] T4 Independent verification and browser check (S1–S11) · verify · commit: n/a
+- [x] T1 Repartidores: phone column, registration, list, file, page (S2, S3, S4) · worker · commit: 435fa14, 4b3cfd3
+- [x] T2 Rutas: outings read, page with three tabs, live map (S5–S9, S11) · worker · commit: cdcb086
+- [x] T3 Navigation, redirects, skeletons, docs copy (S1, S10) · inline · commit: 5b5f45e
+- [x] T4 Independent verification and browser check (S1–S11) · verify · commit: n/a
 
 ## Log
 
 - L1 (user, 21 dic 2026): "Siento que en el sidebar deben haber dos apartados en la sidebar, repartidores y rutas, en repartidores tendremos su registro, usuario y contrasena para estar en la app que puedan usarla y rutas para cargar los dos tipos de modos de ruta que tenemos, el que es de carga y reparticion a lo largo de una ruta y el que va a entregar pedidos. Que piensas y como lo modelarias comparandolo con lo que tenemos en la app?"
 - L2 (assistant proposal, accepted): Repartidores (one-form registration, list, file with phone) and Rutas (Salidas, Pedidos, Recorridos); keep both data models; mixed outing later; Repartos and Entregas leave the sidebar and redirect.
 - L3 (user): "Por ahora solo permite que el dueno registre, de lo demas implementa". Supersedes the 20–21 dic placement decisions in `rutas.md` and `entregas.md`.
+- L4 (verification): independent verifier on 5b5f45e found D1 (settling refused with home delivery off), D2 (finished future run shown «Programada») and D3 (leftover «ruta» copy); all fixed test-first in the follow-up commit. Browser check done on Tejupilco and Arcelia as owner and manager. Full suite: 3 failures that already exist on 1f79e48 (getWarehouseStock, receiveSupplierOrder, owner dashboard). Native review: full range over budget; the user declined it for the T1 commit.
+- L5: road-calculation messages shared with deliveries (`route-planning.ts`) keep «ruta»; load note PDF unchanged.

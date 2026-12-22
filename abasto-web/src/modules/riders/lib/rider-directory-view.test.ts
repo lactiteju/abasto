@@ -15,7 +15,7 @@ describe('rider directory view', () => {
     const run = (date: string, pending: number, unsettled: number) =>
       runStatus({ date, summary: { pending, unsettled } }, today).label
     expect(run('2026-03-11', 1, 0)).toBe('Programada')
-    expect(run('2026-03-09', 1, 1)).toBe('En reparto')
+    expect(run('2026-03-09', 1, 1)).toBe('En ruta')
     expect(run(today, 0, 1)).toBe('Por liquidar')
     expect(run(today, 0, 0)).toBe('Terminada')
   })
