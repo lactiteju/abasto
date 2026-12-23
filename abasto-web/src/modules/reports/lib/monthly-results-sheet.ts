@@ -306,25 +306,31 @@ export function buildBoxesSheet(
 export const dailySheetName = 'Venta y ganancia por día'
 export const boxesSheetName = 'Cajas por producto'
 
-/** Download filename: resultados-YYYY-MM.<ext>. */
-export const monthlyFilename = (month: string, extension: 'xlsx' | 'pdf') =>
-  `resultados-${month}.${extension}`
-
 /** "01-11-2026 al 25-11-2026" (one day: "25-11-2026") for file names. */
 const rangeTag = ({ from, to }: { from: string; to: string }) => {
   const day = (value: string) => value.split('-').reverse().join('-')
   return from === to ? day(to) : `${day(from)} al ${day(to)}`
 }
 
-const exportFilename = (name: string, period: ExportPeriod) =>
+type Extension = 'xlsx' | 'pdf'
+
+const exportFilename = (
+  name: string,
+  period: ExportPeriod,
+  extension: Extension,
+) =>
   period.span === 'month'
-    ? `${name}-${period.month}.xlsx`
-    : `${name} ${rangeTag(period.range)}.xlsx`
+    ? `${name}-${period.month}.${extension}`
+    : `${name} ${rangeTag(period.range)}.${extension}`
 
-/** The daily sale and margin file: ventas-diarias-YYYY-MM.xlsx, or with the range. */
-export const dailyFilename = (period: ExportPeriod) =>
-  exportFilename('ventas-diarias', period)
+/** The daily sale and margin file: ventas-diarias-YYYY-MM.<ext>, or with the range. */
+export const dailyFilename = (
+  period: ExportPeriod,
+  extension: Extension = 'xlsx',
+) => exportFilename('ventas-diarias', period, extension)
 
-/** The boxes by product file: cajas-por-producto-YYYY-MM.xlsx, or with the range. */
-export const boxesFilename = (period: ExportPeriod) =>
-  exportFilename('cajas-por-producto', period)
+/** The boxes by product file: cajas-por-producto-YYYY-MM.<ext>, or with the range. */
+export const boxesFilename = (
+  period: ExportPeriod,
+  extension: Extension = 'xlsx',
+) => exportFilename('cajas-por-producto', period, extension)

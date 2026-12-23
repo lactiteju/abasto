@@ -9,7 +9,23 @@ import {
   plum,
   xlsxType,
 } from '#/modules/reports/lib/monthly-results-xlsx'
-import { longRangeLabel } from '#/modules/reports/lib/period'
+import {
+  entriesTotalLabel,
+  inventoryAtCostFilename,
+  inventoryAtCostHead,
+  inventoryAtCostSheetName,
+  inventoryAtCostTitle,
+  noInventory,
+  noSupplierEntries,
+  severalWarehouses,
+  summaryLines,
+  supplierEntriesFilename,
+  supplierEntriesHead,
+  supplierEntriesSheetName,
+  supplierEntriesTitle,
+  transferGreen,
+  transferTint,
+} from '#/modules/reports/lib/supplier-stock-sheet'
 import type {
   InventoryAtCost,
   SupplierEntries,
@@ -19,11 +35,8 @@ const dollars = (cents: number) => cents / 100
 const grey = { color: { argb: 'FF74686A' } }
 const thin = { style: 'thin', color: { argb: 'FFD9CFE3' } } as const
 const topRule = { top: { style: 'medium', color: { argb: plum } } } as const
-
-/** "2026-11-02" as "02/11/2026". */
-const slashed = (day: string) => day.split('-').reverse().join('/')
-const dashed = (day: string) => day.split('-').reverse().join('-')
-const dayLabel = (day: string) => longRangeLabel({ from: day, to: day })
+const green = `FF${transferGreen}`
+const tint = `FF${transferTint}`
 
 /** Business, title, scope and generation lines. Returns the header row. */
 function titleRows(sheet: Worksheet, title: string, meta: MonthlyExportMeta) {
@@ -86,25 +99,10 @@ function entriesWorksheet(
 ) {
   const lead = 4
   const columns = lead + report.deliveries.length + 1
-  const header = titleRows(
-    sheet,
-    `Entradas de proveedor · ${longRangeLabel(report.range)}`,
-    meta,
-  )
+  const header = titleRows(sheet, supplierEntriesTitle(report), meta)
   const head = sheet.getRow(header)
-  // The warehouse only tells deliveries apart when there are several.
-  const several =
-    new Set(report.deliveries.map(({ warehouse }) => warehouse)).size > 1
-  head.values = [
-    'SKU',
-    'PRODUCTO',
-    'PIEZAS POR CAJA',
-    `INVENTARIO AL ${slashed(report.openingDay)}`,
-    ...report.deliveries.map(({ day, label, warehouse }) =>
-      [slashed(day), label, several && warehouse].filter(Boolean).join('\n'),
-    ),
-    'TOTAL DE ENTRADAS',
-  ]
+  const several = severalWarehouses(report)
+  head.values = supplierEntriesHead(report)
   head.height = several ? 48 : 34
   styleHeader(head, columns, 2)
   sheet.columns = [
@@ -116,8 +114,16 @@ function entriesWorksheet(
     { width: 14 },
   ]
   sheet.views = [{ state: 'frozen', xSplit: 2, ySplit: header }]
+  // Transfers are told apart from the supplier's deliveries by their green.
+  const transfers = report.deliveries.flatMap(({ kind }, index) =>
+    kind === 'transfer' ? [lead + index + 1] : [],
+  )
+  for (const column of transfers) head.getCell(column).fill = fill(green)
+  const tinted = (row: Row) => {
+    for (const column of transfers) row.getCell(column).fill = fill(tint)
+  }
   if (!report.rows.length) {
-    sheet.addRow(['No hay entradas ni inventario con estos filtros.'])
+    sheet.addRow([noSupplierEntries])
     return
   }
   report.rows.forEach((item, index) => {
@@ -130,62 +136,25 @@ function entriesWorksheet(
       item.totalBoxes,
     ])
     styleBody(row, columns, index)
+    tinted(row)
     for (let column = 3; column <= columns; column += 1) boxesCell(row, column)
     row.getCell(lead).font = { bold: true }
     row.getCell(columns).font = { bold: true }
   })
   const total = sheet.addRow([
     '',
-    'Total de cajas',
+    entriesTotalLabel,
     null,
     report.totals.openingBoxes,
     ...report.deliveries.map(({ boxes }) => boxes),
     report.totals.totalBoxes,
   ])
   total.font = { bold: true }
+  tinted(total)
   for (let column = 1; column <= columns; column += 1) {
     total.getCell(column).border = topRule
     if (column >= lead) boxesCell(total, column)
   }
-}
-
-/** Label and value lines under the table: orders, other warehouses and totals. */
-function summaryLines(report: InventoryAtCost) {
-  const orders = report.pendingOrders.map(
-    ({ code, warehouse, expectedOn, valueCents }) => ({
-      label: `Pedido ${code} · ${warehouse}${expectedOn ? ` · para el ${dayLabel(expectedOn)}` : ''}`,
-      valueCents,
-      strong: false,
-    }),
-  )
-  const warehouses = report.otherWarehouses.map(({ name, valueCents }) => ({
-    label: `Valor del inventario de ${name}`,
-    valueCents,
-    strong: false,
-  }))
-  const lines = [...orders, ...warehouses]
-  // Without a warehouse the lines already repeat the table: no subtotal.
-  const subtotal =
-    report.warehouse !== null && lines.length
-      ? [
-          {
-            label: 'Total',
-            valueCents: lines.reduce((sum, line) => sum + line.valueCents, 0),
-            strong: true,
-          },
-        ]
-      : []
-  return [
-    ...lines,
-    ...subtotal,
-    {
-      label: report.pendingOrders.length
-        ? 'Valor total del inventario (con pedidos)'
-        : 'Valor total del inventario',
-      valueCents: report.grandTotalCents,
-      strong: true,
-    },
-  ]
 }
 
 function costWorksheet(
@@ -194,19 +163,9 @@ function costWorksheet(
   meta: MonthlyExportMeta,
 ) {
   const columns = 5
-  const header = titleRows(
-    sheet,
-    `Inventario a costo de proveedor · ${report.warehouse ?? 'Todos los almacenes'} · ${dayLabel(report.day)}`,
-    meta,
-  )
+  const header = titleRows(sheet, inventoryAtCostTitle(report), meta)
   const head = sheet.getRow(header)
-  head.values = [
-    'SKU',
-    'PRODUCTO',
-    'PRECIO DE COMPRA POR CAJA',
-    'DISPONIBLE EN CAJAS',
-    'DISPONIBLE $',
-  ]
+  head.values = [...inventoryAtCostHead]
   head.height = 34
   styleHeader(head, columns, 2)
   sheet.columns = [
@@ -231,7 +190,7 @@ function costWorksheet(
     row.getCell(5).numFmt = moneyFormat
   })
   if (!report.rows.length) {
-    sheet.addRow(['No hay inventario con estos filtros.'])
+    sheet.addRow([noInventory])
   } else {
     const total = sheet.addRow([
       '',
@@ -270,7 +229,7 @@ export const buildSupplierEntriesXlsx = (
   report: SupplierEntries,
   meta: MonthlyExportMeta,
 ) =>
-  build('Entradas de proveedor', meta, (sheet) =>
+  build(supplierEntriesSheetName, meta, (sheet) =>
     entriesWorksheet(sheet, report, meta),
   )
 
@@ -279,7 +238,7 @@ export const buildInventoryAtCostXlsx = (
   report: InventoryAtCost,
   meta: MonthlyExportMeta,
 ) =>
-  build('Inventario a costo', meta, (sheet) =>
+  build(inventoryAtCostSheetName, meta, (sheet) =>
     costWorksheet(sheet, report, meta),
   )
 
@@ -288,13 +247,11 @@ export async function downloadSupplierEntriesXlsx(
   report: SupplierEntries,
   meta: MonthlyExportMeta,
 ) {
-  const { from, to } = report.range
-  const days = from === to ? dashed(to) : `${dashed(from)} al ${dashed(to)}`
   downloadBlob(
     new Blob([await buildSupplierEntriesXlsx(report, meta)], {
       type: xlsxType,
     }),
-    `entradas-proveedor ${days}.xlsx`,
+    supplierEntriesFilename(report, 'xlsx'),
   )
 }
 
@@ -307,6 +264,6 @@ export async function downloadInventoryAtCostXlsx(
     new Blob([await buildInventoryAtCostXlsx(report, meta)], {
       type: xlsxType,
     }),
-    `inventario-a-costo ${dashed(report.day)}.xlsx`,
+    inventoryAtCostFilename(report, 'xlsx'),
   )
 }

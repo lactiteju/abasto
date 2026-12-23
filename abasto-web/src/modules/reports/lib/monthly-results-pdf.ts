@@ -1,65 +1,49 @@
-import type { MonthlyExportMeta } from '#/modules/reports/lib/monthly-results-xlsx'
+import type { MonthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import {
+  boxesFilename,
   boxesLabel,
   boxesSheetName,
-  dailyRowCells,
-  noSalesMark,
   buildBoxesSheet,
   buildDailySheet,
+  dailyFilename,
+  dailyRowCells,
   dailySheetName,
-  monthlyFilename,
-  monthTitle,
   moneyLabel,
+  monthTitle,
+  noSalesMark,
 } from '#/modules/reports/lib/monthly-results-sheet'
+import {
+  band,
+  createPdf,
+  drawFooter,
+  drawHeading,
+  headStyles,
+  ink,
+  plum,
+  tableMargin,
+} from '#/modules/reports/lib/pdf-document'
 import { pdfText } from '#/modules/reports/lib/pdf-render'
 import type { MonthlyResults } from '#/modules/reports/types/monthly-results'
 
-const margin = 28
-const ink = '#2a1d33'
-const muted = '#74686a'
-const plum = '#5b2a86'
-const band = '#fff8f0'
 const weekFill = '#f1eaf6'
 
 type Cells = Array<string>
 
-/**
- * Landscape letter PDF with both monthly tables. jsPDF loads here, on the
- * first download. The day matrix uses a small font so every day column of the
- * month fits one page width.
- */
-export async function downloadMonthlyResultsPdf(
+/** Daily sale and margin of the month, week by week. */
+export async function buildDailySalesPdf(
   results: MonthlyResults,
   meta: MonthlyExportMeta,
 ) {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
-  ])
-  const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'l' })
-  const width = doc.internal.pageSize.getWidth()
-  const height = doc.internal.pageSize.getHeight()
-
-  const heading = (title: string, y: number) => {
-    doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(plum)
-    doc.text(pdfText(meta.business), margin, y)
-    doc.setFontSize(11).setTextColor(ink)
-    doc.text(pdfText(`${monthTitle(results.month)} · ${title}`), margin, y + 15)
-    doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(muted)
-    const by = meta.generatedBy ? ` · por ${meta.generatedBy}` : ''
-    doc.text(
-      pdfText(`${meta.scope} · Generado ${meta.generatedAt}${by}`),
-      margin,
-      y + 27,
-    )
-    return y + 36
-  }
-
+  const { doc, autoTable } = await createPdf()
   const daily = buildDailySheet(results)
   const dailyRows: Array<Cells> = daily.rows.map(dailyRowCells)
   autoTable(doc, {
-    startY: heading(dailySheetName, margin + 8),
-    margin: { left: margin, right: margin, bottom: margin + 14 },
+    startY: drawHeading(
+      doc,
+      meta,
+      `${monthTitle(results.month)} · ${dailySheetName}`,
+    ),
+    margin: tableMargin,
     tableWidth: 500,
     head: [[...daily.columns].map(pdfText)],
     body: dailyRows.map((row) => row.map(pdfText)),
@@ -79,7 +63,7 @@ export async function downloadMonthlyResultsPdf(
       textColor: ink,
       cellPadding: 1.8,
     },
-    headStyles: { fillColor: plum, textColor: '#ffffff', fontStyle: 'bold' },
+    headStyles,
     footStyles: {
       fontStyle: 'bold',
       lineColor: plum,
@@ -103,7 +87,19 @@ export async function downloadMonthlyResultsPdf(
     },
   })
 
-  doc.addPage()
+  drawFooter(doc, meta)
+  return doc
+}
+
+/**
+ * Product by day grid of the month. It uses a small font so every day column
+ * fits one page width.
+ */
+export async function buildBoxesPdf(
+  results: MonthlyResults,
+  meta: MonthlyExportMeta,
+) {
+  const { doc, autoTable } = await createPdf()
   const boxes = buildBoxesSheet(results)
   const days = boxes.dayHeaders.length
   const matrixHead: Cells = [
@@ -134,8 +130,12 @@ export async function downloadMonthlyResultsPdf(
     ]),
   )
   autoTable(doc, {
-    startY: heading(boxesSheetName, margin + 8),
-    margin: { left: margin, right: margin, bottom: margin + 14 },
+    startY: drawHeading(
+      doc,
+      meta,
+      `${monthTitle(results.month)} · ${boxesSheetName}`,
+    ),
+    margin: tableMargin,
     head: [matrixHead.map(pdfText)],
     body: matrixBody.map((row) => row.map(pdfText)),
     foot: [
@@ -169,12 +169,7 @@ export async function downloadMonthlyResultsPdf(
       cellPadding: 2,
       overflow: 'ellipsize',
     },
-    headStyles: {
-      fillColor: plum,
-      textColor: '#ffffff',
-      fontStyle: 'bold',
-      overflow: 'linebreak',
-    },
+    headStyles: { ...headStyles, overflow: 'linebreak' },
     footStyles: { fontStyle: 'bold' },
     columnStyles: {
       0: { cellWidth: 36 },
@@ -207,19 +202,24 @@ export async function downloadMonthlyResultsPdf(
     },
   })
 
-  const pages = doc.getNumberOfPages()
-  for (let page = 1; page <= pages; page += 1) {
-    doc.setPage(page)
-    doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(muted)
-    doc.text(pdfText(meta.business), margin, height - margin + 14)
-    doc.text(
-      `Página ${page} de ${pages}`,
-      width - margin,
-      height - margin + 14,
-      {
-        align: 'right',
-      },
-    )
-  }
-  doc.save(monthlyFilename(results.month, 'pdf'))
+  drawFooter(doc, meta)
+  return doc
+}
+
+/** Saves "ventas-diarias-YYYY-MM.pdf". */
+export async function downloadDailySalesPdf(
+  results: MonthlyResults,
+  meta: MonthlyExportMeta,
+) {
+  const doc = await buildDailySalesPdf(results, meta)
+  doc.save(dailyFilename(results, 'pdf'))
+}
+
+/** Saves "cajas-por-producto-YYYY-MM.pdf". */
+export async function downloadBoxesPdf(
+  results: MonthlyResults,
+  meta: MonthlyExportMeta,
+) {
+  const doc = await buildBoxesPdf(results, meta)
+  doc.save(boxesFilename(results, 'pdf'))
 }

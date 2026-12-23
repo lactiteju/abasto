@@ -9,7 +9,7 @@ const scope = {
   supplierId: z.string().min(1).optional(),
 }
 
-/** A calendar month (Resultados del mes) or the range on screen (Excel downloads). */
+/** A calendar month (Resultados del mes) or a chosen range of days. */
 const monthlyResultsInput = z.union([
   z.object({ month: z.string().min(1), ...scope }),
   z.object({ from: z.string().min(1), to: z.string().min(1), ...scope }),

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
+import { ClientError } from '#/lib/boundary'
 import { useBusiness } from '#/modules/business/hooks/use-business'
 import { businessDate } from '#/modules/orders/services/clock'
 import { MonthlyDailyChart } from '#/modules/reports/components/monthly/monthly-daily-chart'
+import { downloadMonthly } from '#/modules/reports/components/monthly/monthly-download'
 import { monthName } from '#/modules/reports/components/monthly/monthly-format'
 import { MonthlyHeader } from '#/modules/reports/components/monthly/monthly-header'
 import type { MonthlyDownload } from '#/modules/reports/components/monthly/monthly-header'
@@ -46,7 +48,7 @@ export function MonthlyResultsPage({
 }: MonthlyResultsPageProps) {
   const business = useBusiness()
   const [busy, setBusy] = useState<MonthlyDownload | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState<string>()
   if (!load.allowed) {
     return (
       <ReportEmpty>
@@ -72,32 +74,25 @@ export function MonthlyResultsPage({
     .filter(Boolean)
     .join(' · ')
 
-  const download = async (kind: MonthlyDownload) => {
+  const download = async (choice: MonthlyDownload) => {
     if (!data) return
-    setBusy(kind)
-    setFailed(false)
+    setBusy(choice)
+    setError(undefined)
     try {
-      const meta = monthlyExportMeta(
-        business.name,
-        picked ? `Almacén ${scope}` : scope,
-        userName,
+      await downloadMonthly(
+        choice.kind,
+        choice.format,
+        data,
+        { warehouseId: picked?.id, supplierId: search.proveedor },
+        monthlyExportMeta(
+          business.name,
+          picked ? `Almacén ${scope}` : scope,
+          userName,
+        ),
       )
-      // Loaded on click: the document libraries stay out of the first bundle.
-      if (kind === 'daily') {
-        const { downloadDailySalesXlsx } =
-          await import('#/modules/reports/lib/monthly-results-xlsx')
-        await downloadDailySalesXlsx(data, meta)
-      } else if (kind === 'boxes') {
-        const { downloadBoxesXlsx } =
-          await import('#/modules/reports/lib/monthly-results-xlsx')
-        await downloadBoxesXlsx(data, meta)
-      } else {
-        const { downloadMonthlyResultsPdf } =
-          await import('#/modules/reports/lib/monthly-results-pdf')
-        await downloadMonthlyResultsPdf(data, meta)
-      }
-    } catch {
-      setFailed(true)
+    } catch (cause) {
+      // Only the app's own messages are meant for people.
+      setError(cause instanceof ClientError ? cause.message : downloadError)
     } finally {
       setBusy(null)
     }
@@ -116,15 +111,16 @@ export function MonthlyResultsPage({
         supplierId={search.proveedor}
         managed={managed}
         busy={busy}
-        canDownload={Boolean(data && data.totals.orders > 0)}
-        error={failed ? downloadError : undefined}
+        canDownload={Boolean(data)}
+        hasSales={Boolean(data && data.totals.orders > 0)}
+        error={error}
         onMonth={(step) => {
           const next = shiftMonth(month, step)
           onSearch({ mes: next === currentMonth ? undefined : next })
         }}
         onWarehouse={(almacen) => onSearch({ almacen })}
         onSupplier={(proveedor) => onSearch({ proveedor })}
-        onDownload={(kind) => void download(kind)}
+        onDownload={(choice) => void download(choice)}
       />
       {load.error && <ReportEmpty>{load.error}</ReportEmpty>}
       {data &&

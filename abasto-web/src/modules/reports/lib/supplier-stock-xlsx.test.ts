@@ -31,8 +31,20 @@ describe('buildSupplierEntriesXlsx', () => {
           range: { from: '2026-11-01', to: '2026-11-30' },
           openingDay: '2026-10-31',
           deliveries: [
-            { day: '2026-11-18', label: 'F-1', warehouse: 'A', boxes: 20 },
-            { day: '2026-11-18', label: 'F-2', warehouse: 'A', boxes: 0.5 },
+            {
+              kind: 'supplier',
+              day: '2026-11-18',
+              label: 'F-1',
+              warehouse: 'A',
+              boxes: 20,
+            },
+            {
+              kind: 'supplier',
+              day: '2026-11-18',
+              label: 'F-2',
+              warehouse: 'A',
+              boxes: 0.5,
+            },
           ],
           rows: [
             {
@@ -74,6 +86,57 @@ describe('buildSupplierEntriesXlsx', () => {
     expect(rows[2][4] ?? null).toBeNull()
     expect(rows[2][6]).toBe(1)
     expect(rows[3].slice(3)).toEqual([91, 20, 0.5, 111.5])
+  })
+})
+
+describe('buildSupplierEntriesXlsx transfer columns', () => {
+  const delivery = { day: '2026-11-18', warehouse: 'A', boxes: 1 }
+
+  test('are green with a tint, apart from the plum supplier columns', async () => {
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(
+      await buildSupplierEntriesXlsx(
+        {
+          range: { from: '2026-11-01', to: '2026-11-30' },
+          openingDay: '2026-10-31',
+          deliveries: [
+            { ...delivery, kind: 'supplier', label: 'F-1' },
+            { ...delivery, kind: 'transfer', label: 'Traspaso de B' },
+          ],
+          rows: ['p', 'q'].map((productId) => ({
+            productId,
+            name: 'Leche',
+            sku: 'L1',
+            boxFactor: 12,
+            openingBoxes: 0,
+            boxes: productId === 'p' ? [1, 1] : [0, 0],
+            totalBoxes: productId === 'p' ? 2 : 0,
+          })),
+          totals: { openingBoxes: 0, totalBoxes: 2 },
+        },
+        meta,
+      ),
+    )
+    const sheet = workbook.worksheets[0]
+    const color = (address: string) =>
+      (sheet.getCell(address).fill as ExcelJS.FillPattern | undefined)?.fgColor
+        ?.argb
+    expect(color('E5')).toBe('FF5B2A86')
+    expect(color('F5')).toBe('FF2E7D32')
+    expect(sheet.getCell('F5').font).toMatchObject({
+      bold: true,
+      color: { argb: 'FFFFFFFF' },
+    })
+    expect(sheet.getCell('F5').value).toBe('18/11/2026\nTraspaso de B')
+    // Product rows (the second one blank and banded) and the total row.
+    for (const address of ['F6', 'F7', 'F8']) {
+      expect(color(address)).toBe('FFE8F5E9')
+    }
+    expect(color('E6')).toBeUndefined()
+    expect(color('E7')).toBe('FFFFF8F0')
+    expect(sheet.getCell('F6').value).toBe(1)
+    expect(sheet.getCell('F7').value).toBeNull()
+    expect(sheet.getCell('F8').value).toBe(1)
   })
 })
 

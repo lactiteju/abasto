@@ -5,12 +5,16 @@ export type SupplierEntriesInput = DateRange & {
   supplierId?: string
 }
 
-/** One supplier delivery: everything a purchase put in stock on one day. */
+/**
+ * One column of entries: what a purchase put in stock on one day, or what one
+ * warehouse received from another on one day.
+ */
 export type SupplierDelivery = {
+  kind: 'supplier' | 'transfer'
   day: string
-  /** The order's reference, else its `PED-0001` folio. */
+  /** The order's reference, else its `PED-0001` folio; "Traspaso de <origin>". */
   label: string
-  /** Two warehouses may receive on the same day. */
+  /** The receiving warehouse: two may receive on the same day. */
   warehouse: string
   boxes: number
 }
@@ -25,7 +29,7 @@ export type SupplierEntriesRow = {
   openingBoxes: number
   /** Boxes of each delivery, in the order of `deliveries`. */
   boxes: Array<number>
-  /** Opening stock plus every delivery. */
+  /** Opening stock plus every delivery and transfer. */
   totalBoxes: number
 }
 

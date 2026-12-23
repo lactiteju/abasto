@@ -4,13 +4,8 @@ import { toast } from 'sonner'
 
 import { Button } from '#/components/ui/button'
 import { ClientError } from '#/lib/boundary'
-import type { MonthlyExcelKind } from '#/modules/reports/components/monthly/monthly-excel-download'
-import type { SupplierExcelKind } from '#/modules/reports/components/owner/supplier-excel-download'
 import { ActionButton } from '#/modules/reports/components/report-buttons'
 import type { PdfChoice } from '#/modules/reports/lib/pdf-choices'
-import { MAX_EXPORT_DAYS } from '#/modules/reports/lib/period'
-
-export type ExcelKind = MonthlyExcelKind | SupplierExcelKind
 
 type DownloadMenuProps = {
   choices: Array<PdfChoice>
@@ -20,28 +15,17 @@ type DownloadMenuProps = {
   onSales?: () => void
   /** Absent when the period on screen has no sales to export. */
   onCsv?: () => void
-  /** The Excel files of the period on screen; absent when there is none. */
-  excel?: {
-    /** "1 al 25 nov 2026": the days the files cover. */
-    label: string
-    /** "25 nov 2026": the last of those days, when the stock is taken. */
-    dayLabel: string
-    /** The period is longer than the files allow; downloads are off. */
-    tooLong?: boolean
-    onDownload: (kind: ExcelKind) => Promise<void>
-  }
 }
 
 const item =
   'h-auto min-h-10 w-full justify-between gap-3 whitespace-normal rounded-lg px-3 py-2 text-left font-normal text-ink-row'
 
-/** "Descargar PDF": the day, week and month reports, the Excel files of the period on screen and the sales CSV. */
+/** "Descargar PDF": the day, week and month reports, the sales report and the sales CSV. */
 export function DownloadMenu({
   choices,
   onPdf,
   onCsv,
   onSales,
-  excel,
 }: DownloadMenuProps) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
@@ -63,10 +47,10 @@ export function DownloadMenu({
     }
   }, [open])
 
-  const run = async (id: string, task: () => Promise<void>) => {
-    setBusy(id)
+  const download = async (choice: PdfChoice) => {
+    setBusy(choice.id)
     try {
-      await task()
+      await onPdf(choice)
       setOpen(false)
     } catch (cause) {
       // A toast outlives the menu, so closing it does not hide the failure.
@@ -81,8 +65,6 @@ export function DownloadMenu({
       setBusy(null)
     }
   }
-
-  const download = (choice: PdfChoice) => run(choice.id, () => onPdf(choice))
 
   return (
     <div ref={root} className="relative">
@@ -125,46 +107,6 @@ export function DownloadMenu({
               </Button>
             </li>
           ))}
-          {excel && (
-            <li role="none" className="mt-1.5 border-t border-border pt-1.5">
-              {(
-                [
-                  ['daily', 'Venta diaria', excel.label],
-                  ['boxes', 'Cajas por producto', excel.label],
-                  ['entries', 'Entradas de proveedor', excel.label],
-                  ['cost', 'Inventario a costo', `al ${excel.dayLabel}`],
-                ] as const
-              ).map(([kind, name, when]) => (
-                <Button
-                  key={kind}
-                  variant="ghost"
-                  type="button"
-                  role="menuitem"
-                  className={item}
-                  disabled={
-                    // The stock is of one day, however long the period.
-                    busy !== null || (excel.tooLong && kind !== 'cost')
-                  }
-                  onClick={() =>
-                    void run(`excel-${kind}`, () => excel.onDownload(kind))
-                  }
-                >
-                  {`Excel · ${name} · ${when}`}
-                  {busy === `excel-${kind}` && (
-                    <small className="text-xs text-muted-foreground">
-                      Generando…
-                    </small>
-                  )}
-                </Button>
-              ))}
-              {excel.tooLong && (
-                <p className="px-3 pb-1 text-xs text-muted-foreground">
-                  Elige un periodo de hasta {MAX_EXPORT_DAYS} días para
-                  descargar en Excel.
-                </p>
-              )}
-            </li>
-          )}
           {onSales && (
             <li role="none" className="mt-1.5 border-t border-border pt-1.5">
               <Button

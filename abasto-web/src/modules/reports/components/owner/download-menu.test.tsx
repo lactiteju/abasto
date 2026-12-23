@@ -10,15 +10,10 @@ describe('DownloadMenu', () => {
       <DownloadMenu
         choices={pdfChoices('2026-11-19')}
         onPdf={async () => undefined}
-        excel={{
-          label: '1 al 25 nov 2026',
-          dayLabel: '25 nov 2026',
-          onDownload: async () => undefined,
-        }}
       />,
     )
     expect(html).toContain('Descargar PDF')
     expect(html).toContain('aria-expanded="false"')
-    expect(html).not.toContain('Excel ·')
+    expect(html).not.toContain('Ventas')
   })
 })

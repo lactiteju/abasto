@@ -8,6 +8,7 @@ import {
 import type { ReactElement, ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { DownloadItems } from '#/modules/reports/components/monthly/monthly-download-menu'
 import { MonthlyProducts } from '#/modules/reports/components/monthly/monthly-products'
 import {
   barShare,
@@ -142,6 +143,8 @@ describe('MonthlyResultsPage', () => {
     expect(html).toContain('Noviembre 2026')
     expect(html).toContain('Descargar Excel')
     expect(html).toContain('>PDF<')
+    expect(html).toContain('aria-controls="resultados-excel"')
+    expect(html).toContain('aria-controls="resultados-pdf"')
     expect(html).toMatch(/data-slot="select-value"[^>]*>Todos los almacenes</)
     // The current month cannot be stepped past.
     const hydrated = await whileHydrated(() => render(load(results)))
@@ -235,6 +238,15 @@ describe('MonthlyResultsPage', () => {
     expect(html).toContain('Sin ventas en noviembre')
     expect(html).not.toContain('Venta por día')
     expect(html).not.toContain('Mapa de productos')
+    // Deliveries and stock exist without sales: both menus stay usable.
+    const hydrated = await whileHydrated(() => render(load(empty)))
+    for (const menu of ['resultados-excel', 'resultados-pdf']) {
+      const button = hydrated.match(
+        new RegExp(`<button[^>]*aria-controls="${menu}"[^>]*>`),
+      )?.[0]
+      expect(button).toBeDefined()
+      expect(button).not.toContain('disabled=""')
+    }
   })
 
   test('a failed load says why', async () => {
@@ -255,6 +267,40 @@ describe('MonthlyResultsPage', () => {
 
   test('someone without access is told so', async () => {
     expect(await render({ allowed: false })).toContain('encargados de almacén')
+  })
+})
+
+describe('DownloadItems', () => {
+  const items = async (hasSales: boolean) =>
+    [
+      ...(
+        await whileHydrated(() =>
+          renderToStaticMarkup(
+            <DownloadItems hasSales={hasSales} onPick={() => undefined} />,
+          ),
+        )
+      ).matchAll(/<button([^>]*)>([^<]*)<\/button>/g),
+    ].map(([, attributes, label]) => [
+      label,
+      attributes.includes('disabled=""'),
+    ])
+
+  test('lists the four reports in order', async () => {
+    expect(await items(true)).toEqual([
+      ['Venta y ganancia diaria', false],
+      ['Cajas por producto', false],
+      ['Entradas de proveedor', false],
+      ['Inventario a costo', false],
+    ])
+  })
+
+  test('without sales only deliveries and stock can be downloaded', async () => {
+    expect(await items(false)).toEqual([
+      ['Venta y ganancia diaria', true],
+      ['Cajas por producto', true],
+      ['Entradas de proveedor', false],
+      ['Inventario a costo', false],
+    ])
   })
 })
 
