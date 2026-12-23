@@ -128,6 +128,8 @@ describe('buildSupplierEntriesXlsx transfer columns', () => {
       color: { argb: 'FFFFFFFF' },
     })
     expect(sheet.getCell('F5').value).toBe('18/11/2026\nTraspaso de B')
+    // Room for a third line: "Traspaso de Tejupilco" wraps.
+    expect(sheet.getRow(5).height).toBe(48)
     // Product rows (the second one blank and banded) and the total row.
     for (const address of ['F6', 'F7', 'F8']) {
       expect(color(address)).toBe('FFE8F5E9')

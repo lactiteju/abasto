@@ -101,9 +101,12 @@ function entriesWorksheet(
   const columns = lead + report.deliveries.length + 1
   const header = titleRows(sheet, supplierEntriesTitle(report), meta)
   const head = sheet.getRow(header)
-  const several = severalWarehouses(report)
   head.values = supplierEntriesHead(report)
-  head.height = several ? 48 : 34
+  // Two lines (day and order); "Traspaso de Arcelia" wraps to a third one and
+  // the receiving warehouse, when shown, adds another.
+  const hasTransfers = report.deliveries.some(({ kind }) => kind === 'transfer')
+  head.height =
+    34 + (hasTransfers ? 14 : 0) + (severalWarehouses(report) ? 14 : 0)
   styleHeader(head, columns, 2)
   sheet.columns = [
     { width: 14 },
