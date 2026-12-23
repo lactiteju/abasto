@@ -9,14 +9,20 @@ import {
   FilterSelects,
   ReportsHeader,
 } from '#/modules/reports/components/reports-header'
-import { ExcelMenu } from '#/modules/reports/components/monthly/monthly-excel-menu'
-import { ActionButton } from '#/modules/reports/components/report-buttons'
+import type {
+  MonthlyDownloadFormat,
+  MonthlyDownloadKind,
+} from '#/modules/reports/components/monthly/monthly-download'
+import { DownloadChoiceMenu } from '#/modules/reports/components/monthly/monthly-download-menu'
 import type {
   ReportSupplier,
   ReportWarehouse,
 } from '#/modules/reports/types/reports'
 
-export type MonthlyDownload = 'daily' | 'boxes' | 'pdf'
+export type MonthlyDownload = {
+  kind: MonthlyDownloadKind
+  format: MonthlyDownloadFormat
+}
 
 type MonthlyHeaderProps = {
   onView: ComponentProps<typeof ReportsHeader>['onView']
@@ -31,13 +37,15 @@ type MonthlyHeaderProps = {
   /** A manager picks among their own warehouses only: no "all" choice. */
   managed: boolean
   busy: MonthlyDownload | null
-  /** Nothing to download yet. */
+  /** The month is loaded: there is something to download. */
   canDownload: boolean
+  /** The month has sales, for the reports made of them. */
+  hasSales: boolean
   error?: string
   onMonth: (step: 1 | -1) => void
   onWarehouse: (id: string | undefined) => void
   onSupplier: (id: string | undefined) => void
-  onDownload: (kind: MonthlyDownload) => void
+  onDownload: (download: MonthlyDownload) => void
 }
 
 /** Heading of "Resultados del mes": month stepper, filters and downloads. */
@@ -53,6 +61,7 @@ export function MonthlyHeader({
   managed,
   busy,
   canDownload,
+  hasSales,
   error,
   onMonth,
   onWarehouse,
@@ -69,17 +78,28 @@ export function MonthlyHeader({
       error={error}
       actions={
         <>
-          <ExcelMenu
-            busy={busy === 'daily' || busy === 'boxes'}
+          <DownloadChoiceMenu
+            id="resultados-excel"
+            name="Descargar Excel"
+            label="Descargar Excel"
+            tone="primary"
+            align="left-0 md:right-0 md:left-auto"
+            busy={busy?.format === 'xlsx'}
             disabled={!canDownload || busy !== null}
-            onDownload={onDownload}
+            hasSales={hasSales}
+            onPick={(kind) => onDownload({ kind, format: 'xlsx' })}
           />
-          <ActionButton
+          <DownloadChoiceMenu
+            id="resultados-pdf"
+            name="Descargar PDF"
+            label="PDF"
+            // The second button: its list opens leftwards to stay on screen.
+            align="right-0"
+            busy={busy?.format === 'pdf'}
             disabled={!canDownload || busy !== null}
-            onClick={() => onDownload('pdf')}
-          >
-            {busy === 'pdf' ? 'Generando…' : 'PDF'}
-          </ActionButton>
+            hasSales={hasSales}
+            onPick={(kind) => onDownload({ kind, format: 'pdf' })}
+          />
         </>
       }
     >

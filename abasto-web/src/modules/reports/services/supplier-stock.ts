@@ -14,6 +14,7 @@ import {
   reportWarehouses,
   uuidList,
 } from '#/modules/reports/services/report-scope'
+import type { DateRange } from '#/modules/reports/types/reports'
 import type {
   InventoryAtCost,
   InventoryAtCostInput,
@@ -29,14 +30,32 @@ type StockRow = {
   units: string
   value: string
 }
+/** Units of one product in one column of the entries report. */
 type EntryRow = {
-  purchase_id: string
   product_id: string
   day: string
-  reference: string
-  folio: number
   warehouse: string
   units: string
+  /** Epoch of the first movement; orders the columns. */
+  at: string
+}
+type PurchaseRow = EntryRow & {
+  purchase_id: string
+  reference: string
+  folio: number
+}
+type TransferRow = EntryRow & {
+  from_id: string
+  to_id: string
+  origin: string
+}
+type Column = {
+  kind: 'supplier' | 'transfer'
+  day: string
+  label: string
+  warehouse: string
+  at: number
+  units: Map<string, number>
 }
 type ProductRow = { id: string; name: string; sku: string; unit: string }
 
@@ -104,11 +123,105 @@ async function productsOf(ids: ReadonlyArray<string>) {
   }))
 }
 
+/** Purchase movements of the range, one row per delivery, day and product. */
+async function purchasedIn(
+  range: DateRange,
+  warehouseIds: ReadonlyArray<string>,
+  supplierId?: string,
+) {
+  const result = await db.execute<PurchaseRow>(sql`
+    select pu.id::text as purchase_id, m.product_id::text as product_id,
+      to_char(${localDay(sql`m.created_at`)}, 'YYYY-MM-DD') as day,
+      pu.reference, pu.folio, w.name as warehouse,
+      sum(m.quantity)::bigint as units,
+      extract(epoch from min(m.created_at)) as at
+    from stock_movements m
+      join purchases pu on pu.id::text = m.reference
+      join warehouses w on w.id = m.warehouse_id
+      join products p on p.id = m.product_id
+    where m.type = 'purchase' and m.warehouse_id in (${uuidList(warehouseIds)})
+      and ${inRange(sql`m.created_at`, range)} ${ofSupplier(supplierId)}
+    group by 1, 2, 3, 4, 5, 6
+    order by min(m.created_at), pu.folio`)
+  return result.rows
+}
+
 /**
- * What entered from suppliers in a range: per product, the stock it started
- * with and the boxes of each delivery. Deliveries are the `purchase` movements
- * (orders, extras, replacements and direct purchases), so damaged boxes, which
- * never enter stock, and transfers are left out.
+ * Transfers received in the range from a warehouse outside the report: between
+ * two covered warehouses the stock only changed place. Dated by reception, with
+ * what really arrived (`transfer_return` never counts).
+ */
+async function transferredIn(
+  range: DateRange,
+  warehouseIds: ReadonlyArray<string>,
+  supplierId?: string,
+) {
+  const result = await db.execute<TransferRow>(sql`
+    select t.from_warehouse_id::text as from_id,
+      m.warehouse_id::text as to_id, m.product_id::text as product_id,
+      to_char(${localDay(sql`m.created_at`)}, 'YYYY-MM-DD') as day,
+      origin.name as origin, w.name as warehouse,
+      sum(m.quantity)::bigint as units,
+      extract(epoch from min(m.created_at)) as at
+    from stock_movements m
+      join transfers t on t.id::text = m.reference
+      join warehouses origin on origin.id = t.from_warehouse_id
+      join warehouses w on w.id = m.warehouse_id
+      join products p on p.id = m.product_id
+    where m.type = 'transfer_in' and m.warehouse_id in (${uuidList(warehouseIds)})
+      and t.from_warehouse_id not in (${uuidList(warehouseIds)})
+      and ${inRange(sql`m.created_at`, range)} ${ofSupplier(supplierId)}
+    group by 1, 2, 3, 4, 5, 6
+    order by min(m.created_at), origin.name`)
+  return result.rows
+}
+
+/**
+ * The columns of the report in the order their stock arrived: one per delivery
+ * and day, and one per day, origin and destination of the transfers (which have
+ * no folio).
+ */
+function entryColumns(
+  purchased: ReadonlyArray<PurchaseRow>,
+  transferred: ReadonlyArray<TransferRow>,
+) {
+  const columns = new Map<string, Column>()
+  const add = (
+    key: string,
+    row: EntryRow,
+    head: Pick<Column, 'kind' | 'label'>,
+  ) => {
+    const column = columns.get(key) ?? {
+      ...head,
+      day: row.day,
+      warehouse: row.warehouse,
+      at: Number(row.at),
+      units: new Map<string, number>(),
+    }
+    column.units.set(row.product_id, Number(row.units))
+    columns.set(key, column)
+  }
+  // Rows come oldest first, so the first one of a column dates it.
+  for (const row of purchased) {
+    add(`${row.day} ${row.purchase_id}`, row, {
+      kind: 'supplier',
+      label: orderCode(row),
+    })
+  }
+  for (const row of transferred) {
+    add(`${row.day} ${row.from_id} ${row.to_id}`, row, {
+      kind: 'transfer',
+      label: `Traspaso de ${row.origin}`,
+    })
+  }
+  return [...columns.values()].sort((a, b) => a.at - b.at)
+}
+
+/**
+ * What entered a range: per product, the stock it started with and the boxes of
+ * each supplier delivery and each transfer from outside the report. Deliveries
+ * are the `purchase` movements (orders, extras, replacements and direct
+ * purchases), so damaged boxes, which never enter stock, are left out.
  */
 export async function getSupplierEntries(
   actor: Actor,
@@ -122,21 +235,10 @@ export async function getSupplierEntries(
     )
   ).map((item) => item.id)
   const openingDay = addDays(range.from, -1)
-  const [opening, entered] = await Promise.all([
+  const [opening, purchased, transferred] = await Promise.all([
     stockAt(openingDay, ids, input.supplierId),
-    db.execute<EntryRow>(sql`
-      select pu.id::text as purchase_id, m.product_id::text as product_id,
-        to_char(${localDay(sql`m.created_at`)}, 'YYYY-MM-DD') as day,
-        pu.reference, pu.folio, w.name as warehouse,
-        sum(m.quantity)::bigint as units
-      from stock_movements m
-        join purchases pu on pu.id::text = m.reference
-        join warehouses w on w.id = m.warehouse_id
-        join products p on p.id = m.product_id
-      where m.type = 'purchase' and m.warehouse_id in (${uuidList(ids)})
-        and ${inRange(sql`m.created_at`, range)} ${ofSupplier(input.supplierId)}
-      group by 1, 2, 3, 4, 5, 6
-      order by min(m.created_at), pu.folio`),
+    purchasedIn(range, ids, input.supplierId),
+    transferredIn(range, ids, input.supplierId),
   ])
   const openingUnits = new Map<string, number>()
   for (const row of opening) {
@@ -145,31 +247,11 @@ export async function getSupplierEntries(
       (openingUnits.get(row.productId) ?? 0) + row.units,
     )
   }
-  const deliveries = new Map<
-    string,
-    {
-      day: string
-      label: string
-      warehouse: string
-      units: Map<string, number>
-    }
-  >()
-  for (const row of entered.rows) {
-    const key = `${row.day} ${row.purchase_id}`
-    const delivery = deliveries.get(key) ?? {
-      day: row.day,
-      label: orderCode(row),
-      warehouse: row.warehouse,
-      units: new Map<string, number>(),
-    }
-    delivery.units.set(row.product_id, Number(row.units))
-    deliveries.set(key, delivery)
-  }
-  const columns = [...deliveries.values()]
+  const columns = entryColumns(purchased, transferred)
   const products = await productsOf([
     ...new Set([
       ...openingUnits.keys(),
-      ...entered.rows.map((row) => row.product_id),
+      ...columns.flatMap(({ units }) => [...units.keys()]),
     ]),
   ])
   // Summed unrounded, so totals do not drift with loose pieces.
@@ -183,7 +265,8 @@ export async function getSupplierEntries(
   return {
     range,
     openingDay,
-    deliveries: columns.map(({ day, label, warehouse }, index) => ({
+    deliveries: columns.map(({ kind, day, label, warehouse }, index) => ({
+      kind,
       day,
       label,
       warehouse,

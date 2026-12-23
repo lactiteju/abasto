@@ -15,11 +15,7 @@ import { DashboardLayout } from '#/modules/reports/components/dashboard-layout'
 import { ReportsHeader } from '#/modules/reports/components/reports-header'
 import { DailySalesChart } from '#/modules/reports/components/owner/daily-sales-chart'
 import { ControlSummary } from '#/modules/reports/components/owner/control-summary'
-import { downloadRangeExcel } from '#/modules/reports/components/monthly/monthly-excel-download'
-import { downloadSupplierExcel } from '#/modules/reports/components/owner/supplier-excel-download'
-import { monthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import { DownloadMenu } from '#/modules/reports/components/owner/download-menu'
-import type { ExcelKind } from '#/modules/reports/components/owner/download-menu'
 import { OwnerToolbar } from '#/modules/reports/components/owner/owner-toolbar'
 import { PeriodKpis } from '#/modules/reports/components/owner/period-kpis'
 import { SalesReportDialog } from '#/modules/reports/components/sales-report/sales-report-dialog'
@@ -44,7 +40,7 @@ import type { SalesReportSearch } from '#/modules/reports/lib/sales-report-searc
 import { pdfChoices } from '#/modules/reports/lib/pdf-choices'
 import type { PdfChoice } from '#/modules/reports/lib/pdf-choices'
 import { buildManagerPdfReport } from '#/modules/reports/lib/pdf-report'
-import { excelRange, longRangeLabel } from '#/modules/reports/lib/period'
+import { longRangeLabel } from '#/modules/reports/lib/period'
 import { managerDashboardFn } from '#/modules/reports/server/manager-reports'
 import type { ManagerReportsLoad } from '#/modules/reports/server/load-manager-reports'
 import type { ManagerDashboard } from '#/modules/reports/types/manager-dashboard'
@@ -121,31 +117,6 @@ export function ManagerReportsPage({
       await import('#/modules/reports/lib/pdf-render')
     await downloadPdfReport(report)
   }
-  // The Excel files cover the period on screen, up to today.
-  const excel = dashboard && excelRange(dashboard.sales.range, businessDate())
-  const downloadExcel = async (kind: ExcelKind) => {
-    if (!excel) return
-    const filters = {
-      ...excel.range,
-      warehouseId: dashboard.warehouse.id,
-      supplierId: search.proveedor,
-    }
-    const meta = monthlyExportMeta(
-      business.name,
-      [
-        `Almacén ${dashboard.warehouse.name}`,
-        supplier && `Proveedor ${supplier.name}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      userName,
-    )
-    if (kind === 'entries' || kind === 'cost') {
-      await downloadSupplierExcel(kind, filters, meta)
-    } else {
-      await downloadRangeExcel(kind, filters, meta)
-    }
-  }
   const description = [
     dashboard?.warehouse.name ??
       (
@@ -169,17 +140,6 @@ export function ManagerReportsPage({
               choices={pdfChoices(businessDate())}
               onPdf={downloadPdf}
               onSales={() => setSalesDialog(true)}
-              excel={
-                excel && {
-                  label: excel.label,
-                  dayLabel: longRangeLabel({
-                    from: excel.range.to,
-                    to: excel.range.to,
-                  }),
-                  tooLong: excel.tooLong,
-                  onDownload: downloadExcel,
-                }
-              }
               onCsv={() =>
                 downloadText(
                   salesCsv('day', dashboard.sales.byDay),

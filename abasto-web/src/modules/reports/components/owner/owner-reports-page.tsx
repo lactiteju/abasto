@@ -18,11 +18,7 @@ import { OwnerAttention } from '#/modules/reports/components/owner/owner-attenti
 import { OwnerToolbar } from '#/modules/reports/components/owner/owner-toolbar'
 import { PeriodKpis } from '#/modules/reports/components/owner/period-kpis'
 import { SalesBreakdown } from '#/modules/reports/components/owner/sales-breakdown'
-import { downloadRangeExcel } from '#/modules/reports/components/monthly/monthly-excel-download'
-import { downloadSupplierExcel } from '#/modules/reports/components/owner/supplier-excel-download'
-import { monthlyExportMeta } from '#/modules/reports/lib/monthly-results-export-meta'
 import { DownloadMenu } from '#/modules/reports/components/owner/download-menu'
-import type { ExcelKind } from '#/modules/reports/components/owner/download-menu'
 import { SalesReportDialog } from '#/modules/reports/components/sales-report/sales-report-dialog'
 import { SalesReportSection } from '#/modules/reports/components/sales-report/sales-report-section'
 import { ReportEmpty } from '#/modules/reports/components/report-empty'
@@ -44,7 +40,7 @@ import type { SalesReportSearch } from '#/modules/reports/lib/sales-report-searc
 import { pdfChoices } from '#/modules/reports/lib/pdf-choices'
 import type { PdfChoice } from '#/modules/reports/lib/pdf-choices'
 import { buildPdfReport } from '#/modules/reports/lib/pdf-report'
-import { excelRange, longRangeLabel } from '#/modules/reports/lib/period'
+import { longRangeLabel } from '#/modules/reports/lib/period'
 import { ownerDashboardFn } from '#/modules/reports/server/owner-reports'
 import type { OwnerReportsLoad } from '#/modules/reports/server/load-owner-reports'
 import type { OwnerDashboardData } from '#/modules/reports/types/owner-dashboard'
@@ -123,30 +119,6 @@ export function OwnerReportsPage({
       await import('#/modules/reports/lib/pdf-render')
     await downloadPdfReport(report)
   }
-  const scope = [
-    warehouse
-      ? `Almacén ${warehouse.name}`
-      : `Todo el negocio · ${load.warehouses.length} almacenes`,
-    supplier && `Proveedor ${supplier.name}`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  // The Excel files cover the period on screen, up to today.
-  const excel = data && excelRange(data.sales.range, businessDate())
-  const downloadExcel = async (kind: ExcelKind) => {
-    if (!excel) return
-    const filters = {
-      ...excel.range,
-      warehouseId: search.almacen,
-      supplierId: search.proveedor,
-    }
-    const meta = monthlyExportMeta(business.name, scope, userName)
-    if (kind === 'entries' || kind === 'cost') {
-      await downloadSupplierExcel(kind, filters, meta)
-    } else {
-      await downloadRangeExcel(kind, filters, meta)
-    }
-  }
   const description = [
     warehouse?.name ?? 'Todos los almacenes',
     supplier && `Proveedor ${supplier.name}`,
@@ -165,19 +137,6 @@ export function OwnerReportsPage({
             choices={pdfChoices(businessDate())}
             onPdf={downloadPdf}
             onSales={() => setSalesDialog(true)}
-            excel={
-              excel
-                ? {
-                    label: excel.label,
-                    dayLabel: longRangeLabel({
-                      from: excel.range.to,
-                      to: excel.range.to,
-                    }),
-                    tooLong: excel.tooLong,
-                    onDownload: downloadExcel,
-                  }
-                : undefined
-            }
             onCsv={
               data
                 ? () =>

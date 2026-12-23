@@ -155,7 +155,10 @@ describe('ManagerReportsPage sales report', () => {
     // Static markup keeps the menu closed: observe the props the page passes.
     mock.module('#/modules/reports/components/owner/download-menu', () => ({
       DownloadMenu: (props: { onSales?: () => void }) => (
-        <p data-sales={typeof props.onSales === 'function'} />
+        <p
+          data-sales={typeof props.onSales === 'function'}
+          data-excel={'excel' in props}
+        />
       ),
     }))
     const html = await render({
@@ -165,6 +168,8 @@ describe('ManagerReportsPage sales report', () => {
       dashboard: dashboard(2),
     })
     expect(html).toContain('data-sales="true"')
+    // The Excel files live in "Resultados del mes" only.
+    expect(html).toContain('data-excel="false"')
   })
 })
 
